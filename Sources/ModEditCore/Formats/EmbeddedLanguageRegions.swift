@@ -3,26 +3,27 @@ import IncrementalParsing
 import LanguageTooling
 
 struct HTMLEmbeddedRegionResolver: EmbeddedLanguageRegionResolver {
+    private static let styleRegex = try? NSRegularExpression(
+        pattern: #"<style\b[^>]*>(.*?)</style\s*>"#,
+        options: [.caseInsensitive, .dotMatchesLineSeparators])
+    private static let scriptRegex = try? NSRegularExpression(
+        pattern: #"<script\b(?=[^>]*\btype\s*=\s*["']application/(?:ld\+)?json["'])[^>]*>(.*?)</script\s*>"#,
+        options: [.caseInsensitive, .dotMatchesLineSeparators])
+
     func regions(in snapshot: SourceSnapshot) -> [EmbeddedLanguageRegion] {
         let source = snapshot.text as NSString
         var regions: [EmbeddedLanguageRegion] = []
-        regions += matches(
-            #"<style\b[^>]*>(.*?)</style\s*>"#,
-            languageID: "css", in: source)
-        regions += matches(
-            #"<script\b(?=[^>]*\btype\s*=\s*["']application/(?:ld\+)?json["'])[^>]*>(.*?)</script\s*>"#,
-            languageID: "json", in: source)
+        regions += matches(Self.styleRegex, languageID: "css", in: source)
+        regions += matches(Self.scriptRegex, languageID: "json", in: source)
         return regions.sorted {
             ($0.range.location, $0.id) < ($1.range.location, $1.id)
         }
     }
 
     private func matches(
-        _ pattern: String, languageID: String, in source: NSString
+        _ expression: NSRegularExpression?, languageID: String, in source: NSString
     ) -> [EmbeddedLanguageRegion] {
-        guard let expression = try? NSRegularExpression(
-            pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators])
-        else { return [] }
+        guard let expression else { return [] }
         return expression.matches(
             in: source as String,
             range: NSRange(location: 0, length: source.length)
@@ -46,11 +47,16 @@ struct MarkdownEmbeddedRegionResolver: EmbeddedLanguageRegionResolver {
         "grammar": "grammar",
     ]
 
+    private static let openingFenceRegex = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_+-]+)[^\r\n]*(?:\r\n|\n|\r)"#)
+    private static let closingBacktick3 = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*`{3,}[ \t]*(?:\r?$)"#)
+    private static let closingTilde3 = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*~{3,}[ \t]*(?:\r?$)"#)
+
     func regions(in snapshot: SourceSnapshot) -> [EmbeddedLanguageRegion] {
         let source = snapshot.text as NSString
-        guard let opening = try? NSRegularExpression(
-            pattern: #"(?m)^[ \t]*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_+-]+)[^\r\n]*(?:\r\n|\n|\r)"#)
-        else { return [] }
+        guard let opening = Self.openingFenceRegex else { return [] }
         var searchOffset = 0
         var ordinals: [String: Int] = [:]
         var result: [EmbeddedLanguageRegion] = []
@@ -84,13 +90,19 @@ struct MarkdownEmbeddedRegionResolver: EmbeddedLanguageRegionResolver {
     private func closingFence(
         _ fence: String, in source: NSString, after offset: Int
     ) -> NSRange? {
-        let character = String(fence.prefix(1))
-        let pattern = "(?m)^[ \\t]*"
-            + NSRegularExpression.escapedPattern(for: character)
-            + "{\(fence.count),}[ \\t]*(?:\\r?$)"
-        guard let expression = try? NSRegularExpression(pattern: pattern) else {
-            return nil
+        let expression: NSRegularExpression?
+        if fence == "```" {
+            expression = Self.closingBacktick3
+        } else if fence == "~~~" {
+            expression = Self.closingTilde3
+        } else {
+            let character = String(fence.prefix(1))
+            let pattern = "(?m)^[ \\t]*"
+                + NSRegularExpression.escapedPattern(for: character)
+                + "{\(fence.count),}[ \\t]*(?:\\r?$)"
+            expression = try? NSRegularExpression(pattern: pattern)
         }
+        guard let expression else { return nil }
         return expression.firstMatch(
             in: source as String,
             range: NSRange(location: offset, length: source.length - offset))?.range

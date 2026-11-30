@@ -35,4 +35,18 @@ struct PL0WorkbenchAdapterTests {
         #expect(analysis.parse.metrics.incrementalLexing.incremental)
         #expect(analysis.parse.metrics.incrementalParsing.incremental)
     }
+
+    @Test func skipsRecognizersUntilRequestedForSameVersion() async {
+        let adapter = PL0WorkbenchAdapter()
+        let snapshot = SourceSnapshot(version: 10, text: "var x; begin x := 1 end.")
+
+        let light = await adapter.analyze(snapshot, includeRecognizers: false)
+        #expect(light.recognizers.isEmpty)
+
+        let full = await adapter.analyze(snapshot, includeRecognizers: true)
+        #expect(full.recognizers.map(\.id) == [
+            "reference-ll", "generated-slr", "earley-chart",
+        ])
+        #expect(full.recognizers.allSatisfy { $0.accepted })
+    }
 }

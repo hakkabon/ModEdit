@@ -124,15 +124,22 @@ struct RenderedEditorPresentation: Sendable {
         guard query.lowerBound < query.upperBound else { return [] }
 
         var spans: [RenderedEditorSpan] = []
+        var subIndex = firstSubstitutionIndex(atOrAfter: query.lowerBound)
         for block in text.document.blocks {
             if block.sourceRange.upperBound <= query.lowerBound { continue }
             if block.sourceRange.lowerBound >= query.upperBound { break }
             for run in block.runs {
                 guard run.sourceRange.overlaps(query) else { continue }
+                while subIndex < substitutions.count,
+                      substitutions[subIndex].sourceRange.upperBound <= run.sourceRange.lowerBound {
+                    subIndex += 1
+                }
                 let isRaw = activeLine.map { $0.overlaps(run.sourceRange) } ?? false
                 let isHidden = run.displayLength == 0 && !isRaw
                 let isSubstitution = !isRaw && !isHidden
-                    && substitution(at: run.sourceRange.lowerBound) != nil
+                    && subIndex < substitutions.count
+                    && substitutions[subIndex].sourceRange.lowerBound <= run.sourceRange.lowerBound
+                    && run.sourceRange.lowerBound < substitutions[subIndex].sourceRange.upperBound
                 spans.append(RenderedEditorSpan(
                     sourceRange: run.sourceRange,
                     isHidden: isHidden,
@@ -144,6 +151,20 @@ struct RenderedEditorPresentation: Sendable {
             }
         }
         return spans
+    }
+
+    private func firstSubstitutionIndex(atOrAfter offset: Int) -> Int {
+        var low = 0
+        var high = substitutions.count
+        while low < high {
+            let middle = (low + high) / 2
+            if substitutions[middle].sourceRange.upperBound <= offset {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        return low
     }
 
     /// Every span in the document.

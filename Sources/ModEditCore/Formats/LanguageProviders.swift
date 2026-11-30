@@ -228,27 +228,57 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     /// protocols require a disjoint stream, so split at every boundary and
     /// retain the last (highest-priority) covering span.
     private func effectiveSpans(_ spans: [Token]) -> [Token] {
-        let boundaries = Set(spans.flatMap {
-            [$0.range.location, NSMaxRange($0.range)]
-        }).sorted()
+        let nonEmpty = spans.enumerated().filter { $0.element.range.length > 0 }
+        guard !nonEmpty.isEmpty else { return [] }
+
+        var boundaries: [Int] = []
+        boundaries.reserveCapacity(nonEmpty.count * 2)
+        for (_, span) in nonEmpty {
+            boundaries.append(span.range.location)
+            boundaries.append(NSMaxRange(span.range))
+        }
+        boundaries.sort()
+
+        let byStart = nonEmpty.sorted { $0.element.range.location < $1.element.range.location }
+        let byEnd = nonEmpty.sorted { NSMaxRange($0.element.range) < NSMaxRange($1.element.range) }
+
         var result: [Token] = []
-        for (lower, upper) in zip(boundaries, boundaries.dropFirst())
-            where lower < upper {
-            guard let winner = spans.last(where: {
-                $0.range.location <= lower && NSMaxRange($0.range) >= upper
-            }) else { continue }
-            if let previous = result.last,
-               previous.kind == winner.kind,
-               NSMaxRange(previous.range) == lower {
-                result[result.count - 1] = Token(
-                    range: NSRange(
-                        location: previous.range.location,
-                        length: upper - previous.range.location),
-                    kind: winner.kind)
-            } else {
-                result.append(Token(
-                    range: NSRange(location: lower, length: upper - lower),
-                    kind: winner.kind))
+        var active: Set<Int> = []
+        var startIndex = 0
+        var endIndex = 0
+        var previousBoundary: Int?
+
+        for boundary in boundaries {
+            if let prev = previousBoundary, prev == boundary { continue }
+            defer { previousBoundary = boundary }
+
+            if let lower = previousBoundary, lower < boundary,
+               let winningPriority = active.max() {
+                let kind = spans[winningPriority].kind
+                if let previous = result.last,
+                   previous.kind == kind,
+                   NSMaxRange(previous.range) == lower {
+                    result[result.count - 1] = Token(
+                        range: NSRange(
+                            location: previous.range.location,
+                            length: boundary - previous.range.location),
+                        kind: kind)
+                } else {
+                    result.append(Token(
+                        range: NSRange(location: lower, length: boundary - lower),
+                        kind: kind))
+                }
+            }
+
+            while endIndex < byEnd.count,
+                  NSMaxRange(byEnd[endIndex].element.range) <= boundary {
+                active.remove(byEnd[endIndex].offset)
+                endIndex += 1
+            }
+            while startIndex < byStart.count,
+                  byStart[startIndex].element.range.location <= boundary {
+                active.insert(byStart[startIndex].offset)
+                startIndex += 1
             }
         }
         return result

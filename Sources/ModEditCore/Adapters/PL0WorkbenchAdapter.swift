@@ -28,32 +28,55 @@ struct PL0WorkbenchExecution: Sendable {
 /// engine dependencies. ModEdit supplies snapshots and renders returned data.
 actor PL0WorkbenchAdapter {
     private let session: PL0LanguageSession
+    private var cachedVersion: UInt64?
+    private var cachedAnalysis: PL0WorkbenchAnalysis?
 
     init(engine: ParserEngine = .referenceLL) {
         session = PL0LanguageSession(engine: engine)
     }
 
-    func analyze(_ snapshot: SourceSnapshot) async -> PL0WorkbenchAnalysis {
+    func analyze(
+        _ snapshot: SourceSnapshot,
+        includeRecognizers: Bool = true
+    ) async -> PL0WorkbenchAnalysis {
+        if cachedVersion == snapshot.version, let cached = cachedAnalysis {
+            if !includeRecognizers || !cached.recognizers.isEmpty {
+                return cached
+            }
+            let updated = PL0WorkbenchAnalysis(
+                parse: cached.parse,
+                semantics: cached.semantics,
+                recognizers: Self.recognizers(for: cached.parse))
+            cachedAnalysis = updated
+            return updated
+        }
         let analysis = await session.analyze(snapshot)
         let parse = analysis.parse
+        let summaries = includeRecognizers ? Self.recognizers(for: parse) : []
+        let result = PL0WorkbenchAnalysis(
+            parse: parse,
+            semantics: analysis.semantics,
+            recognizers: summaries)
+        cachedVersion = snapshot.version
+        cachedAnalysis = result
+        return result
+    }
+
+    static func recognizers(for parse: ParseResult) -> [PL0RecognitionSummary] {
         let input = ParserInput(tokens: parse.tokens, lexicalDiagnostics: [])
         let lr = LRPL0Parser().recognize(input)
         let earley = EarleyPL0Parser().recognize(input)
-        return PL0WorkbenchAnalysis(
-            parse: parse,
-            semantics: analysis.semantics,
-            recognizers: [
-                .init(id: "reference-ll", name: "Reference LL",
-                      accepted: parse.diagnostics.isEmpty,
-                      detail: "normalized CST and recovery oracle"),
-                .init(id: "generated-slr", name: "Generated SLR(1)",
-                      accepted: lr.accepted,
-                      detail: "\(lr.configurationCount) actions · stack \(lr.maximumFrontierSize) · consumed \(lr.consumedTokenCount)"),
-                .init(id: "earley-chart", name: "Earley Chart",
-                      accepted: earley.accepted,
-                      detail: "\(earley.configurationCount) items · chart max \(earley.maximumFrontierSize) · consumed \(earley.consumedTokenCount)"),
-            ]
-        )
+        return [
+            .init(id: "reference-ll", name: "Reference LL",
+                  accepted: parse.diagnostics.isEmpty,
+                  detail: "normalized CST and recovery oracle"),
+            .init(id: "generated-slr", name: "Generated SLR(1)",
+                  accepted: lr.accepted,
+                  detail: "\(lr.configurationCount) actions · stack \(lr.maximumFrontierSize) · consumed \(lr.consumedTokenCount)"),
+            .init(id: "earley-chart", name: "Earley Chart",
+                  accepted: earley.accepted,
+                  detail: "\(earley.configurationCount) items · chart max \(earley.maximumFrontierSize) · consumed \(earley.consumedTokenCount)"),
+        ]
     }
 
     func compare(_ snapshot: SourceSnapshot) async throws -> EcosystemParserComparison {

@@ -132,6 +132,8 @@ extension EditorTextView {
         private var renderedPresentation: RenderedEditorPresentation?
         private var renderedGeneration: UInt64?
         private var lastRenderedActiveLine: Range<Int>?
+        private var pendingRenderedRanges: [Range<Int>] = []
+        private var pendingRenderedFullPass = false
         private var lastRenderedImageLines: [Range<Int>] = []
         private var substitutionGlyphCache: [SubstitutionGlyphKey: [CGGlyph]] = [:]
 
@@ -345,8 +347,10 @@ extension EditorTextView {
                 if !isSynchronizing {
                     observeRenderedEdit(oldRange: oldRange, replacement: replacement,
                                         textStorage: textStorage)
+                } else {
+                    pendingRenderedFullPass = true
                 }
-                scheduleRenderedProjection(full: true,
+                scheduleRenderedProjection(full: pendingRenderedFullPass,
                                            delay: .milliseconds(25))
             } else {
                 dirty.record(edited: editedRange, delta: delta)
@@ -419,6 +423,8 @@ extension EditorTextView {
                 renderedPresentation = nil
                 renderedGeneration = nil
                 lastRenderedActiveLine = nil
+                pendingRenderedRanges = []
+                pendingRenderedFullPass = false
                 renderedTask?.cancel()
                 highlighter?.invalidateCheckpoints()
                 // Image line heights and cleared text colour must not leak into
@@ -448,6 +454,8 @@ extension EditorTextView {
                 renderedPresentation = try RenderedEditorPresentation(source: storage.string)
                 renderedGeneration = synchronizedGeneration
                 lastRenderedActiveLine = nil
+                pendingRenderedRanges = []
+                pendingRenderedFullPass = true
             } catch {
                 renderedPresentation = nil
                 renderedGeneration = nil
@@ -474,9 +482,60 @@ extension EditorTextView {
                     replacement: replacement))
                 renderedPresentation = updated
                 renderedGeneration = synchronizedGeneration
-                lastRenderedActiveLine = nil
+
+                let replacementLength = (replacement as NSString).length
+                let delta = replacementLength - oldRange.length
+                shiftPendingRenderedRanges(after: oldRange, delta: delta,
+                                           limit: updated.sourceLength)
+                let renderedIDs = updated.text.lastRenderedBlockIDs
+                if !renderedIDs.isEmpty {
+                    for block in updated.text.document.blocks
+                    where renderedIDs.contains(block.id) {
+                        pendingRenderedRanges.append(block.sourceRange)
+                    }
+                }
+                let editRange = clippedRange(
+                    oldRange.location..<(oldRange.location + replacementLength),
+                    to: updated.sourceLength)
+                if !editRange.isEmpty {
+                    pendingRenderedRanges.append(editRange)
+                }
+
+                if let previousActive = lastRenderedActiveLine {
+                    if NSMaxRange(oldRange) <= previousActive.lowerBound {
+                        lastRenderedActiveLine =
+                            (previousActive.lowerBound + delta)..<(previousActive.upperBound + delta)
+                    } else if oldRange.location < previousActive.upperBound {
+                        let newUpper = max(previousActive.lowerBound,
+                                           previousActive.upperBound + delta)
+                        lastRenderedActiveLine = clippedRange(
+                            previousActive.lowerBound..<newUpper,
+                            to: updated.sourceLength)
+                    }
+                }
             } catch {
                 rebuildRenderedPresentation()
+            }
+        }
+
+        private func shiftPendingRenderedRanges(after oldRange: NSRange,
+                                                delta: Int,
+                                                limit: Int) {
+            guard !pendingRenderedRanges.isEmpty else { return }
+            let oldEnd = NSMaxRange(oldRange)
+            pendingRenderedRanges = pendingRenderedRanges.compactMap { range in
+                let shifted: Range<Int>
+                if range.upperBound <= oldRange.location {
+                    shifted = range
+                } else if range.lowerBound >= oldEnd {
+                    shifted = (range.lowerBound + delta)..<(range.upperBound + delta)
+                } else {
+                    let lower = min(range.lowerBound, oldRange.location)
+                    let upper = max(lower, range.upperBound + delta)
+                    shifted = lower..<upper
+                }
+                let clipped = clippedRange(shifted, to: limit)
+                return clipped.isEmpty ? nil : clipped
             }
         }
 
@@ -523,19 +582,27 @@ extension EditorTextView {
             }
 
             let activeLine = activeLineRange(in: textView)
+            let isFull = full || pendingRenderedFullPass || lastRenderedActiveLine == nil
+            let dirtyRanges = pendingRenderedRanges
+            pendingRenderedRanges = []
+            pendingRenderedFullPass = false
+
             let ranges: [Range<Int>]
-            if full || lastRenderedActiveLine == nil {
+            if isFull {
                 ranges = [0..<storage.length]
-            } else if let old = lastRenderedActiveLine, old != activeLine {
-                if old.overlaps(activeLine) {
-                    let lower = min(old.lowerBound, activeLine.lowerBound)
-                    let upper = max(old.upperBound, activeLine.upperBound)
-                    ranges = [lower..<upper]
-                } else {
-                    ranges = [old, activeLine]
-                }
             } else {
-                ranges = []
+                var combined = dirtyRanges
+                if let old = lastRenderedActiveLine, old != activeLine {
+                    if old.overlaps(activeLine) {
+                        let lower = min(old.lowerBound, activeLine.lowerBound)
+                        let upper = max(old.upperBound, activeLine.upperBound)
+                        combined.append(lower..<upper)
+                    } else {
+                        combined.append(old)
+                        combined.append(activeLine)
+                    }
+                }
+                ranges = Self.mergedRanges(combined)
             }
 
             let source = storage.mutableString
@@ -648,6 +715,21 @@ extension EditorTextView {
             let lower = max(0, min(range.lowerBound, length))
             let upper = max(lower, min(range.upperBound, length))
             return lower..<upper
+        }
+
+        private static func mergedRanges(_ ranges: [Range<Int>]) -> [Range<Int>] {
+            let sorted = ranges.filter { !$0.isEmpty }.sorted {
+                ($0.lowerBound, $0.upperBound) < ($1.lowerBound, $1.upperBound)
+            }
+            var merged: [Range<Int>] = []
+            for range in sorted {
+                if let last = merged.last, range.lowerBound <= last.upperBound {
+                    merged[merged.count - 1] = last.lowerBound..<max(last.upperBound, range.upperBound)
+                } else {
+                    merged.append(range)
+                }
+            }
+            return merged
         }
 
         private func invalidateRenderedGlyphs(in range: Range<Int>) {

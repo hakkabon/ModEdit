@@ -119,6 +119,11 @@ struct PL0WorkbenchPane: View {
                 selectedLink = nil
             }
         }
+        .onChange(of: selectedView) { view in
+            if view == .comparison, recognizers.isEmpty, let result {
+                recognizers = PL0WorkbenchAdapter.recognizers(for: result)
+            }
+        }
         .task { await watchGrammarWorkbench() }
         .onDisappear {
             let session = grammarWorkbenchSession
@@ -512,7 +517,8 @@ struct PL0WorkbenchPane: View {
         do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
         guard !Task.isCancelled else { return }
         let snapshot = SourceSnapshot(version: revision, text: source(), edit: edit)
-        let analysis = await adapter.analyze(snapshot)
+        let analysis = await adapter.analyze(
+            snapshot, includeRecognizers: selectedView == .comparison)
         let parsed = analysis.parse
         guard !Task.isCancelled, parsed.version == revision else { return }
         sourceLinks = PL0InspectorSourceLinks(parsed)
