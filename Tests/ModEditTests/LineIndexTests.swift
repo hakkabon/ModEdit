@@ -104,6 +104,17 @@ struct LineIndexTests {
                     "after editing \(safeRange) with \(replacement.debugDescription), text is \(text.debugDescription)")
         }
     }
+
+    @Test func lineAndColumnAreOneBasedForEveryOffsetOnALine() {
+        let index = LineIndex(text: "abc\ndef")
+        #expect(index.lineAndColumn(at: 0) == (1, 1))
+        #expect(index.lineAndColumn(at: 1) == (1, 2))
+        #expect(index.lineAndColumn(at: 2) == (1, 3))
+        #expect(index.lineAndColumn(at: 3) == (1, 4))
+        #expect(index.lineAndColumn(at: 4) == (2, 1))
+        #expect(index.lineAndColumn(at: 5) == (2, 2))
+        #expect(index.lineAndColumn(at: 7) == (2, 4))
+    }
 }
 
 /// Deterministic generator so a failing edit sequence can be reproduced.

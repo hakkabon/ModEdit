@@ -177,7 +177,7 @@ struct EditorIntegrationTests {
         harness.textView.setSelectedRange(NSRange(location: 9, length: 0))
 
         #expect(harness.model.cursorLine == 2)
-        #expect(harness.model.cursorColumn == 3)
+        #expect(harness.model.cursorColumn == 4)
     }
 
     @Test func endOfBufferStaysOnLastExistingLine() {
@@ -187,7 +187,7 @@ struct EditorIntegrationTests {
                                                    length: 0))
 
         #expect(harness.model.cursorLine == 2)
-        #expect(harness.model.cursorColumn == 6)
+        #expect(harness.model.cursorColumn == 7)
     }
 
     @Test func trailingNewlineCreatesARealEmptyLine() {
@@ -256,7 +256,7 @@ struct EditorIntegrationTests {
                                                    length: 0))
         #expect(harness.model.lineCount == 3)
         #expect(harness.model.cursorLine == 3)
-        #expect(harness.model.cursorColumn == 5)
+        #expect(harness.model.cursorColumn == 6)
     }
 
     @Test func gutterCurrentRowFollowsSelection() {

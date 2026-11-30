@@ -52,6 +52,20 @@ struct RenderedEditingTests {
         #expect(isHidden(harness.textView, at: marker.location))
     }
 
+    @Test func middleOfDocumentEditReusesUnchangedBlocksIncrementally() {
+        let source = "# Heading\n\nFirst paragraph\n\nSecond paragraph\n"
+        let harness = makeHarness(text: source, caret: 11)
+
+        let insertAt = (source as NSString).range(of: "First").location
+        harness.textView.textStorage?.replaceCharacters(
+            in: NSRange(location: insertAt, length: 0), with: "Updated ")
+
+        let presentation = harness.coordinator.presentationForTesting
+        #expect(presentation != nil)
+        #expect(presentation?.text.lastReusedBlockIDs.isEmpty == false)
+        #expect(presentation?.text.lastRenderedBlockIDs.count == 1)
+    }
+
     @Test func disablingRenderedEditingRestoresSourceHighlighting() {
         let source = "A **bold** word\n\nsecond\n"
         let harness = makeHarness(text: source, caret: source.utf16.count)

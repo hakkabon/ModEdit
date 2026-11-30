@@ -112,7 +112,7 @@ struct LineIndex {
 
     func lineAndColumn(at location: Int) -> (line: Int, column: Int) {
         let index = max(0, firstIndex(after: location) - 1)
-        return (index + 1, max(1, location - starts[index]))
+        return (index + 1, max(1, location - starts[index] + 1))
     }
 
     /// Whether `location` is the start of a logical line.

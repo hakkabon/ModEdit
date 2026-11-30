@@ -462,7 +462,8 @@ extension EditorTextView {
                                          replacement: String,
                                          textStorage: NSTextStorage) {
             guard let presentation = renderedPresentation,
-                  presentation.sourceLength == oldRange.location + oldRange.length else {
+                  oldRange.location >= 0,
+                  oldRange.location + oldRange.length <= presentation.sourceLength else {
                 rebuildRenderedPresentation()
                 return
             }
@@ -473,6 +474,7 @@ extension EditorTextView {
                     replacement: replacement))
                 renderedPresentation = updated
                 renderedGeneration = synchronizedGeneration
+                lastRenderedActiveLine = nil
             } catch {
                 rebuildRenderedPresentation()
             }
@@ -537,10 +539,12 @@ extension EditorTextView {
             }
 
             let source = storage.mutableString
-            for range in ranges where !range.isEmpty {
+            for range in ranges {
+                let clipped = clippedRange(range, to: storage.length)
+                guard !clipped.isEmpty else { continue }
                 applyRenderedStyles(presentation: presentation,
                                     to: storage,
-                                    in: range,
+                                    in: clipped,
                                     activeLine: activeLine,
                                     source: source)
             }
