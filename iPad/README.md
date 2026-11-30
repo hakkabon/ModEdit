@@ -7,6 +7,13 @@ The document browser also creates a new graph. Files are written as UTF-8.
 The browser allows existing files regardless of their registered file type;
 opening validates UTF-8 before treating the text as DOT.
 
+The toolbar's Export menu writes the current graph as a self-contained HTML
+page or a Letter-size vector PDF. Export is enabled only while the graph
+matches the current source revision, so a stale preview cannot be exported by
+accident. HTML uses the same `DOTSVG` projection as the macOS DOT export. PDF
+uses `DOTPDFRenderer`, which draws the shared `DOTPreviewDrawing` with Core
+Graphics and Core Text and scales large graphs to fit the printable area.
+
 Diagnostics and highlighting use `LanguageToolingDocument` with
 `DOTProvider`. Graph projection uses `DOTProviderSession`. The preview shares
 ModEdit's `DOTPreviewLayout.swift` and calls Swift-Layout's native layout engine.
@@ -25,9 +32,10 @@ DOT-LanguageKit 0.2.3 and Language-Tooling 0.10.2 declare iOS 14 support.
 The app targets iPadOS 17. Xcode and the build script now build the package
 graph using its declared deployment minima.
 
-The UI test creates a document, types a graph, verifies the preview, removes
-a closing brace, applies the suggested repair, and reopens the saved file.
-Run it on an installed iPad simulator with its device identifier.
+The UI test creates a document, types a graph, verifies the preview and the
+enabled Export menu, removes a closing brace, applies the suggested repair, and
+reopens the saved file. Run it on an installed iPad simulator with its device
+identifier.
 
 ```sh
 scripts/build-ipad.sh 'platform=iOS Simulator,id=YOUR-IPAD-SIMULATOR-ID' test

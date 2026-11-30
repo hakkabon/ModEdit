@@ -92,10 +92,14 @@ the right shows it as headings, emphasis, symbols and mathematics.
 * **Preview export** (File > Export as HTML… / Export as PDF…): renders the
   same page as the live preview and writes it through a save panel. HTML keeps
   the preview's escaped body and, for user HTML documents, the injected
-  Content-Security-Policy. PDF runs an offscreen WebKit view with the same
-  no-JavaScript, non-persistent and navigation-restricted configuration.
-  Export is available for formats with an HTML preview and follows the same
-  5 MB source cap.
+  Content-Security-Policy; local images, fonts and stylesheets are embedded as
+  `data:` URLs so the file stands alone. PDF runs an offscreen WebKit view with
+  the same no-JavaScript, non-persistent and navigation-restricted
+  configuration, then paginates the rendered page onto Letter, A4 or Legal
+  paper with None/Narrow/Standard/Wide margins. DOT graphs export through the
+  same HTML/PDF path, and the iPad prototype can export its native graph too.
+  Export follows the same 5 MB source cap; DOT keeps its 65,536-unit preview
+  limit.
 * **Encoding-faithful I/O**: UTF-8 (with/without BOM), UTF-16 little- and
   big-endian (with BOM, plus unambiguous BOM-less ASCII/Latin text), and
   detected legacy encodings are written back with the same encoding. UTF-16
@@ -122,7 +126,8 @@ the right shows it as headings, emphasis, symbols and mathematics.
 
 A native DOT editor for iPadOS 17 is available in [iPad](iPad/README.md).
 It uses the existing language services and Swift-Layout graph preview with
-a SwiftUI document browser and UIKit source editor.
+a SwiftUI document browser and UIKit source editor. Its toolbar exports the
+current graph as a self-contained HTML page or a Letter-size vector PDF.
 
 ## Requirements
 
@@ -290,7 +295,8 @@ ModEditCore (library)
 │               StorageHighlighter: applies tokens to NSTextStorage        │
 │               DirtyRange: accumulates pending edits for debouncing       │
 │ Preview       PreviewRenderer → RenderedHTML / LaTeXHTML → PreviewPage   │
-│ Export        PreviewExport → PreviewPDFExporter (offscreen WKWebView)   │
+│ Export        PreviewExport → HTMLResourceEmbedder / PDF exporter        │
+│               DOTSVG → preview PDF; DOTPDFRenderer for the iPad          │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -861,10 +867,11 @@ Sources/
     Formats/                        DocumentFormat, FormatRegistry, PreferenceStore, formats
     Highlighting/                   Token, Tokenizer, scanners, DirtyRange, EditorTheme, StorageHighlighter
     IO/TextIO.swift
-    Export/                         preview HTML/PDF export and hardened offscreen PDF renderer
+    Export/                         preview HTML/PDF export, resource embedding, page options
     Model/                          EditorDocument, EditorModel, LineIndex, LineNumberSource
     Preview/                        PreviewRenderer, RenderedHTML, MarkdownHTML, LaTeXHTML,
-                                    escaping, page, limits, web-view security config
+                                    escaping, page, limits, web-view security config,
+                                    DOT layout/SVG/PDF projections
     Workbench/                      PL/0 parser inspector
     UI/                             root/status bar, editor/gutter, preview
   RenderedText/                     platform-neutral Markdown projection and source/display map
@@ -949,11 +956,15 @@ Tests/RenderedTextTests/            projection, mapping, renderer and incrementa
   without being inlined into the HTML.
 * **Export renders the preview, not an approximation of it.** Both export
   commands reuse the pane's `PreviewRenderer` and document directory, so
-  Markdown, LaTeX and HTML output matches what was on screen. PDF uses an
+  Markdown, LaTeX, HTML and DOT output matches what was on screen. PDF uses an
   offscreen `WKWebView` with the same no-JavaScript, non-persistent
-  configuration and navigation policy; user HTML keeps the injected CSP.
-  Export refuses documents above the 5 MB preview cap and rejects empty PDF
-  data before replacing a file.
+  configuration and navigation policy; user HTML keeps the injected CSP. The
+  exporter measures rendered text lines and replaced elements, moves page
+  breaks into safe gaps, and composes fixed-size paper pages with the selected
+  margins. HTML export embeds local resources as `data:` URLs so the file is
+  portable; remote resources stay blocked. Export refuses documents above the
+  5 MB preview cap, keeps DOT's 65,536-unit preview limit, and rejects empty
+  PDF data before replacing a file.
 * **One shared incremental line index.** The document owns the UTF-16 line
   starts. A text edit rebuilds only the affected line window and shifts the
   remaining starts; the status bar and gutter both read that index instead of
@@ -1010,12 +1021,14 @@ Tests/RenderedTextTests/            projection, mapping, renderer and incrementa
   so relative and absolute local resources load, but remote stylesheets, images,
   fonts and media stay blocked by policy. Documents without a file location
   cannot resolve relative resources.
-* **Preview export is HTML/PDF and web-preview-only.** Formats without an HTML
-  renderer (plain text, PL/0, JSON, CSS) and the custom DOT pane cannot be
-  exported. PDF export currently produces one continuous page rather than
-  paginated Letter/A4 pages. HTML export references local resources relative to
-  the document directory, so it expects to stay beside the source document;
-  `data:` images remain embedded.
+* **Preview export is HTML/PDF.** Plain text, PL/0, JSON and CSS have no
+  renderer, so they cannot be exported. PDF pagination measures text lines and
+  replaced elements in WebKit; a single element taller than a page (or a very
+  large table) is split at the page interval. HTML export embeds local images,
+  fonts, media and stylesheets up to a per-resource and total budget; remote
+  resources stay blocked, and an over-budget or missing local resource keeps
+  its original reference. DOT export keeps the native preview's 65,536-unit,
+  200-node and 400-edge limits.
 * **Editor typography is limited and local to the editor.** Settings offer
   three monospaced families and 10–24 pt. Family and size affect source and
   rendered-editing text, not the preview stylesheet or its code blocks.
@@ -1155,11 +1168,13 @@ evidence as stable-prefix reuse.
    controls to the preview and the iPad prototype.
 9. **Preview export** is implemented: File > Export as HTML… / PDF… renders the
    same page as the live preview, with the same security policy and size cap.
-   Remaining work is paginated PDF output, self-contained HTML resource copying,
-   and export for the custom DOT preview.
-10. **Export polish.** Add page-size and margin choices for multi-page PDFs,
-    copy or embed local resources for portable HTML, and extend export to the
-    DOT preview and the iPad prototype.
+   Item 10 adds paginated paper sizes and margins, portable HTML resources, and
+   export for the custom DOT preview.
+10. **Export polish** is implemented: PDFs paginate onto Letter, A4 or Legal
+    paper with four margin presets; HTML embeds local resources so it can be
+    moved away from the document directory; DOT graphs export through the same
+    HTML/PDF pipeline; and the iPad prototype exports its native graph as HTML
+    or a Letter-size vector PDF.
 
 ## Contributing
 

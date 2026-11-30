@@ -63,19 +63,26 @@ enum PreviewExport {
                                               with: request.renderer)
     }
 
-    /// Renders and writes one export. HTML is written as UTF-8; PDF data comes
-    /// from `pdfExporter`, which tests can replace.
+    /// Renders and writes one export. HTML is written as UTF-8 after local
+    /// resources are embedded; PDF data comes from `pdfExporter`, which tests
+    /// can replace.
     static func write(_ request: PreviewExportRequest,
                       as format: PreviewExportFormat,
                       to url: URL,
+                      pdfOptions: PreviewPDFOptions = PreviewPDFOptions(),
                       pdfExporter: any PreviewPDFExporting = PreviewPDFExporter()) async throws {
         let html = try await html(for: request)
         switch format {
         case .html:
-            try html.write(to: url, atomically: true, encoding: .utf8)
+            let portable = await Task.detached(priority: .userInitiated) {
+                HTMLResourceEmbedder(baseURL: request.baseURL)
+                    .embedResources(in: html)
+            }.value
+            try portable.write(to: url, atomically: true, encoding: .utf8)
         case .pdf:
             let data = try await pdfExporter.pdfData(from: html,
-                                                     baseURL: request.baseURL)
+                                                     baseURL: request.baseURL,
+                                                     options: pdfOptions)
             guard !data.isEmpty else { throw PreviewExportError.emptyPDF }
             try data.write(to: url, options: .atomic)
         }
@@ -85,7 +92,16 @@ enum PreviewExport {
 /// Turns preview HTML into PDF data.
 @MainActor
 protocol PreviewPDFExporting {
-    func pdfData(from html: String, baseURL: URL?) async throws -> Data
+    func pdfData(from html: String,
+                 baseURL: URL?,
+                 options: PreviewPDFOptions) async throws -> Data
+}
+
+extension PreviewPDFExporting {
+    /// Convenience for callers that only need the default paper and margins.
+    func pdfData(from html: String, baseURL: URL?) async throws -> Data {
+        try await pdfData(from: html, baseURL: baseURL, options: PreviewPDFOptions())
+    }
 }
 
 enum PreviewExportError: LocalizedError {
@@ -93,6 +109,8 @@ enum PreviewExportError: LocalizedError {
     case webContentTerminated
     case sourceTooLarge
     case noPreview
+    case tooManyPages
+    case pdfCompositionFailed
 
     var errorDescription: String? {
         switch self {
@@ -104,6 +122,10 @@ enum PreviewExportError: LocalizedError {
             return "This document is too large to export from the preview."
         case .noPreview:
             return "This format does not have an exportable preview."
+        case .tooManyPages:
+            return "This document would produce too many PDF pages to export."
+        case .pdfCompositionFailed:
+            return "The PDF renderer could not assemble the page layout."
         }
     }
 }

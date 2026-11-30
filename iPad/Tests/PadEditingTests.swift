@@ -23,6 +23,9 @@ final class PadEditingTests: XCTestCase {
         replaceText(in: editor, app: app, with: "digraph { a -> b }")
         XCTAssertTrue(app.buttons["a"].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 10))
+        let export = app.buttons["Export"]
+        XCTAssertTrue(export.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(export.isEnabled)
 
         replaceText(in: editor, app: app, with: "digraph { a -> b")
         let repair = app.buttons["Insert “}”"]

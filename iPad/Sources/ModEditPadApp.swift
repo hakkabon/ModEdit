@@ -40,7 +40,9 @@ struct ModEditPadApp: App {
 
     var body: some Scene {
         DocumentGroup(newDocument: DOTDocument()) { configuration in
-            PadEditor(document: configuration.$document)
+            PadEditor(document: configuration.$document,
+                      documentName: configuration.fileURL?.lastPathComponent
+                        ?? "Untitled.dot")
                 .navigationTitle(configuration.fileURL?.lastPathComponent ?? "Untitled.dot")
         }
     }

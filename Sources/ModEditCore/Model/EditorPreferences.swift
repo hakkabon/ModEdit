@@ -67,6 +67,60 @@ struct EditorSettings: Codable, Equatable, Sendable {
     var fontFamily: EditorFontFamily = .system
     var fontSize: Double = defaultFontSize
     var softWrap = true
+    var pdfPageSize: PreviewPDFPageSize = .letter
+    var pdfMargin: PreviewPDFMargin = .standard
+
+    init(appearance: EditorAppearance = .system,
+         fontFamily: EditorFontFamily = .system,
+         fontSize: Double = EditorSettings.defaultFontSize,
+         softWrap: Bool = true,
+         pdfPageSize: PreviewPDFPageSize = .letter,
+         pdfMargin: PreviewPDFMargin = .standard) {
+        self.appearance = appearance
+        self.fontFamily = fontFamily
+        self.fontSize = fontSize
+        self.softWrap = softWrap
+        self.pdfPageSize = pdfPageSize
+        self.pdfMargin = pdfMargin
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case appearance
+        case fontFamily
+        case fontSize
+        case softWrap
+        case pdfPageSize
+        case pdfMargin
+    }
+
+    /// Decodes settings written by an older build as well as the current
+    /// schema. New export fields are optional so adding them does not reset a
+    /// user's existing appearance and font choices.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        appearance = try container.decodeIfPresent(
+            EditorAppearance.self, forKey: .appearance) ?? .system
+        fontFamily = try container.decodeIfPresent(
+            EditorFontFamily.self, forKey: .fontFamily) ?? .system
+        fontSize = try container.decodeIfPresent(
+            Double.self, forKey: .fontSize) ?? Self.defaultFontSize
+        softWrap = try container.decodeIfPresent(
+            Bool.self, forKey: .softWrap) ?? true
+        pdfPageSize = try container.decodeIfPresent(
+            PreviewPDFPageSize.self, forKey: .pdfPageSize) ?? .letter
+        pdfMargin = try container.decodeIfPresent(
+            PreviewPDFMargin.self, forKey: .pdfMargin) ?? .standard
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(appearance, forKey: .appearance)
+        try container.encode(fontFamily, forKey: .fontFamily)
+        try container.encode(fontSize, forKey: .fontSize)
+        try container.encode(softWrap, forKey: .softWrap)
+        try container.encode(pdfPageSize, forKey: .pdfPageSize)
+        try container.encode(pdfMargin, forKey: .pdfMargin)
+    }
 
     /// Clamps values that could come from an old or hand-edited defaults file.
     func normalized() -> EditorSettings {
@@ -177,6 +231,14 @@ final class EditorPreferences: ObservableObject {
 
     func setSoftWrap(_ value: Bool) {
         update { $0.softWrap = value }
+    }
+
+    func setPDFPageSize(_ value: PreviewPDFPageSize) {
+        update { $0.pdfPageSize = value }
+    }
+
+    func setPDFMargin(_ value: PreviewPDFMargin) {
+        update { $0.pdfMargin = value }
     }
 
     func toggleSoftWrap() {

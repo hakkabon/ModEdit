@@ -8,5 +8,5 @@ struct DOTFormat: DocumentFormat {
     let fileExtensions = ["dot", "gv"]
     var highlightRules: [HighlightRule] { [] }
     let supportsPreview = true
-    func makePreviewRenderer() -> (any PreviewRenderer)? { nil }
+    func makePreviewRenderer() -> (any PreviewRenderer)? { DOTPreviewRenderer() }
 }

@@ -15,6 +15,8 @@ struct EditorPreferencesTests {
         #expect(preferences.settings.fontFamily == .system)
         #expect(preferences.settings.fontSize == 13)
         #expect(preferences.settings.softWrap)
+        #expect(preferences.settings.pdfPageSize == .letter)
+        #expect(preferences.settings.pdfMargin == .standard)
         #expect(preferences.theme.baseFont.pointSize == 13)
     }
 
@@ -26,6 +28,8 @@ struct EditorPreferencesTests {
         preferences.setFontFamily(.menlo)
         preferences.setFontSize(17)
         preferences.setSoftWrap(false)
+        preferences.setPDFPageSize(.a4)
+        preferences.setPDFMargin(.wide)
 
         let reloaded = EditorPreferences(store: store)
         #expect(reloaded.settings == preferences.settings)
@@ -33,6 +37,28 @@ struct EditorPreferencesTests {
         #expect(reloaded.settings.fontFamily == .menlo)
         #expect(reloaded.settings.fontSize == 17)
         #expect(!reloaded.settings.softWrap)
+        #expect(reloaded.settings.pdfPageSize == .a4)
+        #expect(reloaded.settings.pdfMargin == .wide)
+    }
+
+    @Test func settingsWrittenBeforePDFOptionsKeepTheirOldValues() throws {
+        struct LegacySettings: Encodable {
+            let appearance: EditorAppearance
+            let fontFamily: EditorFontFamily
+            let fontSize: Double
+            let softWrap: Bool
+        }
+        let data = try JSONEncoder().encode(
+            LegacySettings(appearance: .dark, fontFamily: .monaco,
+                           fontSize: 19, softWrap: false))
+        let decoded = try JSONDecoder().decode(EditorSettings.self, from: data)
+
+        #expect(decoded.appearance == .dark)
+        #expect(decoded.fontFamily == .monaco)
+        #expect(decoded.fontSize == 19)
+        #expect(!decoded.softWrap)
+        #expect(decoded.pdfPageSize == .letter)
+        #expect(decoded.pdfMargin == .standard)
     }
 
     @Test func userDefaultsStoreRoundTripsSettings() {

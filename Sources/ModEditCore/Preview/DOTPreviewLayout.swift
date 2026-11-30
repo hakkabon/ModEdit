@@ -100,4 +100,10 @@ actor DOTPreviewLayout {
         let measured = (text as NSString).size(withAttributes: [.font: font])
         return min(220, measured.width.rounded(.up))
     }
+
+    /// Shared by the native preview and SVG export so edge-label backgrounds
+    /// match the measured layout bounds.
+    static func measuredTextWidth(_ text: String, size: CGFloat) -> CGFloat {
+        textWidth(text, size: size)
+    }
 }

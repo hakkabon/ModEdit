@@ -31,6 +31,19 @@ struct EditorSettingsView: View {
                 Toggle("Wrap long lines", isOn: softWrap)
             }
 
+            Section("PDF Export") {
+                Picker("Page size", selection: pdfPageSize) {
+                    ForEach(PreviewPDFPageSize.allCases) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                }
+                Picker("Margins", selection: pdfMargin) {
+                    ForEach(PreviewPDFMargin.allCases) { margin in
+                        Text(margin.displayName).tag(margin)
+                    }
+                }
+            }
+
             Section {
                 Button("Restore Defaults") {
                     preferences.reset()
@@ -69,6 +82,18 @@ struct EditorSettingsView: View {
         Binding(
             get: { preferences.settings.softWrap },
             set: { preferences.setSoftWrap($0) })
+    }
+
+    private var pdfPageSize: Binding<PreviewPDFPageSize> {
+        Binding(
+            get: { preferences.settings.pdfPageSize },
+            set: { preferences.setPDFPageSize($0) })
+    }
+
+    private var pdfMargin: Binding<PreviewPDFMargin> {
+        Binding(
+            get: { preferences.settings.pdfMargin },
+            set: { preferences.setPDFMargin($0) })
     }
 }
 

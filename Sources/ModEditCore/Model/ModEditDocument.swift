@@ -355,6 +355,9 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
         let request = PreviewExportRequest(source: source,
                                            baseURL: model.resourceBaseURL,
                                            renderer: renderer)
+        let pdfOptions = PreviewPDFOptions(
+            pageSize: model.preferences.settings.pdfPageSize,
+            margin: model.preferences.settings.pdfMargin)
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [format.contentType]
@@ -369,7 +372,8 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
             guard let self, response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await PreviewExport.write(request, as: format, to: url)
+                    try await PreviewExport.write(request, as: format, to: url,
+                                                 pdfOptions: pdfOptions)
                 } catch {
                     self.presentError(error)
                 }

@@ -50,7 +50,9 @@ final class PadAnalysis: ObservableObject {
 
 struct PadEditor: View {
     @Binding var document: DOTDocument
+    let documentName: String
     @StateObject private var services = PadAnalysis()
+    @StateObject private var exporter = PadExporter()
     @State private var selection = NSRange(location: 0, length: 0)
     @State private var showPreview = true
     @State private var showProblems = true
@@ -82,6 +84,7 @@ struct PadEditor: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                exportMenu
                 Button { showProblems.toggle() } label: {
                     Label("Problems", systemImage: "exclamationmark.bubble")
                 }
@@ -90,7 +93,45 @@ struct PadEditor: View {
                 }
             }
         }
+        .fileExporter(isPresented: $exporter.isPresented,
+                      document: exporter.document,
+                      contentType: exporter.contentType,
+                      defaultFilename: exporter.filename) { result in
+            if case .failure(let error) = result {
+                exporter.errorMessage = error.localizedDescription
+            }
+        }
+        .alert("Export Failed", isPresented: exportErrorPresented) {
+            Button("OK", role: .cancel) { exporter.errorMessage = nil }
+        } message: {
+            Text(exporter.errorMessage ?? "")
+        }
         .task(id: document.text) { await services.refresh(document.text) }
+    }
+
+    @ViewBuilder
+    private var exportMenu: some View {
+        Menu {
+            Button("Export as HTML…") { export(.html) }
+            Button("Export as PDF…") { export(.pdf) }
+        } label: {
+            Label("Export", systemImage: "square.and.arrow.up")
+        }
+        .accessibilityIdentifier("Export")
+        .disabled(services.drawing == nil || services.drawingText != document.text)
+    }
+
+    private var exportErrorPresented: Binding<Bool> {
+        Binding(
+            get: { exporter.errorMessage != nil },
+            set: { if !$0 { exporter.errorMessage = nil } })
+    }
+
+    private func export(_ format: PadExportFormat) {
+        guard let drawing = services.drawing,
+              services.drawingText == document.text
+        else { return }
+        exporter.export(format, drawing: drawing, documentName: documentName)
     }
 
     private var source: some View {

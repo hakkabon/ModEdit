@@ -1,5 +1,7 @@
+import CoreGraphics
 import DOTLanguage
 import IncrementalParsing
+import PDFKit
 import Testing
 @testable import ModEditCore
 
@@ -52,8 +54,101 @@ import Testing
     #expect(display.drawing?.directed == false)
 }
 
-@Test func dotFormatOffersNativePreview() {
+@Test func dotFormatOffersNativePreviewAndHTMLExport() {
     let format = DOTFormat()
     #expect(format.supportsPreview)
-    #expect(format.makePreviewRenderer() == nil)
+    #expect(format.makePreviewRenderer() != nil)
+}
+
+@Test func dotRendererProjectsTheNativeGraphAsEscapedSVG() async throws {
+    let source = #"""
+        digraph {
+            a [label="Start <one>"]
+            a -> b [label="first & only"]
+        }
+        """#
+    let html = try await DOTPreviewRenderer().renderHTML(from: source)
+
+    #expect(html.contains("<svg"))
+    #expect(html.contains("Start &lt;one&gt;"))
+    #expect(html.contains("first &amp; only"))
+    #expect(html.contains("class=\"node\""))
+    #expect(html.contains("class=\"edge\""))
+    #expect(html.contains("class=\"arrow\""))
+    #expect(html.contains(PreviewPage.contentSecurityPolicy))
+}
+
+@Test func dotRendererRejectsInvalidSource() async {
+    await #expect(throws: DOTPreviewExportError.self) {
+        _ = try await DOTPreviewRenderer().renderHTML(from: "digraph { a ->")
+    }
+}
+
+@Test func dotRendererMatchesTheNativePreviewSizeLimit() async {
+    let source = "digraph { a }\n" + String(repeating: "// padding\n", count: 6_000)
+    #expect(source.utf16.count > DOTPreviewRenderer.maximumSourceLength)
+
+    await #expect(throws: DOTPreviewExportError.self) {
+        _ = try await DOTPreviewRenderer().renderHTML(from: source)
+    }
+}
+
+@Test func dotPDFDrawsTheGraphOnOnePaperPage() async throws {
+    let drawing = try await dotDrawing(for: #"""
+        digraph {
+            a [label="Start <one>"]
+            a -> b [label="first & only"]
+        }
+        """#)
+
+    let data = try DOTPDFRenderer.pdfData(for: drawing)
+    let pdf = try #require(PDFDocument(data: data))
+    #expect(pdf.pageCount == 1)
+    let page = try #require(pdf.page(at: 0))
+    #expect(page.bounds(for: .mediaBox) == CGRect(x: 0, y: 0, width: 612, height: 792))
+
+    let text = page.string ?? ""
+    #expect(text.contains("Start <one>"))
+    #expect(text.contains("first & only"))
+}
+
+@Test func dotPDFScalesALargeGraphIntoTheMargins() async throws {
+    let edges = (0..<40).map { "n\($0) -> n\($0 + 1)" }.joined(separator: "\n")
+    let drawing = try await dotDrawing(for: "digraph {\n\(edges)\n}")
+    let margin: CGFloat = 54
+
+    let data = try DOTPDFRenderer.pdfData(for: drawing, margin: margin)
+    let pdf = try #require(PDFDocument(data: data))
+    let page = try #require(pdf.page(at: 0))
+    let text = page.selection(for: NSRange(location: 0, length: page.numberOfCharacters))
+    let bounds = try #require(text?.bounds(for: page))
+
+    #expect(!bounds.isEmpty)
+    #expect(bounds.minX >= margin - 1)
+    #expect(bounds.minY >= margin - 1)
+    #expect(bounds.maxX <= 612 - margin + 1)
+    #expect(bounds.maxY <= 792 - margin + 1)
+}
+
+@Test func dotPDFRejectsEmptyGraphsAndImpossiblePages() async throws {
+    let empty = DOTPreviewDrawing(nodes: [], routes: [], edgeLabels: [:],
+                                  directed: true, bounds: .zero)
+    #expect(throws: DOTPDFError.self) {
+        _ = try DOTPDFRenderer.pdfData(for: empty)
+    }
+
+    let drawing = try await dotDrawing(for: "digraph { a }")
+    #expect(throws: DOTPDFError.self) {
+        _ = try DOTPDFRenderer.pdfData(for: drawing, margin: 400)
+    }
+}
+
+private func dotDrawing(for source: String) async throws -> DOTPreviewDrawing {
+    let preview = try await DOTProviderSession().analyzeGraph(
+        .init(text: source, revision: .init(1)))
+    guard case .graph(let graph) = preview else {
+        Issue.record("Expected a drawable graph")
+        throw DOTPDFError.emptyGraph
+    }
+    return try await DOTPreviewLayout().draw(graph)
 }
