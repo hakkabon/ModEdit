@@ -39,7 +39,9 @@ struct EditorRootView: View {
                     }
                     .frame(minWidth: 300)
                 }
-                if model.showWorkbench, model.format.id == "pl0" {
+                if model.showWorkbench, model.supportsRenderedEditing {
+                    ProjectionInspector(model: model, inspection: model.projectionInspection)
+                } else if model.showWorkbench, model.format.id == "pl0" {
                     PL0WorkbenchPane(revision: model.textRevision,
                                      edit: model.lastSourceEdit,
                                      model: model,
@@ -107,7 +109,7 @@ private struct EditorStatusBar: View {
                 .buttonStyle(.plain)
                 .disabled(!model.canUseRenderedEditing)
                 .help(model.canUseRenderedEditing
-                    ? "Show rendered Markdown while keeping the caret line editable"
+                    ? "Show rendered text while keeping the caret line editable"
                     : "Rendered editing is unavailable for very large documents")
             }
 

@@ -12,7 +12,7 @@ the right shows it as headings, emphasis, symbols and mathematics.
 > lexer/parser with incremental token and syntax-tree reuse, explicit recovery
 > traces, CST inspection, semantic analysis, a compiler/VM and a ten-engine
 > comparison.
-> Hybrid rendered editing is available for Markdown: markup outside the caret
+> Hybrid rendered editing is available for Markdown and LaTeX: markup outside the caret
 > line is collapsed in place while the caret line remains literal, editable
 > source. Entities, escapes, bullets, thematic breaks and inline-code delimiters
 > show their rendered glyphs, standalone local and `data:` images are drawn as
@@ -62,7 +62,7 @@ the right shows it as headings, emphasis, symbols and mathematics.
   large files do not freeze the UI, state-aware for multiline Markdown fences
   and HTML tags/comments, and safe with input methods
   (Japanese/Chinese/Korean composition).
-* **Rendered editing** for Markdown (toolbar and status-bar toggle): markup
+* **Rendered editing** for Markdown and LaTeX (toolbar and status-bar toggle): markup
   outside the caret line is collapsed in place, headings and emphasis are styled,
   and the caret line stays literal source. Display-only content uses glyph
   substitution: entities and escapes show their decoded character, bullets use
@@ -73,7 +73,7 @@ the right shows it as headings, emphasis, symbols and mathematics.
   box. The source in `NSTextStorage` is unchanged, so offsets, find, undo and
   saving behave exactly as in source mode, and the caret moves through display
   positions across collapsed markup. Edits reuse unchanged projection blocks;
-  documents above 512 KB stay in source mode.
+  LaTeX documents above 512 KB stay in source mode.
 * **Live preview** (WebKit) that keeps its scroll position while you type. For
   Markdown it follows the caret's source line, and scrolling the preview reveals
   the matching block in the editor without moving the caret. Documents above
@@ -85,7 +85,10 @@ the right shows it as headings, emphasis, symbols and mathematics.
     and `data:image` payloads work in any document; remote and unsafe image
     destinations keep their alt text.
   * *LaTeX* — `\section`, `\textbf`, `\emph`, math with Greek letters and
-    operators (`\alpha` → α), super/subscripts (`x^2`, `x_{i}`), comments hidden.
+    operators (`\alpha` → α), super/subscripts (`x^2`, `x_{i}`), and simple
+    fractions. Preview and rendered editing use the bundled LaTeX-LanguageKit
+    syntax tree. The caret line shows editable source. The Problems pane offers
+    insertions for missing group, math, and environment delimiters.
   * *HTML* — your page as written, with scripts, frames and remote loads
     disabled by the preview policy. Local images, styles and fonts resolve
     against the document's directory.
@@ -339,13 +342,24 @@ by the language kit and parser packages; ModEdit owns no parser state machine.
 
 ### RenderedText projection
 
+Open **Parser Inspector** while editing Markdown or LaTeX to see **Projection &
+Recovery** beside the editor. It shows the UTF-16 source range parsed on the
+last update, the blocks it intersects, and active provider repairs. Click a
+block or repair to reveal its source location. Move the caret to inspect its
+projected offset, or enter a display offset to navigate back to source. LaTeX
+currently projects one document block and reports reused syntax nodes separately.
+
 `RenderedText` is a platform-neutral library product in the same package. It
 wraps swift-markdown and projects a Markdown document into display runs that
 tile the source exactly: hidden markup becomes a zero-width run, and
 `SourceDisplayMap` maps UTF-16 source offsets to display offsets with leading
 and trailing affinity. Blocks carry content-derived IDs, so an edit can reuse
-unchanged blocks; `MarkdownRenderedText` reparses the document, swaps only the
-invalidated range and shifts the retained runs. The projection handles
+unchanged blocks. A direct inline parser handles isolated prose edits, including
+unfinished strong, code, and bracket delimiters. Other edits restart CommonMark
+at a cached top-level boundary and check the next unchanged paragraph or heading
+for convergence. An open container may require parsing to EOF. Documents with
+possible reference definitions use a full pass so link destinations stay current.
+The source/display map is rebuilt after each edit. The projection handles
 headings, paragraphs, lists, quotes, code, tables, HTML blocks, inline markup,
 entities and hard/soft breaks.
 
@@ -355,7 +369,7 @@ collapsed, and it moves the caret by display position outside the caret line.
 `RenderedEditorStyler` keeps collapsed characters in storage but clears their
 colour and applies a per-character negative kern, reducing their advance to zero
 without changing line height. Text edits call `MarkdownRenderedText.apply` so
-only invalidated blocks are reparsed, while selection changes restyle just the
+changed blocks are queued for restyling, while selection changes restyle just the
 old and new caret lines.
 
 Display-only runs do not change storage either. The coordinator's
@@ -400,10 +414,12 @@ Permanent distribution policy lives in the parser-free
 `ModEdit-Bundled-Languages` package. ModEdit validates its standard registry
 against that catalog. JSON, Grammar notation, Graphviz DOT, and CSS are active,
 independently owned language kits consumed through the same document lifecycle.
-HTML `<style>` and JSON script bodies, plus supported Markdown fenced blocks,
-are now routed to those same providers through Language-Tooling's embedded-
-region compositor. ModEdit owns region discovery and presentation, not another
-embedded parser.
+Markdown code-block nodes route JSON, CSS, DOT, Grammar, and PL/0 fences
+to their language providers. Inline dollar math in prose routes to LaTeX.
+HTML raw-text elements route style sheets to CSS and JSON scripts to JSON.
+JavaScript script bodies have region coordinates and plain-text tooling.
+Each document tracks island identities across revisions. Editing surrounding
+prose relocates cached child diagnostics and repairs into host coordinates.
 
 ### Grammar authoring with examples
 
@@ -1014,9 +1030,10 @@ Tests/RenderedTextTests/            projection, mapping, renderer and incrementa
   task lists, tables, strikethrough and block-quote lists. Images resolve from
   `data:image` payloads or local destinations in documents with a file location;
   remote images and images in untitled documents keep their alt text. Table
-  column alignment is not reproduced, and maths (KaTeX) and embedded-language
-  highlighting remain roadmap work. **LaTeX subset only** (no environments,
-  `\frac`, `\sqrt`, macros).
+  column alignment and embedded-language highlighting remain roadmap work.
+  Markdown and LaTeX previews use bundled KaTeX 0.19.1 to produce static MathML.
+  Fractions, radicals, and scripts work offline in WebKit and HTML/PDF exports.
+  Incomplete expressions use delimiter recovery or display their source.
 * **Preview resources are local-only.** The base URL is the document directory,
   so relative and absolute local resources load, but remote stylesheets, images,
   fonts and media stay blocked by policy. Documents without a file location
@@ -1034,7 +1051,7 @@ Tests/RenderedTextTests/            projection, mapping, renderer and incrementa
   rendered-editing text, not the preview stylesheet or its code blocks.
   Appearance is app-wide (System, Light or Dark), not per window, and a font
   family that is not installed falls back to the system monospaced font.
-* **Live preview is capped at 5 MB and rendered editing at 512 KB.** Larger
+* **Live preview is capped at 5 MB and LaTeX rendered editing at 512 KB.** Larger
   documents remain editable and savable in source mode; the preview pane shows a
   notice instead of copying and rendering them.
 * **Edits still move suffix bytes.** The document uses `NSMutableString`, so it
@@ -1148,7 +1165,7 @@ evidence as stable-prefix reuse.
    inline-code content. Standalone local and `data:` images are drawn as
    attachments, and missing display glyphs resolve through fallback fonts.
    Remaining work is inline media, attachment-aware selection geometry, and
-   raising the 512 KB limit by sharing incremental parsing with the preview.
+   sharing incremental Markdown parsing with the preview.
 5. **Scroll and caret synchronisation** between source and preview. Markdown
    now emits one-based source-line anchors, the preview follows the caret, and
    user scrolling reveals the matching editor line without moving the caret.
@@ -1156,8 +1173,7 @@ evidence as stable-prefix reuse.
    and extending synchronisation to other formats once they share a source map.
 6. **Real markup parsers:** `swift-markdown` now drives the `RenderedText`
    projection, and rendered editing and the WebKit preview both render from it.
-   Bundle KaTeX for typeset maths and expand stateful highlighting to embedded
-   languages.
+   KaTeX typesets math in previews and exports.
 7. **Relative resources in the preview** are implemented: the pane loads with
    the document directory as its base URL, Markdown emits local images only for
    located documents, and Save As refreshes the base URL. Remote resources stay

@@ -1,6 +1,7 @@
 import UniformTypeIdentifiers
 
 struct LaTeXFormat: DocumentFormat {
+    let supportsRenderedEditing = true
     let id = "latex"
     let displayName = "LaTeX"
     let contentTypes: [UTType] = [.latex]

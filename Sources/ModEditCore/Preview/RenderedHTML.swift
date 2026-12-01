@@ -131,7 +131,8 @@ enum RenderedHTML {
             lastImageRun = nil
         }
 
-        for run in effective {
+        let (prose, equations) = TypesetMath.inline(effective, source: source)
+        for run in prose {
             guard !run.displayText.isEmpty else { continue }
 
             if run.attributes.isImage {
@@ -180,7 +181,7 @@ enum RenderedHTML {
                 flushLink()
                 output += " "
             default:
-                let html = styledInline(run)
+                let html = equations[run.sourceRange.lowerBound] ?? styledInline(run)
                 if run.attributes.isLink,
                    let href = safeDestination(run.attributes.linkDestination) {
                     if openLink == href {

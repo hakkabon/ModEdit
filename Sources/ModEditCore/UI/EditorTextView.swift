@@ -129,6 +129,7 @@ extension EditorTextView {
         /// mode changes or the text changes outside this coordinator; ordinary
         /// edits apply incrementally.
         private var renderedModeActive = false
+        private var renderedFormatID: String?
         private var renderedPresentation: RenderedEditorPresentation?
         private var renderedGeneration: UInt64?
         private var lastRenderedActiveLine: Range<Int>?
@@ -278,6 +279,16 @@ extension EditorTextView {
                 Task { @MainActor [weak self] in self?.fulfillEditorScrollRequest() }
             }
             updateRenderedEditingMode()
+            if model.inspectsProjection {
+                if renderedPresentation == nil || renderedGeneration != synchronizedGeneration || renderedFormatID != model.format.id {
+                    renderedFormatID = model.format.id
+                    rebuildRenderedPresentation()
+                }
+                publishProjection()
+            } else if !renderedModeActive {
+                renderedPresentation = nil
+                renderedGeneration = nil
+            }
             guard !model.isRenderedEditingActive else { return }
             guard textView != nil, fullPassFormatID != model.format.id else { return }
             fullPassFormatID = model.format.id
@@ -353,6 +364,9 @@ extension EditorTextView {
                 scheduleRenderedProjection(full: pendingRenderedFullPass,
                                            delay: .milliseconds(25))
             } else {
+                if model.inspectsProjection && !isSynchronizing {
+                    observeRenderedEdit(oldRange: oldRange, replacement: replacement, textStorage: textStorage)
+                }
                 dirty.record(edited: editedRange, delta: delta)
                 scheduleHighlight()
             }
@@ -407,7 +421,8 @@ extension EditorTextView {
             let active = model.isRenderedEditingActive
             if active {
                 let length = textView?.textStorage?.length ?? 0
-                if !renderedModeActive {
+                if !renderedModeActive || renderedFormatID != model.format.id {
+                    renderedFormatID = model.format.id
                     renderedModeActive = true
                     fullPassFormatID = nil
                     rebuildRenderedPresentation()
@@ -444,6 +459,17 @@ extension EditorTextView {
             }
         }
 
+        private func publishProjection() {
+            guard model.inspectsProjection, let text = renderedPresentation?.text,
+                  let generation = renderedGeneration else { return }
+            let format = model.format.id
+            Task { @MainActor [weak model] in
+                guard let model, model.inspectsProjection, model.format.id == format,
+                      model.documentTextGeneration == generation else { return }
+                model.projectionInspection.receive(text, format: format, revision: generation)
+            }
+        }
+
         private func rebuildRenderedPresentation() {
             guard let storage = textView?.textStorage else {
                 renderedPresentation = nil
@@ -451,8 +477,9 @@ extension EditorTextView {
                 return
             }
             do {
-                renderedPresentation = try RenderedEditorPresentation(source: storage.string)
+                renderedPresentation = try RenderedEditorPresentation(source: storage.string, latex: model.format.id == "latex")
                 renderedGeneration = synchronizedGeneration
+                publishProjection()
                 lastRenderedActiveLine = nil
                 pendingRenderedRanges = []
                 pendingRenderedFullPass = true
@@ -482,6 +509,7 @@ extension EditorTextView {
                     replacement: replacement))
                 renderedPresentation = updated
                 renderedGeneration = synchronizedGeneration
+                publishProjection()
 
                 let replacementLength = (replacement as NSString).length
                 let delta = replacementLength - oldRange.length
@@ -974,6 +1002,25 @@ extension EditorTextView {
         /// Parser annotations are temporary layout attributes. They never enter
         /// text storage, so syntax highlighting, undo and file output remain
         /// unchanged.
+        // Mid-line insertions need a little vertical space at the insertion
+        // column so the hint never obscures the following real glyph.
+        func layoutManager(_ layoutManager: NSLayoutManager,
+                           shouldSetLineFragmentRect rect: UnsafeMutablePointer<NSRect>,
+                           lineFragmentUsedRect used: UnsafeMutablePointer<NSRect>,
+                           baselineOffset: UnsafeMutablePointer<CGFloat>,
+                           in container: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
+            guard let editor = textView as? EditorNSTextView, !editor.recoveryInsertions.isEmpty else { return false }
+            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            guard editor.recoveryInsertions.contains(where: {
+                NSLocationInRange($0.offset, chars) && editor.needsGhostLane(at: $0.offset)
+            }) else { return false }
+            let height = editor.ghostLaneHeight
+            rect.pointee.size.height += height
+            used.pointee.size.height += height
+            baselineOffset.pointee += height
+            return true
+        }
+
         func refreshParserVisualization() {
             guard !isProcessingCharacterEdit else { return }
             let visualization = model.pl0Visualization
@@ -981,6 +1028,7 @@ extension EditorTextView {
             clearParserVisualization()
             guard let visualization,
                   visualization.version == model.textRevision,
+                  visualization.version == model.documentTextGeneration,
                   let textView,
                   let layoutManager = textView.layoutManager else { return }
             let length = textView.textStorage?.length ?? 0
@@ -993,6 +1041,7 @@ extension EditorTextView {
                 layoutManager.addTemporaryAttributes(attributes, forCharacterRange: range)
             }
             displayedVisualization = visualization
+            (textView as? EditorNSTextView)?.recoveryInsertions = visualization.insertions
             textView.needsDisplay = true
         }
 
@@ -1078,6 +1127,7 @@ extension EditorTextView {
         }
 
         private func clearParserVisualization() {
+            (textView as? EditorNSTextView)?.recoveryInsertions = []
             guard displayedVisualization != nil else { return }
             guard let textView, let layoutManager = textView.layoutManager else {
                 displayedVisualization = nil

@@ -25,11 +25,35 @@ struct PL0EditorVisualization: Sendable, Equatable {
     let annotations: [Annotation]
     let problemCount: Int
     let recoveryCount: Int
+    struct Insertion: Equatable, Sendable {
+        let offset: Int
+        let spelling: String
+        init?(_ terminal: String, at offset: Int) {
+            let literal = terminal.count >= 2 && terminal.first == "'" && terminal.last == "'"
+                ? String(terminal.dropFirst().dropLast()) : terminal
+            let punctuation = ["semicolon": ";", "period": ".", "rightParen": ")", "leftParen": "(",
+                               "assign": ":=", "equal": "=", "comma": ",", "plus": "+", "minus": "-",
+                               "star": "*", "slash": "/", "less": "<", "greater": ">",
+                               "lessEqual": "<=", "greaterEqual": ">=", "notEqual": "#"]
+            let keywords = ["begin", "end", "then", "do", "if", "while", "call", "procedure", "var", "const", "odd"]
+            let spelling = punctuation[literal] ?? literal
+            guard offset >= 0, !spelling.isEmpty, !spelling.contains(where: \.isWhitespace),
+                  spelling.allSatisfy({ $0.isPunctuation || $0.isSymbol }) || keywords.contains(spelling)
+                    || (spelling.hasPrefix("\\end{") && spelling.hasSuffix("}")) else { return nil }
+            self.offset = offset
+            self.spelling = spelling
+        }
+    }
+    let insertions: [Insertion]
 
     init(analysis: LanguageProviderAnalysis) {
         version = analysis.revision.rawValue
         problemCount = analysis.diagnostics.count
         recoveryCount = analysis.recoveryEdits.count
+        insertions = analysis.recoveryEdits.compactMap {
+            guard case let .insert(terminal, offset) = $0.action else { return nil }
+            return Insertion(terminal, at: offset)
+        }
         annotations = analysis.diagnostics.enumerated().map { index, diagnostic in
             let kind: AnnotationKind = switch diagnostic.severity {
             case .error: .error
@@ -45,6 +69,10 @@ struct PL0EditorVisualization: Sendable, Equatable {
         version = result.version
         problemCount = result.diagnostics.count
         recoveryCount = result.recovery.events.count
+        insertions = result.recovery.events.compactMap {
+            guard case let .insert(kind, offset) = $0.action else { return nil }
+            return Insertion(kind.rawValue, at: offset)
+        }
 
         var projected = result.diagnostics.enumerated().map { index, diagnostic in
             let kind: AnnotationKind = switch diagnostic.severity {

@@ -126,6 +126,41 @@ struct MarkdownRenderedTextTests {
         #expect(Set(paragraphs.map(\.id)).count == 2)
     }
 
+    @Test func localEditConvergesAndOpenFenceInvalidatesSuffix() throws {
+        let source = (0..<200).map { "Paragraph \($0) with **bold**." }.joined(separator: "\n\n")
+        var text = try MarkdownRenderedText(source: source)
+        let target = try #require(range(of: "Paragraph 100", in: source))
+        try text.replaceText(in: target, with: "Changed")
+        #expect(text.lastParsedRange.count < 200)
+        #expect(text.document == (try MarkdownRenderer().render(text.document.source)))
+        try text.replaceText(in: target.lowerBound..<target.lowerBound, with: "```\n")
+        #expect(text.lastParsedRange.upperBound == text.document.sourceLength)
+        #expect(text.document == (try MarkdownRenderer().render(text.document.source)))
+    }
+
+    @Test func editAboveFormerSizeLimitParsesOnlyTheChangedParagraph() throws {
+        let paragraph = String(repeating: "ordinary prose ", count: 64) + "end"
+        let source = Array(repeating: paragraph, count: 550).joined(separator: "\n\n")
+        #expect(source.utf16.count > 512 * 1024)
+        var text = try MarkdownRenderedText(source: source)
+        let start = (paragraph.utf16.count + 2) * 275
+        try text.replaceText(in: start..<start + 8, with: "ordinary new")
+        #expect(text.lastParsedRange == start..<(start + paragraph.utf16.count + 4))
+        #expect(text.lastRenderedBlockIDs.count == 1)
+        #expect(text.document.displayText.contains("ordinary new prose"))
+    }
+
+    @Test func unfinishedInlineConstructsStayLocal() throws {
+        for ending in ["**bold", "**bold**", "`code", "`code`", "[target", "[target](url)"] {
+            var text = try MarkdownRenderedText(source: "First paragraph\n\nEdit here\n\nLast paragraph")
+            let word = try #require(range(of: "here", in: text.document.source))
+            try text.replaceText(in: word, with: ending)
+            let fresh = try MarkdownRenderer().render(text.document.source)
+            #expect(text.document == fresh)
+            if ending != "[target](url)" { #expect(text.lastParsedRange.count == ("Edit " + ending).utf16.count) }
+        }
+    }
+
     @Test func rejectsEditsOutsideTheSource() throws {
         var text = try MarkdownRenderedText(source: "abc\n")
         let before = text.document

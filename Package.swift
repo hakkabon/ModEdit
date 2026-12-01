@@ -24,6 +24,7 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
+        .package(path: "Packages/LaTeX-LanguageKit"),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.2")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
         .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.2")),
@@ -50,6 +51,7 @@ let package = Package(
             name: "ModEditCore",
             dependencies: [
                 "RenderedText",
+                .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "PL0Language", package: "PL0-LanguageKit"),
                 .product(name: "PL0FrontendConformance", package: "PL0-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
@@ -66,7 +68,7 @@ let package = Package(
                 .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
                 .product(name: "SwiftLayout", package: "Swift-Layout"),
                 .product(name: "CSSLanguage", package: "CSS-LanguageKit"),
-            ]),
+            ], resources: [.copy("Resources/KaTeX")]),
         .executableTarget(
             name: "ModEditApp",
             dependencies: ["ModEditCore"],

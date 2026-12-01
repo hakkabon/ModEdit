@@ -20,7 +20,8 @@ struct FormatRegistry: Sendable {
         let dot = DOTEditorLanguageProvider()
         let css = CSSEditorLanguageProvider()
         let embedded: [any LanguageToolingProvider] = [
-            json, grammar, dot, css,
+            json, grammar, dot, css, PL0EditorLanguageProvider(),
+            BundledFormatLanguageProvider(format: LaTeXFormat()),
         ]
         let registry = FormatRegistry(
             providers: [
@@ -37,7 +38,7 @@ struct FormatRegistry: Sendable {
                 BundledFormatLanguageProvider(format: LaTeXFormat()),
                 EmbeddedEditorLanguageProvider(
                     host: BundledFormatLanguageProvider(format: HTMLFormat()),
-                    embedded: [css, json],
+                    embedded: [css, json, BundledFormatLanguageProvider(format: ScriptIslandFormat())],
                     resolver: HTMLEmbeddedRegionResolver()),
             ],
             fallbackProvider: BundledFormatLanguageProvider(

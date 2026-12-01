@@ -39,7 +39,11 @@ final class EditorModel: ObservableObject {
     /// editor. Only formats that support rendered editing honour this.
     @Published var showsRenderedEditing = false
     /// Whether the experimental parser inspector is visible for PL/0.
-    @Published var showWorkbench = false
+    let projectionInspection = ProjectionInspection()
+    var inspectsProjection: Bool { showWorkbench && supportsRenderedEditing && canUseRenderedEditing }
+    @Published var showWorkbench = false {
+        didSet { if !showWorkbench { projectionInspection.clear() } }
+    }
     @Published var showProblems = false
     @Published private(set) var buildResult: EditorBuildResult?
     @Published private(set) var isBuilding = false
@@ -210,6 +214,7 @@ final class EditorModel: ObservableObject {
 
     /// Switches the document's format (highlighting and preview).
     func setFormat(_ newFormat: any DocumentFormat) {
+        projectionInspection.clear()
         format = newFormat
         if !newFormat.supportsRenderedEditing {
             showsRenderedEditing = false
@@ -233,7 +238,7 @@ final class EditorModel: ObservableObject {
 
     var canUseRenderedEditing: Bool {
         format.supportsRenderedEditing
-            && document.textLength <= Self.maximumRenderedEditingLength
+            && (format.id == "markdown" || document.textLength <= Self.maximumRenderedEditingLength)
     }
 
     /// Rendered editing only takes effect for formats that opt in and
@@ -417,6 +422,7 @@ final class EditorModel: ObservableObject {
     func suggestedReplacement(for action: LanguageProviderRecoveryAction) -> String? {
         switch action {
         case .insert(let terminal, _):
+            if format.id == "latex" { return terminal }
             if format.id == "pl0", let spelling = [
                 "'period'": ".", "'semicolon'": ";", "'comma'": ",",
                 "'rightParen'": ")", "'assign'": ":=",

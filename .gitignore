@@ -1,6 +1,8 @@
 .DS_Store
 /.build
-/Packages
+/Packages/*
+!/Packages/LaTeX-LanguageKit/
+/Packages/LaTeX-LanguageKit/.build/
 xcuserdata/
 DerivedData/
 .swiftpm/configuration/registries.json

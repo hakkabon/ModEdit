@@ -35,6 +35,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 install -m 755 "$BIN_DIR/ModEdit" "$APP/Contents/MacOS/ModEdit"
 install -m 644 "$INFO_PLIST" "$APP/Contents/Info.plist"
 install -m 644 LICENSE "$APP/Contents/Resources/LICENSE"
+cp -R "$BIN_DIR/ModEdit_ModEditCore.bundle" "$APP/Contents/Resources/"
 # Classic bundle signature: an application with a high-level (????) creator.
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 

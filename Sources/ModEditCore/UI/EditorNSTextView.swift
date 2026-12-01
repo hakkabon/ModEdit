@@ -100,6 +100,48 @@ final class EditorNSTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         drawRenderedImages(intersecting: dirtyRect)
+        drawRecoveryInsertions(in: dirtyRect)
+    }
+
+    var recoveryInsertions: [PL0EditorVisualization.Insertion] = [] {
+        didSet {
+            guard oldValue != recoveryInsertions else { return }
+            let length = textStorage?.length ?? 0
+            for offset in Set((oldValue + recoveryInsertions).map(\.offset)) where offset < length {
+                layoutManager?.invalidateLayout(forCharacterRange: NSRange(location: offset, length: 1),
+                                                actualCharacterRange: nil)
+            }
+            needsDisplay = true
+        }
+    }
+
+    var ghostFont: NSFont { .monospacedSystemFont(ofSize: max(9, (font?.pointSize ?? 13) * 0.82), weight: .regular) }
+    var ghostLaneHeight: CGFloat { ceil(ghostFont.ascender - ghostFont.descender) + 2 }
+
+    func needsGhostLane(at offset: Int) -> Bool {
+        guard let source = textStorage?.mutableString, offset >= 0, offset < source.length else { return false }
+        return ![10, 13].contains(source.character(at: offset))
+    }
+
+    private func drawRecoveryInsertions(in dirtyRect: NSRect) {
+        guard !hasMarkedText(), !recoveryInsertions.isEmpty, let window, let storage = textStorage else { return }
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: ghostFont, .foregroundColor: NSColor.secondaryLabelColor.withAlphaComponent(0.72)
+        ]
+        let grouped = Dictionary(grouping: recoveryInsertions, by: \.offset)
+        for (offset, repairs) in grouped where offset >= 0 && offset <= storage.length {
+            let screen = firstRect(forCharacterRange: NSRange(location: offset, length: 0), actualRange: nil)
+            let caret = convert(window.convertFromScreen(screen), from: nil)
+            let label = repairs.map(\.spelling).joined() as NSString
+            let size = label.size(withAttributes: attributes)
+            var y = caret.midY - size.height / 2
+            if needsGhostLane(at: offset), let layout = layoutManager {
+                let glyph = layout.glyphIndexForCharacter(at: offset)
+                y = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + textContainerOrigin.y
+            }
+            let rect = NSRect(x: caret.minX, y: y, width: ceil(size.width), height: ceil(size.height))
+            if rect.intersects(dirtyRect) { label.draw(in: rect, withAttributes: attributes) }
+        }
     }
 
     private func drawRenderedImages(intersecting dirtyRect: NSRect) {

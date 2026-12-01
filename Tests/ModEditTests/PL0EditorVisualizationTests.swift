@@ -153,13 +153,57 @@ struct PL0EditorVisualizationTests {
         #expect(harness.model.sourceReplacementRequest == nil)
     }
 
+    @Test func latexRecoveryDrawsGhostsWithoutAddingCharactersOrUndo() async throws {
+        let source = "😀 $x"
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(LaTeXFormat())
+        let view = harness.textView
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 150),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = view
+        await harness.model.refreshLanguageDiagnostics()
+        harness.coordinator.refreshParserVisualization()
+        #expect(view.recoveryInsertions.map(\.spelling) == ["$"])
+        #expect(view.recoveryInsertions.map(\.offset) == [source.utf16.count])
+        func pixels() throws -> Data? {
+            let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            return bitmap.representation(using: .png, properties: [:])
+        }
+        let drawn = try pixels()
+        view.recoveryInsertions = []
+        let cleared = try pixels()
+        #expect(drawn != cleared)
+        #expect(view.string == source)
+        #expect(view.undoManager?.canUndo != true)
+    }
+
+    @Test func middleOfLineReservesRoomForLiteralRepairsOnly() throws {
+        let harness = makeHarness(text: "var x begin end.")
+        let view = harness.textView
+        let layout = try #require(view.layoutManager)
+        let container = try #require(view.textContainer)
+        func height() -> CGFloat {
+            layout.ensureLayout(for: container)
+            return layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).height
+        }
+        let normal = height()
+        let marker = try #require(PL0EditorVisualization.Insertion("'semicolon'", at: 5))
+        #expect(marker.spelling == ";")
+        #expect(PL0EditorVisualization.Insertion("identifier", at: 0) == nil)
+        view.recoveryInsertions = [marker]
+        #expect(height() >= normal + view.ghostLaneHeight - 1)
+        view.recoveryInsertions = []
+        #expect(height() == normal)
+    }
+
     private func makeHarness(text: String) -> Harness {
         let document = EditorDocument()
         document.setText(text)
         let model = EditorModel(document: document)
         model.setFormat(PL0Format())
         let coordinator = EditorTextView.Coordinator(model: model)
-        let textView = NSTextView(frame: .zero)
+        let textView = EditorNSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 150))
         textView.allowsUndo = true
         textView.string = text
         coordinator.attach(to: textView)
@@ -171,6 +215,6 @@ struct PL0EditorVisualizationTests {
         let document: EditorDocument
         let model: EditorModel
         let coordinator: EditorTextView.Coordinator
-        let textView: NSTextView
+        let textView: EditorNSTextView
     }
 }

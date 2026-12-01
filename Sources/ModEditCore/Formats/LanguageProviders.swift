@@ -3,6 +3,7 @@ import DOTLanguage
 import Foundation
 import GrammarLanguage
 import IncrementalParsing
+import LaTeXLanguage
 import JSONLanguage
 import LanguageTooling
 import PL0Language
@@ -74,6 +75,7 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
          distribution: LanguageProviderDistribution = .bundledPermanent) {
         self.documentFormat = format
         var capabilities: Set<LanguageProviderCapability> = [.syntaxHighlighting]
+        if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery]) }
         if format.supportsPreview { capabilities.insert(.preview) }
         descriptor = .init(
             id: format.id,
@@ -94,19 +96,21 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
 
 struct EmbeddedEditorLanguageProvider: EditorLanguageProvider {
     let documentFormat: any DocumentFormat
-    private let provider: EmbeddedLanguageProvider
+    private let makeProvider: @Sendable () -> EmbeddedLanguageProvider
 
     init(host: BundledFormatLanguageProvider,
          embedded: [any LanguageToolingProvider],
          resolver: any EmbeddedLanguageRegionResolver) {
         documentFormat = host.documentFormat
-        provider = EmbeddedLanguageProvider(
-            host: host, embedded: embedded, resolver: resolver)
+        makeProvider = {
+            EmbeddedLanguageProvider(host: host, embedded: embedded.map(CachedIslandProvider.init),
+                resolver: IslandIdentityTracker(host: host.descriptor.id, resolver: resolver))
+        }
     }
 
-    var descriptor: LanguageProviderDescriptor { provider.descriptor }
+    var descriptor: LanguageProviderDescriptor { makeProvider().descriptor }
     func makeToolingSession() -> any LanguageToolingSession {
-        provider.makeToolingSession()
+        makeProvider().makeToolingSession()
     }
 }
 
@@ -115,10 +119,12 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     private let tokenizer: Tokenizer
     private var currentText: String?
     private var currentRevision: SourceRevision?
+    private var latexParser: LaTeXParser?
     private var currentSpans: [Token] = []
 
     init(format: any DocumentFormat) throws {
         self.format = format
+        latexParser = format is LaTeXFormat ? try LaTeXParser() : nil
         tokenizer = try Tokenizer(
             rules: format.highlightRules, scanner: format.scanner)
     }
@@ -133,6 +139,21 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         let ns = snapshot.text as NSString
         let spans = tokenizer.tokens(
             in: ns, range: NSRange(location: 0, length: ns.length))
+        let edit = change?.before.revision == currentRevision && change?.replacements.count == 1
+            ? change?.replacements.first : nil
+        let syntax = latexParser?.parse(snapshot.text,
+            edit: edit.map { $0.range.lowerBound..<$0.range.upperBound },
+            replacementLength: edit?.replacementUTF16Count ?? 0)
+        var diagnostics: [LanguageProviderDiagnostic] = []
+        var repairs: [LanguageProviderRecoveryEdit] = []
+        for event in syntax?.recovery.events ?? [] {
+            guard case let .insert(delimiter, offset) = event.action else { continue }
+            let spelling = delimiter.rawValue
+            diagnostics.append(.init(id: event.id, severity: .warning,
+                message: "Missing \(spelling)", range: .init(location: offset, length: 0), expected: [spelling]))
+            repairs.append(.init(action: .insert(terminal: spelling, atUTF16Offset: offset),
+                                 expected: [spelling], diagnosticID: event.id))
+        }
         currentText = snapshot.text
         currentRevision = snapshot.revision
         currentSpans = spans
@@ -145,6 +166,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
                         location: $0.range.location, length: $0.range.length),
                     classification: String(describing: $0.kind))
             },
+            diagnostics: diagnostics, recoveryEdits: repairs,
             operations: [.init(
                 operation: "highlighting",
                 evidence: .init(

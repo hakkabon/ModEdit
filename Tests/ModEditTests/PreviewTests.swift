@@ -36,6 +36,14 @@ struct PreviewPageTests {
 @Suite("MarkdownHTML")
 struct MarkdownHTMLTests {
 
+    @Test func incompleteMathRecoversBeforeTheNextParagraph() {
+        let source = "$x^2\n\nFollowing paragraph"
+        for html in [MarkdownHTML.render(source), LaTeXHTML.render(source)] {
+            #expect(html.contains("<msup>"))
+            #expect(html.contains("<p>Following paragraph</p>"))
+        }
+    }
+
     @Test func headings() {
         #expect(MarkdownHTML.render("# Title").contains("<h1>Title</h1>"))
         #expect(MarkdownHTML.render("### Deep").contains("<h3>Deep</h3>"))
@@ -553,13 +561,13 @@ struct LaTeXHTMLTests {
 
     @Test func mathSymbolsAndScripts() {
         let html = LaTeXHTML.render("Let $\\alpha^2$.")
-        #expect(html.contains("α<sup>2</sup>"))
+        #expect(html.contains("<msup>"))
     }
 
     @Test func braceScripts() {
         let html = LaTeXHTML.render("$\\sum_{i=1}^{n} x_i$")
-        #expect(html.contains("∑<sub>i=1</sub><sup>n</sup>"))
-        #expect(html.contains("x<sub>i</sub>"))
+        #expect(html.contains("<msubsup>"))
+        #expect(html.contains("<msub>"))
     }
 
     @Test func commentsAreStripped() {

@@ -66,15 +66,15 @@ struct RenderedEditorImage: Hashable, Sendable {
 /// inside the caret's line is plain source movement because that line shows
 /// its markup.
 struct RenderedEditorPresentation: Sendable {
-    private(set) var text: MarkdownRenderedText
+    private(set) var text: EditorProjection
     /// Display-only substitutions outside the raw caret line. Sorted by source
     /// range, matching the runs of `text.document`.
     private(set) var substitutions: [RenderedEditorSubstitution]
     /// Images the editor may draw, sorted by source range.
     private(set) var images: [RenderedEditorImage]
 
-    init(source: String, renderer: MarkdownRenderer = MarkdownRenderer()) throws {
-        self.text = try MarkdownRenderedText(source: source, renderer: renderer)
+    init(source: String, renderer: MarkdownRenderer = MarkdownRenderer(), latex: Bool = false) throws {
+        self.text = try latex ? .latex(source: source) : .markdown(MarkdownRenderedText(source: source, renderer: renderer))
         self.substitutions = Self.makeSubstitutions(in: text.document)
         self.images = Self.makeImages(in: text.document)
     }

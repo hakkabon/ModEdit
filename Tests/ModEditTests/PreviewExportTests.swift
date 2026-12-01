@@ -36,7 +36,7 @@ struct PreviewExportTests {
 
     @Test func htmlExportWritesTheSameRenderedPreview() async throws {
         let request = PreviewExportRequest(
-            source: "# Title\n\nHello **export**",
+            source: "# Title\n\nHello **export** with $x^2$, \\(y_1\\), and `$literal$`",
             baseURL: nil,
             renderer: MarkdownPreviewRenderer())
         let url = temporaryURL(extension: "html")
@@ -47,6 +47,9 @@ struct PreviewExportTests {
         let html = try String(contentsOf: url, encoding: .utf8)
         #expect(html.contains("<h1 data-source-line=\"1\">Title</h1>"))
         #expect(html.contains("<strong>export</strong>"))
+        #expect(html.contains("<msup>"))
+        #expect(html.contains("<msub>"))
+        #expect(html.contains("<code>$literal$</code>"))
         #expect(html.contains(PreviewPage.contentSecurityPolicy))
     }
 

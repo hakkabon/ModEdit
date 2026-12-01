@@ -16,6 +16,22 @@ struct RenderedEditingTests {
         #expect(isHidden(harness.textView, at: marker.location))
     }
 
+    @Test func latexGlyphsFollowTheCaretWithoutChangingStorage() throws {
+        let source = "\\alpha \\textbf{bold}\nsecond"
+        let harness = makeHarness(text: source, caret: source.utf16.count)
+        harness.model.setFormat(LaTeXFormat())
+        harness.model.showsRenderedEditing = true
+        harness.coordinator.modelDidChange()
+        harness.coordinator.applyRenderedProjection(full: true)
+        let font = try #require(harness.textView.font)
+        #expect(try glyph(harness.textView, at: 0) == glyph(for: "α", font: font))
+        #expect(isHidden(harness.textView, at: 7))
+        harness.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        harness.coordinator.applyRenderedProjection(full: false)
+        #expect(try glyph(harness.textView, at: 0) == glyph(for: "\\", font: font))
+        #expect(harness.textView.string == source)
+    }
+
     @Test func movingTheCaretRevealsThatLinesMarkup() {
         let source = "A **bold** word\n\nsecond\n"
         let harness = makeHarness(text: source, caret: source.utf16.count)
@@ -117,7 +133,7 @@ struct RenderedEditingTests {
         #expect(harness.model.isRenderedEditingActive)
     }
 
-    @Test func oversizedDocumentsStayInSourceMode() {
+    @Test func oversizedMarkdownDocumentsAllowRenderedEditing() {
         let text = String(
             repeating: "a",
             count: EditorModel.maximumRenderedEditingLength + 1)
@@ -127,10 +143,11 @@ struct RenderedEditingTests {
         model.setFormat(MarkdownFormat())
 
         #expect(model.supportsRenderedEditing)
-        #expect(!model.canUseRenderedEditing)
+        #expect(model.canUseRenderedEditing)
         model.toggleRenderedEditing()
-        #expect(!model.showsRenderedEditing)
-        #expect(!model.isRenderedEditingActive)
+        #expect(model.isRenderedEditingActive)
+        model.setFormat(LaTeXFormat())
+        #expect(!model.canUseRenderedEditing)
     }
 
     @Test func undoAfterRenderedEditKeepsTheSourceCorrect() throws {
@@ -328,6 +345,29 @@ struct RenderedEditingTests {
             RenderedEditorStyler.hiddenAttribute,
             at: location,
             effectiveRange: nil) != nil
+    }
+
+    @Test func inspectorFollowsTheLiveEditInBothEditorModes() async throws {
+        for rendered in [false, true] {
+            let source = "First paragraph\n\nMiddle paragraph\n\nLast paragraph"
+            let harness = makeHarness(text: source)
+            harness.model.showsRenderedEditing = rendered
+            harness.model.showWorkbench = true
+            harness.coordinator.modelDidChange()
+            let middle = (source as NSString).range(of: "Middle")
+            harness.textView.textStorage?.replaceCharacters(in: middle, with: "Edited")
+            let revision = harness.model.textRevision
+            for _ in 0..<100 where harness.model.projectionInspection.snapshot?.revision != revision {
+                await Task.yield()
+            }
+            let snapshot = try #require(harness.model.projectionInspection.snapshot)
+            #expect(snapshot.revision == revision)
+            #expect(snapshot.parsedBlocks == 1)
+            #expect(snapshot.parsedRange.lowerBound == middle.location)
+            #expect(snapshot.projection.document.source == harness.textView.string)
+            harness.model.showWorkbench = false
+            #expect(harness.model.projectionInspection.snapshot == nil)
+        }
     }
 
     private func makeHarness(text: String, caret: Int? = nil) -> Harness {
