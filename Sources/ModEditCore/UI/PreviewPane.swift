@@ -56,8 +56,18 @@ struct PreviewPane: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         private var task: Task<Void, Never>?
+        private struct Request: Equatable {
+            let revision: UInt64
+            let renderer: ObjectIdentifier
+            let baseURL: URL?
+        }
+        private var requested: Request?
+        private var pending: (navigation: WKNavigation, html: String, baseURL: URL?)?
+        private var retry: (() -> Void)?
+        private var retryButton: NSButton?
         private var lastHTML: String?
         private var lastBaseURL: URL?
+        private var initialBaseNavigation: URL?
         private var pendingScrollY: Double = 0
 
         private var synchronizesScroll = false
@@ -99,56 +109,65 @@ struct PreviewPane: NSViewRepresentable {
                     source: @escaping @MainActor () -> String?,
                     with renderer: any PreviewRenderer,
                     into webView: WKWebView) {
+            let key = Request(revision: revision, renderer: ObjectIdentifier(type(of: renderer)), baseURL: baseURL)
+            guard requested != key else { return }
+            let debounce = requested?.renderer == key.renderer && requested?.baseURL == key.baseURL
+            requested = key
+            retryButton?.removeFromSuperview()
+            retryButton = nil
+            retry = { [weak self, weak webView] in
+                guard let self, let webView else { return }
+                self.requested = nil
+                self.render(revision: revision, source: source, with: renderer, into: webView)
+            }
             task?.cancel()
             task = Task { [weak self, weak webView] in
-                try? await Task.sleep(for: .milliseconds(250))
+                if debounce { try? await Task.sleep(for: .milliseconds(250)) }
                 guard !Task.isCancelled else { return }
-
                 let html: String
-                let baseURL = self?.baseURL
                 do {
-                    // Materialize the complete document only after the debounce,
-                    // not once for every key event. Large documents are not
-                    // copied at all; the preview shows a notice instead.
-                    guard let text = source() else {
-                        html = PreviewPage.wrap(body: """
-                            <p>Live preview is disabled for documents larger than \
-                            \(PreviewPane.maximumSourceLength / 1_024 / 1_024) MB.</p>
-                            """)
-                        guard !Task.isCancelled, let self, let webView,
-                              html != self.lastHTML || baseURL != self.lastBaseURL
-                        else { return }
-                        await self.load(html, baseURL: baseURL, into: webView)
-                        return
+                    if let text = source() {
+                        html = try await PreviewRendering.renderHTML(from: text, baseURL: key.baseURL,
+                                                                    with: renderer)
+                    } else {
+                        html = PreviewPage.wrap(body: "<p>Live preview is disabled for documents larger than \(PreviewPane.maximumSourceLength / 1_024 / 1_024) MB.</p>")
                     }
-                    html = try await PreviewRendering.renderHTML(from: text,
-                                                                 baseURL: baseURL,
-                                                                 with: renderer)
                 } catch {
                     html = PreviewPage.wrap(body: "<pre>\(HTMLEscaping.escape("Preview failed: \(error)"))</pre>")
                 }
-                guard !Task.isCancelled, let self, let webView,
-                      html != self.lastHTML || baseURL != self.lastBaseURL else { return }
-                await self.load(html, baseURL: baseURL, into: webView)
+                guard !Task.isCancelled, let self, let webView else { return }
+                if self.pageReady && html == self.lastHTML && key.baseURL == self.lastBaseURL { return }
+                await self.load(html, baseURL: key.baseURL, into: webView)
             }
         }
 
         private func load(_ html: String, baseURL: URL?, into webView: WKWebView) async {
-            lastHTML = html
-            lastBaseURL = baseURL
-            pageReady = false
             // A reload discards the installed bridge and the old source-line
             // anchors. Reapply the current caret position once the new page
             // finishes loading.
             appliedScrollRequestID = 0
 
             // App-injected scripts still work with page JavaScript disabled.
-            let value = try? await webView.evaluateJavaScript("window.scrollY")
+            let value = pageReady ? try? await webView.evaluateJavaScript("window.scrollY") : nil
+            guard !Task.isCancelled else { return }
+            pageReady = false
             pendingScrollY = (value as? Double) ?? 0
-            webView.loadHTMLString(html, baseURL: baseURL)
+            initialBaseNavigation = baseURL
+            guard let navigation = webView.loadHTMLString(html, baseURL: baseURL) else {
+                showFailure(in: webView)
+                return
+            }
+            pending = (navigation, html, baseURL)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let pending, pending.navigation === navigation else { return }
+            initialBaseNavigation = nil
+            lastHTML = pending.html
+            lastBaseURL = pending.baseURL
+            self.pending = nil
+            retryButton?.removeFromSuperview()
+            retryButton = nil
             pageReady = true
             if synchronizesScroll {
                 // Page JavaScript is disabled, but app-injected scripts run.
@@ -170,8 +189,48 @@ struct PreviewPane: NSViewRepresentable {
                                        completionHandler: nil)
         }
 
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            if pending?.navigation === navigation { showFailure(in: webView) }
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            if pending?.navigation === navigation { showFailure(in: webView) }
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            showFailure(in: webView)
+        }
+
+        private func showFailure(in webView: WKWebView) {
+            initialBaseNavigation = nil
+            pending = nil
+            pageReady = false
+            guard retryButton == nil else { return }
+            let button = NSButton(title: "Preview unavailable — Retry", target: self, action: #selector(retryLoad))
+            button.translatesAutoresizingMaskIntoConstraints = false
+            webView.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.centerXAnchor.constraint(equalTo: webView.centerXAnchor),
+                button.centerYAnchor.constraint(equalTo: webView.centerYAnchor)
+            ])
+            retryButton = button
+        }
+
+        @objc private func retryLoad() { retry?() }
+
         func webView(_ webView: WKWebView,
                      decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            // A saved document's app-initiated HTML load can present the local
+            // base directory as its main-frame request. Consume this permission
+            // once, before document content can initiate another navigation.
+            if navigationAction.targetFrame?.isMainFrame == true {
+                let expected = initialBaseNavigation
+                initialBaseNavigation = nil
+                if let expected, expected.isFileURL, navigationAction.navigationType == .other,
+                   navigationAction.request.url == expected {
+                    return .allow
+                }
+            }
             let action = PreviewNavigationPolicy.action(
                 for: navigationAction.request.url,
                 isLinkActivated: navigationAction.navigationType == .linkActivated)
