@@ -424,7 +424,7 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = "Parser Inspector"
             item.paletteLabel = "Parser Inspector"
-            item.toolTip = "Show parser details or the Projection & Recovery inspector"
+            item.toolTip = "Show the LaTeX outline, projection and recovery details, or parser inspector"
             item.image = NSImage(systemSymbolName: "waveform.path.ecg.rectangle",
                                  accessibilityDescription: "Parser Inspector")
             item.target = self

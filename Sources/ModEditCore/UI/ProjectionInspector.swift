@@ -17,7 +17,7 @@ final class ProjectionInspection: ObservableObject {
         let range: Range<Int>
         switch projection {
         case .markdown(let text): range = text.lastParsedRange
-        case .latex(let parser, _): range = parser.lastParsedRange
+        case .latex(let parser, _, _): range = parser.lastParsedRange
         }
         snapshot = .init(projection: projection, format: format, revision: revision, parsedRange: range,
                          parsedBlocks: projection.document.blocks.count { $0.sourceRange.overlaps(range) })
@@ -34,7 +34,48 @@ struct ProjectionInspector: View {
     @ObservedObject var inspection: ProjectionInspection
     @State private var displayInput = ""
 
+    @State private var showsOutline = true
+
     var body: some View {
+        VStack(alignment: .leading) {
+            if model.format.id == "latex" {
+                Picker("LaTeX inspector", selection: $showsOutline) {
+                    Text("Outline").tag(true)
+                    Text("Projection & Recovery").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .padding([.horizontal, .top])
+            }
+            if model.format.id == "latex", showsOutline {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        if let snapshot = inspection.snapshot, snapshot.format == "latex",
+                           snapshot.revision == model.textRevision, model.canUseRenderedEditing,
+                           case .latex(_, _, let sections) = snapshot.projection {
+                            if sections.isEmpty { Text("No sections").foregroundStyle(.secondary) }
+                            ForEach(sections) { section in
+                                Button(section.title.isEmpty ? "Untitled section" : section.title) {
+                                    model.revealLaTeXSection(section, revision: snapshot.revision)
+                                }
+                                .buttonStyle(.link)
+                                .padding(.leading, CGFloat(section.level) * 14)
+                                .accessibilityHint("Select heading in source")
+                            }
+                        } else {
+                            Text(model.canUseRenderedEditing ? "Awaiting outline…" : "Outline unavailable at this document size.")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                }
+            } else {
+                projectionDetails
+            }
+        }
+        .frame(minWidth: 245, idealWidth: 320)
+    }
+
+    private var projectionDetails: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 9) {
                 Text("Projection & Recovery").font(.headline)
@@ -68,7 +109,7 @@ struct ProjectionInspector: View {
                     } else { Text("Awaiting language analysis…") }
                     Divider()
                     Text("Parsed source \(parsed.lowerBound)..<\(parsed.upperBound)")
-                    if case .latex(let parser, _) = projection {
+                    if case .latex(let parser, _, _) = projection {
                         Text("\(parser.reusedNodeCount) syntax nodes reused")
                     }
                     Text("\(snapshot.parsedBlocks) blocks parsed · \(document.blocks.count - snapshot.parsedBlocks) reused")

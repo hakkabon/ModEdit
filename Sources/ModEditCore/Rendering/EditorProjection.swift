@@ -2,12 +2,20 @@ import Foundation
 import LaTeXLanguage
 import RenderedText
 
+struct LaTeXSection: Identifiable, Equatable, Sendable {
+    let title: String
+    let level: Int
+    let range: Range<Int>
+    // Duplicate titles are common. The opening token is unique in this revision.
+    var id: Int { range.lowerBound }
+}
+
 enum EditorProjection: Sendable {
     case markdown(MarkdownRenderedText)
-    case latex(LaTeXParser, RenderedDocument)
+    case latex(LaTeXParser, RenderedDocument, sections: [LaTeXSection])
 
     var document: RenderedDocument {
-        switch self { case .markdown(let text): text.document; case .latex(_, let document): document }
+        switch self { case .markdown(let text): text.document; case .latex(_, let document, _): document }
     }
     var lastRenderedBlockIDs: Set<BlockID> {
         switch self { case .markdown(let text): text.lastRenderedBlockIDs; case .latex: Set(document.blocks.map(\.id)) }
@@ -22,13 +30,13 @@ enum EditorProjection: Sendable {
             let invalidated = try text.apply(edit)
             self = .markdown(text)
             return invalidated
-        case .latex(var parser, let old):
+        case .latex(var parser, let old, _):
             guard edit.range.lowerBound >= 0, edit.range.upperBound <= old.sourceLength else {
                 throw RenderedDocumentError.invalidEditRange
             }
             let source = (old.source as NSString).replacingCharacters(in: NSRange(edit.range), with: edit.replacement)
             let syntax = parser.parse(source, edit: edit.range, replacementLength: edit.replacement.utf16.count)
-            self = .latex(parser, try Self.project(syntax, source: source))
+            self = try Self.project(syntax, parser: parser, source: source)
             return Set(old.blocks.map(\.id))
         }
     }
@@ -36,12 +44,15 @@ enum EditorProjection: Sendable {
     static func latex(source: String) throws -> Self {
         var parser = try LaTeXParser()
         let syntax = parser.parse(source)
-        return .latex(parser, try project(syntax, source: source))
+        return try project(syntax, parser: parser, source: source)
     }
 
-    private static func project(_ syntax: LaTeXSyntax, source: String) throws -> RenderedDocument {
+    private static func project(_ syntax: LaTeXSyntax, parser: LaTeXParser, source: String) throws -> Self {
         var stack = [RenderedAttributes()]
         var runs: [RenderedRun] = []
+        var sections: [LaTeXSection] = []
+        var heading: (depth: Int, start: Int, level: Int, title: String)?
+        var verbatimDepth: Int?
         for node in syntax.nodes {
             var style = stack.last!
             switch node.kind {
@@ -53,10 +64,29 @@ enum EditorProjection: Sendable {
                 case "section", "subsection", "subsubsection": style.headingLevel = name == "section" ? 2 : name == "subsection" ? 3 : 4
                 default: break
                 }
+                // A section ends at its matching CST closer. Nested formatting
+                // contributes displayed text, and a recovered closer gives an
+                // unfinished title a navigable range without inventing source.
+                if name == "env:verbatim" || name == "env:verbatim*" {
+                    if verbatimDepth == nil { verbatimDepth = stack.count }
+                }
+                if ["section", "subsection", "subsubsection"].contains(name),
+                   heading == nil, verbatimDepth == nil, let level = style.headingLevel {
+                    heading = (stack.count, node.range.lowerBound, level - 2, "")
+                }
                 stack.append(style)
-            case .close: stack.removeLast()
+            case .close:
+                stack.removeLast()
+                if verbatimDepth == stack.count { verbatimDepth = nil }
+                if let active = heading, active.depth == stack.count {
+                    let title = active.title.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+                    sections.append(.init(title: title, level: active.level,
+                                          range: active.start..<node.range.upperBound))
+                    heading = nil
+                }
             case .text: break
             }
+            heading?.title += node.display
             if !node.range.isEmpty {
                 runs.append(.init(sourceRange: node.range, displayText: node.display,
                                   role: node.display.isEmpty ? .hiddenSyntax : .text, attributes: style))
@@ -64,6 +94,6 @@ enum EditorProjection: Sendable {
         }
         let block = RenderedBlock(id: .init(kind: .paragraph, contentHash: 0, occurrence: 0),
                                   kind: .paragraph, sourceRange: 0..<source.utf16.count, runs: runs)
-        return try .init(source: source, blocks: source.isEmpty ? [] : [block])
+        return .latex(parser, try .init(source: source, blocks: source.isEmpty ? [] : [block]), sections: sections)
     }
 }

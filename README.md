@@ -10,6 +10,8 @@ the right shows it as headings, emphasis, symbols and mathematics.
 
 Use **File → Open** to edit an existing file, or create a document and choose its format in the status bar. Markdown, LaTeX and HTML have live previews. Grammar and DOT have diagram previews. Markdown and LaTeX also support rendered editing in the source pane. PL/0 has a parser workbench. JSON, CSS and plain text use the source editor.
 
+In a LaTeX document, open **Parser Inspector → Outline** and click a heading to select its command in the source. Sections, subsections and subsubsections appear in document order, including starred and unfinished headings.
+
 ## Build and run
 
 On macOS 13 or later with Swift 6.1 or later:

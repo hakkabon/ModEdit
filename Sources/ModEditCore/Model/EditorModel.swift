@@ -456,6 +456,13 @@ final class EditorModel: ObservableObject {
             range: .init(location: range.location, length: range.length), revision: revision)
     }
 
+    func revealLaTeXSection(_ section: LaTeXSection, revision: UInt64) {
+        // TextKit can be a revision ahead of the visible inspector during typing.
+        guard format.id == "latex", revision == textRevision,
+              revision == documentTextGeneration else { return }
+        revealSourceRange(.init(location: section.range.lowerBound, length: section.range.count))
+    }
+
     func revealSourceRange(_ range: SourceRange) {
         nextRevealID &+= 1
         revealRequest = EditorRevealRequest(id: nextRevealID, range: range)
