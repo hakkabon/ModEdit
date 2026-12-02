@@ -124,7 +124,7 @@ private struct EditorStatusBar: View {
                 .help(model.showProblems ? "Hide Problems" : "Show Problems")
             }
 
-            if model.supportsLanguageQueries {
+            if model.supportsLanguageQueries, model.format.id != "latex" {
                 Button("Complete") {
                     Task {
                         completions = await model.completionSuggestions()
@@ -148,6 +148,8 @@ private struct EditorStatusBar: View {
                     }
                     .frame(maxHeight: 240)
                 }
+            }
+            if model.supportsLanguageQueries {
                 Button("Go to Definition") {
                     Task { showsMissingDefinition = !(await model.goToDefinition()) }
                 }

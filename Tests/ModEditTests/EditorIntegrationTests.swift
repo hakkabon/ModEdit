@@ -181,6 +181,58 @@ struct EditorIntegrationTests {
         #expect(harness.model.revealRequest?.range.location == 4)
     }
 
+    @Test func latexForwardReferenceRebindsAfterEdits() async throws {
+        let source = "😀 See \\ref{fig:x}.\nText\n\\label{fig:x}"
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(LaTeXFormat())
+        let reference = (source as NSString).range(of: "fig:x")
+        let declaration = (source as NSString).range(of: "fig:x", options: .backwards)
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(await harness.model.goToDefinition())
+        harness.coordinator.fulfillRevealRequest()
+        #expect(harness.textView.selectedRange() == declaration)
+
+        harness.textView.insertText("fig:y", replacementRange: declaration)
+        await harness.model.refreshLanguageDiagnostics()
+        let missing = try #require(harness.model.languageAnalysis?.diagnostics.first)
+        #expect(missing.message == "Unresolved reference ‘fig:x’")
+        #expect(missing.range.location == reference.location)
+        harness.textView.insertText("fig:y", replacementRange: reference)
+        await harness.model.refreshLanguageDiagnostics()
+        #expect(harness.model.languageAnalysis?.diagnostics.isEmpty == true)
+
+        let end = (harness.textView.string as NSString).length
+        harness.textView.insertText("\n\\label{fig:y}", replacementRange: NSRange(location: end, length: 0))
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(await harness.model.goToDefinition() == false)
+        let messages = harness.model.languageAnalysis?.diagnostics.map(\.message)
+        #expect(messages == ["Ambiguous reference ‘fig:y’", "Duplicate label ‘fig:y’"])
+        harness.textView.insertText("", replacementRange: NSRange(location: end, length: harness.textView.string.utf16.count - end))
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(await harness.model.goToDefinition())
+        #expect(harness.model.languageAnalysis?.diagnostics.isEmpty == true)
+    }
+
+    @Test func latexLabelExamplesAndIncompleteKeysDoNotBind() async throws {
+        let source = """
+        % \\label{comment}
+        \\verb|\\label{example} \\ref{inline}|
+        \\begin{verbatim}
+        \\label{example}
+        \\ref{literal}
+        \\end{verbatim}
+        \\ref{example} \\ref{comment}
+        \\ref{unfinished
+        """
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(LaTeXFormat())
+        await harness.model.refreshLanguageDiagnostics()
+        let issues = try #require(harness.model.languageAnalysis?.diagnostics)
+        #expect(issues.filter { $0.message.hasPrefix("Unresolved reference") }.map(\.message)
+                == ["Unresolved reference ‘example’", "Unresolved reference ‘comment’"])
+        #expect(issues.contains { $0.message == "Missing }" })
+    }
+
     @Test func undoFlowsBackIntoPersistedDocument() throws {
         let harness = makeHarness(text: "abc")
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),

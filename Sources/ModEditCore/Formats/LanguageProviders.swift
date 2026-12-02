@@ -75,7 +75,7 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
          distribution: LanguageProviderDistribution = .bundledPermanent) {
         self.documentFormat = format
         var capabilities: Set<LanguageProviderCapability> = [.syntaxHighlighting]
-        if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery]) }
+        if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
         if format.supportsPreview { capabilities.insert(.preview) }
         descriptor = .init(
             id: format.id,
@@ -86,7 +86,11 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
     }
 
     func makeToolingSession() -> any LanguageToolingSession {
-        do { return try BundledFormatLanguageSession(format: documentFormat) }
+        makeToolingSession(documentURI: "modedit://current-document")
+    }
+
+    func makeToolingSession(documentURI: String) -> any LanguageToolingSession {
+        do { return try BundledFormatLanguageSession(format: documentFormat, documentURI: documentURI) }
         catch {
             preconditionFailure(
                 "Invalid bundled \(descriptor.id) highlighting rules: \(error)")
@@ -122,7 +126,11 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     private var latexParser: LaTeXParser?
     private var currentSpans: [Token] = []
 
-    init(format: any DocumentFormat) throws {
+    private let documentURI: String
+    private var labels = LaTeXLabelIndex()
+
+    init(format: any DocumentFormat, documentURI: String = "modedit://current-document") throws {
+        self.documentURI = documentURI
         self.format = format
         latexParser = format is LaTeXFormat ? try LaTeXParser() : nil
         tokenizer = try Tokenizer(
@@ -154,6 +162,10 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
             repairs.append(.init(action: .insert(terminal: spelling, atUTF16Offset: offset),
                                  expected: [spelling], diagnosticID: event.id))
         }
+        if let syntax, let latexParser {
+            labels.update(syntax, source: snapshot.text, parser: latexParser)
+            diagnostics += labels.diagnostics
+        }
         currentText = snapshot.text
         currentRevision = snapshot.revision
         currentSpans = spans
@@ -176,6 +188,14 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
                         reused: 0,
                         rebuilt: spans.count,
                         strategy: "bundled-format-tokenizer")]))])
+    }
+
+    func definition(at position: ToolingPosition) async throws -> ToolingLocation? {
+        guard latexParser != nil else { throw LanguageToolingError.unsupportedOperation("definition") }
+        guard let currentText else { throw LanguageToolingError.documentNotAnalyzed }
+        let map = SourceLineMap(currentText)
+        guard let offset = map.offset(of: position), let key = labels.definition(at: offset) else { return nil }
+        return .init(uri: documentURI, range: map.toolingRange(.init(location: key.lowerBound, length: key.count)))
     }
 
     func previewHTML(_ snapshot: IncrementalParsing.SourceSnapshot) async throws

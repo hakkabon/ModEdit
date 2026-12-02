@@ -36,6 +36,9 @@ public struct LaTeXSyntax: Sendable {
 
 public struct LaTeXParser: Sendable {
     private static let rules: [(String, String)] = [
+        // Treat inline verbatim as one literal, including the unfinished form
+        // through end of line. Commands in a quoted example have no bindings.
+        ("verbatim", #"\\verb(?![A-Za-z])\*?([^\sA-Za-z*])(?:(?!\1)[^\r\n])*\1?"#),
         ("environment", #"\\(?:begin|end)\{[A-Za-z*]+\}"#),
         ("format", #"\\(?:textbf|emph|textit|texttt|section\*?|subsection\*?|subsubsection\*?|frac)\{"#),
         ("command", #"\\(?:[A-Za-z]+|[^\r\n])"#), ("comment", #"%[^\r\n]*"#),

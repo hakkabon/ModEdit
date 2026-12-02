@@ -14,6 +14,8 @@ In a LaTeX document, open **Parser Inspector → Outline** and click a heading t
 
 In JSON mode, the **Problems** pane can close nested containers in one edit. For example, if the document ends with `{"items":[1`, choose **Insert ‘]}’** to close the array and its enclosing object.
 
+Place the caret in a LaTeX `\ref{key}` and choose **Go to Definition** to select the matching `\label{key}` in the current document. Forward references work. The **Problems** pane flags unresolved references, duplicate labels, and references with multiple possible targets.
+
 ## Build and run
 
 On macOS 13 or later with Swift 6.1 or later:
