@@ -125,6 +125,23 @@ document types in `Info.plist` are not registered and Finder cannot open files
 with it. `make-app.sh` wraps the binary in a minimal bundle and ad-hoc signs it.
 You can also open `Package.swift` in Xcode and run the `ModEdit` scheme.
 
+### LaTeX edit costs
+
+Run `scripts/benchmark-large-files.sh latex` on macOS to measure a single-character edit in release mode. The fixture repeats accented prose with a reference to one label declared at the start. The benchmark alternates insertion and deletion at 10% and 90% of the source. It discards the first edit and reports the median of the remaining eight at each position.
+
+| Fixture | Edit position | Buffer + line index | Source snapshot | Lexer + CST | Label index + diagnostics | TextKit edit + layout |
+|---|---:|---:|---:|---:|---:|---:|
+| 64 KiB | 10% | 0.016 ms | 0.012 ms | 22.9 ms | 4.4 ms | 0.21 ms |
+| 64 KiB | 90% | 0.007 ms | 0.013 ms | 15.3 ms | 1.7 ms | 0.20 ms |
+| 256 KiB | 10% | 0.036 ms | 0.068 ms | 93.2 ms | 17.2 ms | 2.12 ms |
+| 256 KiB | 90% | 0.011 ms | 0.063 ms | 76.0 ms | 7.1 ms | 0.34 ms |
+
+Measured on x86_64 macOS 15.7.4 with Swift 6.1.2. The TextKit stage edits a separate text storage and lays out a warm 1,200-UTF-16-unit region. These component measurements exclude UI scheduling, highlighting, rendered projection and preview. End-to-end typing latency needs a separate window-level measurement.
+
+**Infrastructure decision.** Keep the current document buffer for this workload. In a second release run, temporary timing around `lexer.tokenize` measured 74 ms and 89 ms at the two 256 KiB edit positions, even though each edit generated just one token (median). The remaining CST work measured 35 ms and 8 ms. The runs were timed separately, so their medians do not add up across runs.
+
+Profile the shared lexer's handling of retained tokens first. In particular, measure the cost of constructing the offset lookup and copying or relocating token and element arrays. The timings identify the tokenizer call as the first target but do not yet distinguish those costs from scanning. Evaluate a lexer change against the same workload and incremental-versus-fresh correctness tests before changing the editor's storage or parser API. An iPad core split and an LSP transport require separate consumer evidence.
+
 ### Large-file benchmark
 
 The benchmark is deliberately separate from the normal test run:
