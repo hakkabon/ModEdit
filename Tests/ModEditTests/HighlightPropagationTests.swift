@@ -230,7 +230,7 @@ struct HighlightPropagationTests {
     /// (as when typing continues during a long carry-forward), must always
     /// match a from-scratch highlight once propagation finishes.
     @Test(arguments: [Flavor.markdown, Flavor.html])
-    func randomEditsMatchAFreshHighlight(flavor: Flavor) throws {
+    func randomEditsMatchAFreshHighlight(flavor: Flavor) async throws {
         let fragments: [String]
         switch flavor {
         case .markdown:
@@ -255,6 +255,9 @@ struct HighlightPropagationTests {
             fullPass(highlighter, storage)
 
             for step in 0..<20 {
+                // One comparison scans 80,000 UTF-16 units on the main actor.
+                // Let AppKit and the live window tests deliver events between edits.
+                await Task.yield()
                 let length = storage.length
                 let lower = next(length + 1)
                 let upper = min(length, lower + (next(3) == 0 ? next(8) : 0))

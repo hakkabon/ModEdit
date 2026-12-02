@@ -51,13 +51,15 @@ struct LivePreviewWindowTests {
     }
 
     private func waitFor(_ text: String, in web: WKWebView) async throws {
-        let deadline = ContinuousClock.now + .seconds(8)
         var body: String?
-        repeat {
+        // Measure opportunities to observe the DOM. Other AppKit tests can
+        // occupy the main actor for longer than the preview's entire timeout
+        // before WebKit has delivered even its first navigation callback.
+        for _ in 0..<160 {
             body = try? await web.evaluateJavaScript("document.body.innerText") as? String
             if body?.trimmingCharacters(in: .whitespacesAndNewlines) == text { return }
             try await Task.sleep(for: .milliseconds(50))
-        } while ContinuousClock.now < deadline
+        }
         _ = try #require(body?.trimmingCharacters(in: .whitespacesAndNewlines) == text)
     }
 }

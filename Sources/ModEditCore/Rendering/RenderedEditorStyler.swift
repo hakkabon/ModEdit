@@ -30,7 +30,7 @@ final class RenderedEditorStyler {
 
     private static let headingBaseSizes: [CGFloat] = [22, 19, 17, 15.5, 14.5, 13.5]
 
-    private let theme: EditorTheme
+    let theme: EditorTheme
     private let tabSize: Int
     private let baseFont: NSFont
     private let spaceAdvance: CGFloat

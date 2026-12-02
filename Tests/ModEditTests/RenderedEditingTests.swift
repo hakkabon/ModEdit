@@ -370,6 +370,34 @@ struct RenderedEditingTests {
         }
     }
 
+    @Test func switchingFormatsDuringCompositionPreservesMarkedText() async throws {
+        let harness = makeHarness(text: "one **two**")
+        let view = harness.textView
+        harness.model.showsRenderedEditing = false
+        harness.coordinator.modelDidChange()
+        view.setMarkedText("かな", selectedRange: NSRange(location: 2, length: 0),
+                           replacementRange: NSRange(location: 0, length: 3))
+        try #require(view.hasMarkedText())
+        let marked = view.markedRange()
+        let storage = try #require(view.textStorage)
+        // A full highlight pass replaces the attributes dictionary. Use a
+        // sentinel so this also detects repainting that leaves the text intact.
+        let key = NSAttributedString.Key("composition-test")
+        storage.addAttribute(key, value: "marked", range: marked)
+        harness.model.setFormat(HTMLFormat())
+        harness.coordinator.modelDidChange()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(view.hasMarkedText())
+        #expect(storage.attribute(key, at: marked.location, effectiveRange: nil) as? String == "marked")
+        view.unmarkText()
+        for _ in 0..<100 {
+            if storage.attribute(key, at: marked.location, effectiveRange: nil) == nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(storage.attribute(key, at: marked.location, effectiveRange: nil) == nil)
+        #expect(harness.document.content.text == "かな **two**")
+    }
+
     private func makeHarness(text: String, caret: Int? = nil) -> Harness {
         let document = EditorDocument()
         document.setText(text)
