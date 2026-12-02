@@ -43,7 +43,7 @@
     destinations keep their alt text.
   * *LaTeX* — `\section`, `\textbf`, `\emph`, math with Greek letters and
     operators (`\alpha` → α), super/subscripts (`x^2`, `x_{i}`), and simple
-    fractions. Preview and rendered editing use the bundled LaTeX-LanguageKit
+    fractions. Preview and rendered editing use the independently versioned [LaTeX-LanguageKit](https://github.com/hakkabon/LaTeX-LanguageKit)
     syntax tree. The caret line shows editable source. The Problems pane offers
     insertions for missing group, math, and environment delimiters.
   * *HTML* — your page as written, with scripts, frames and remote loads

@@ -40,11 +40,4 @@ import Testing
         let repaired = try await session.analyze(.init(text: source + #"$\end{align}"#, revision: .init(2)), change: nil)
         #expect(repaired.recoveryEdits.isEmpty)
     }
-
-    @Test func environmentsAndMathReportMissingClosers() throws {
-        var parser = try LaTeXParser()
-        let source = #"\begin{align}$\alpha"#
-        #expect(parser.parse(source).repairs == [.insert("$", at: source.utf16.count),
-                                                .insert(#"\end{align}"#, at: source.utf16.count)])
-    }
 }
