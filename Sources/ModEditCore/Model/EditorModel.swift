@@ -437,11 +437,41 @@ final class EditorModel: ObservableObject {
         }
     }
 
+    /// The JSON parser unwinds from the innermost container outwards at EOF.
+    /// Its recovery list therefore already gives the insertion order. A comma
+    /// at that offset cannot separate two values. Keep the provider diagnostics
+    /// intact and combine only unambiguous, co-located punctuation repairs.
+    var suggestedReplacements: [LanguageProviderRecoveryEdit: String] {
+        guard let analysis = languageAnalysis else { return [:] }
+        var replacements: [LanguageProviderRecoveryEdit: String] = [:]
+        var closers: [LanguageProviderRecoveryEdit] = []
+        var canCombine = true
+        let end = document.textLength
+        for fix in analysis.recoveryEdits where fix.diagnosticID != nil {
+            if format.id == "json", case .insert(let terminal, let offset) = fix.action, offset == end {
+                switch terminal {
+                case ",": continue
+                case "]", "}": closers.append(fix)
+                default: canCombine = false
+                }
+            }
+            replacements[fix] = suggestedReplacement(for: fix.action)
+        }
+        if canCombine, closers.count > 1, let first = closers.first {
+            // Identical nested arrays can emit equal edits. Collect their text
+            // before removing duplicates from the display lookup.
+            let text = closers.compactMap { replacements[$0] }.joined()
+            for fix in closers { replacements.removeValue(forKey: fix) }
+            replacements[first] = text
+        }
+        return replacements
+    }
+
     func applySuggestedFix(_ fix: LanguageProviderRecoveryEdit, revision: UInt64) {
         guard let analysis = languageAnalysis, analysis.revision.rawValue == revision,
               analysis.recoveryEdits.contains(fix),
               fix.diagnosticID != nil,
-              let replacement = suggestedReplacement(for: fix.action) else { return }
+              let replacement = suggestedReplacements[fix] else { return }
         let range = fix.action.range
         requestLanguageEdit(replacement, range: NSRange(location: range.location, length: range.length),
                             revision: revision)

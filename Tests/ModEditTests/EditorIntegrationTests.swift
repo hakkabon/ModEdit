@@ -99,6 +99,57 @@ struct EditorIntegrationTests {
         #expect(harness.model.languageAnalysis?.diagnostics.isEmpty == true)
     }
 
+    @Test(arguments: [("[[1", "]]"), (#"{"😀":[1"#, "]}"), (#"[{"x":1"#, "}]")])
+    func jsonClosesNestedContainersInOneEdit(source: String, suffix: String) async throws {
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(JSONFormat())
+        await harness.model.refreshLanguageDiagnostics()
+        let result = try #require(harness.model.languageAnalysis)
+        let suggestions = harness.model.suggestedReplacements
+        #expect(suggestions.count == 1)
+        let fix = try #require(suggestions.first { $0.value == suffix }?.key)
+        #expect(fix.range.location == source.utf16.count)
+        harness.model.applySuggestedFix(fix, revision: result.revision.rawValue)
+        harness.coordinator.fulfillSourceReplacementRequest()
+        #expect(harness.textView.string == source + suffix)
+        await harness.model.refreshLanguageDiagnostics()
+        #expect(harness.model.languageAnalysis?.diagnostics.isEmpty == true)
+        harness.model.applySuggestedFix(fix, revision: result.revision.rawValue)
+        #expect(harness.model.sourceReplacementRequest == nil)
+    }
+
+    @Test func oneUndoRestoresBothJSONDelimiters() async throws {
+        let source = "[[1"
+        let harness = makeHarness(text: source)
+        // AppKit supplies the text view's undo manager through its window.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = harness.textView
+        window.makeFirstResponder(harness.textView)
+        defer { window.contentView = nil }
+        harness.model.setFormat(JSONFormat())
+        await harness.model.refreshLanguageDiagnostics()
+        let fix = try #require(harness.model.suggestedReplacements.first { $0.value == "]]" }?.key)
+        harness.model.applySuggestedFix(fix, revision: harness.model.textRevision)
+        harness.coordinator.fulfillSourceReplacementRequest()
+        #expect(harness.textView.string == "[[1]]")
+        let undo = try #require(harness.textView.undoManager)
+        undo.undo()
+        #expect(harness.textView.string == source)
+    }
+
+    @Test func jsonMemberSeparatorRemainsAvailableInsideTheDocument() async throws {
+        let harness = makeHarness(text: "[1 2]")
+        harness.model.setFormat(JSONFormat())
+        await harness.model.refreshLanguageDiagnostics()
+        let fix = try #require(harness.model.suggestedReplacements.first { $0.value == "," }?.key)
+        harness.model.applySuggestedFix(fix, revision: harness.model.textRevision)
+        harness.coordinator.fulfillSourceReplacementRequest()
+        await harness.model.refreshLanguageDiagnostics()
+        #expect(harness.textView.string == "[1 ,2]")
+        #expect(harness.model.languageAnalysis?.diagnostics.isEmpty == true)
+    }
+
     @Test func pl0BuildProblemsClearOnEditAndRebuild() async {
         let harness = makeHarness(text: "begin missing := 1 end.")
         harness.model.setFormat(PL0Format())

@@ -37,13 +37,14 @@ struct EditorProblemsPane: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     if let analysis = model.languageAnalysis {
-                        let fixes = Dictionary(grouping: analysis.recoveryEdits, by: \.diagnosticID)
-                        ForEach(Array(analysis.diagnostics.enumerated()), id: \.offset) { _, problem in
+                        let replacements = model.suggestedReplacements
+                        let fixes = fixesByRow(analysis, replacements: replacements)
+                        ForEach(Array(analysis.diagnostics.enumerated()), id: \.offset) { index, problem in
                             row(problem, source: nil) {
-                                ForEach(Array((fixes[problem.id] ?? []).enumerated()), id: \.offset) { _, fix in
-                                    if let replacement = model.suggestedReplacement(for: fix.action) {
+                                ForEach(fixes[index] ?? [], id: \.self) { fix in
+                                    if let replacement = replacements[fix] {
                                         let position = model.lineAndColumn(at: fix.range.location)
-                                        Button(replacement.isEmpty ? "Fix · Delete" : "Fix · Use ‘\(replacement)’") {
+                                        Button(fixLabel(fix.action, replacement: replacement)) {
                                             model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
                                         }
                                         .controlSize(.small)
@@ -68,6 +69,30 @@ struct EditorProblemsPane: View {
             }
         }
         .font(.system(size: 12))
+    }
+
+    private func fixesByRow(_ analysis: LanguageProviderAnalysis,
+                            replacements: [LanguageProviderRecoveryEdit: String]) -> [Int: [LanguageProviderRecoveryEdit]] {
+        // Equal missing delimiters at EOF can share a diagnostic ID. Keep
+        // each button on its first matching row, in provider preference order.
+        let rows = Dictionary(analysis.diagnostics.enumerated().map { ($0.element.id, $0.offset) },
+                              uniquingKeysWith: min)
+        var seen = Set<LanguageProviderRecoveryEdit>()
+        var result: [Int: [LanguageProviderRecoveryEdit]] = [:]
+        for fix in analysis.recoveryEdits {
+            guard let id = fix.diagnosticID, let row = rows[id], replacements[fix] != nil,
+                  seen.insert(fix).inserted else { continue }
+            result[row, default: []].append(fix)
+        }
+        return result
+    }
+
+    private func fixLabel(_ action: LanguageProviderRecoveryAction, replacement: String) -> String {
+        switch action {
+        case .insert: "Insert ‘\(replacement)’"
+        case .delete: "Delete"
+        default: "Replace with ‘\(replacement)’"
+        }
     }
 
     private func row<Actions: View>(

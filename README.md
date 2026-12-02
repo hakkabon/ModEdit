@@ -12,6 +12,8 @@ Use **File → Open** to edit an existing file, or create a document and choose 
 
 In a LaTeX document, open **Parser Inspector → Outline** and click a heading to select its command in the source. Sections, subsections and subsubsections appear in document order, including starred and unfinished headings.
 
+In JSON mode, the **Problems** pane can close nested containers in one edit. For example, if the document ends with `{"items":[1`, choose **Insert ‘]}’** to close the array and its enclosing object.
+
 ## Build and run
 
 On macOS 13 or later with Swift 6.1 or later:
