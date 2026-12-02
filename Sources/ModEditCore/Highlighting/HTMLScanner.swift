@@ -11,6 +11,16 @@ struct HTMLScanner: StatefulScanner {
         var commentStart: Int?
         var tagStart: Int?
         var tagQuote: unichar?
+
+        /// Start offsets only position the tokens of the chunk that contains
+        /// the opening, so for resumption only which construct is open (and
+        /// the open quote) matters.
+        func isEquivalentForResumption(to other: any ScannerState) -> Bool {
+            guard let other = other as? State else { return false }
+            return (commentStart == nil) == (other.commentStart == nil)
+                && (tagStart == nil) == (other.tagStart == nil)
+                && tagQuote == other.tagQuote
+        }
     }
 
     func initialState() -> State { State() }

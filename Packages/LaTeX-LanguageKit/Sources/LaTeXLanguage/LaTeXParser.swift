@@ -45,9 +45,23 @@ public struct LaTeXParser: Sendable {
         ("text", #"[^\\%$\{\}\^_\r\n~\-]+"#), ("literal", "(?s:.)")
     ]
     private var lexer: RestartAndConvergeTokenizer<GrammarDrivenLexer>
+    /// A resumable parser state at a line break with no open construct.
+    ///
+    /// `missing` is the number of synthetic closers already recorded. It is
+    /// part of the state so that a checkpoint can be taken after a recovery:
+    /// resuming restores exactly that many repairs from the previous tree.
+    ///
+    /// A checkpoint is sound only if the parse of everything before it cannot
+    /// change when text after it changes. Brace pairing looks ahead (a `{`
+    /// that is unmatched now becomes a multi-line group if a `}` is typed
+    /// later), so no checkpoint is recorded while any brace opener is still
+    /// unmatched. Recoveries that do not depend on later text (an inline
+    /// `$` left open at the end of its line, a mismatched closer) do not
+    /// prevent checkpoints.
     private struct Checkpoint: Sendable {
         let tokens: Int
         let nodes: Int
+        let missing: Int
     }
     private var checkpoints: [Checkpoint] = []
     public private(set) var lastParsedRange = 0..<0
@@ -55,11 +69,23 @@ public struct LaTeXParser: Sendable {
     private var previous = LaTeXSyntax()
     private var revision: UInt64 = 0
 
-    public init() throws {
-        let specification = LexicalSpecification(rules: Self.rules.enumerated().map { index, rule in
+    /// The compiled lexical specification, shared by every parser.
+    ///
+    /// Compiling the rules builds a dozen `NSRegularExpression`s. Preview
+    /// rendering creates a parser per render (and per paragraph containing
+    /// math), so compiling per instance made each of those a full recompile.
+    /// The scanner is an immutable value; all mutable lexing state lives in the
+    /// per-parser `RestartAndConvergeTokenizer`. A compile failure is cached
+    /// and rethrown by every `init`.
+    private static let sharedScanner: Result<GrammarDrivenLexer, any Error> = Result {
+        let specification = LexicalSpecification(rules: rules.enumerated().map { index, rule in
             .init(name: rule.0, matcher: .regularExpression(rule.1), priority: index)
         })
-        lexer = .init(scanner: try GrammarDrivenLexer(specification: specification))
+        return try GrammarDrivenLexer(specification: specification)
+    }
+
+    public init() throws {
+        lexer = .init(scanner: try Self.sharedScanner.get())
     }
 
     public mutating func parse(_ source: String, edit: Range<Int>? = nil,
@@ -74,10 +100,14 @@ public struct LaTeXParser: Sendable {
         var tree = LaTeXSyntax()
         let checkpointsBeforeParse = checkpoints.last?.nodes ?? 0
         tree.nodes = Array(previous.nodes.prefix(checkpointsBeforeParse))
+        tree.missing = Array(previous.missing.prefix(checkpoints.last?.missing ?? 0))
         // A balanced group can cross a line. An unmatched opening brace
         // synchronizes at the newline so the following prose stays editable.
         var openings: [Int] = []
         var paired = Set<Int>()
+        // Number of unmatched brace openers after each token. A checkpoint
+        // requires zero (see `Checkpoint`).
+        var unmatchedAfter = [Int](repeating: 0, count: tokens.count)
         for i in restart..<tokens.count {
             let token = tokens[i]
             if token.kind == "open" || token.kind == "format" || (token.kind == "script" && token.lexeme.last == "{") {
@@ -85,6 +115,7 @@ public struct LaTeXParser: Sendable {
             } else if token.kind == "close", let open = openings.popLast() {
                 paired.insert(open)
             }
+            unmatchedAfter[i] = openings.count
         }
         var stack: [(name: String, end: String, multiline: Bool)] = []
         var mathDepth = 0
@@ -153,8 +184,13 @@ public struct LaTeXParser: Sendable {
             } else {
                 tree.nodes.append(.init(kind: .text, range: range, display: display))
             }
-            if token.kind == "break", stack.isEmpty, tree.missing.isEmpty {
-                checkpoints.append(.init(tokens: index + 1, nodes: tree.nodes.count))
+            // A checkpoint needs an empty construct stack and no unmatched
+            // brace opener. Earlier recoveries that do not depend on later
+            // text no longer disable reuse: their repairs are carried by
+            // `missing` and restored on resume.
+            if token.kind == "break", stack.isEmpty, unmatchedAfter[index] == 0 {
+                checkpoints.append(.init(tokens: index + 1, nodes: tree.nodes.count,
+                                         missing: tree.missing.count))
             }
         }
         lastParsedRange = (restart < tokens.count ? tokens[restart].range.lowerBound : source.utf16.count)..<source.utf16.count

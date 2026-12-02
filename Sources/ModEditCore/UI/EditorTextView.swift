@@ -115,6 +115,14 @@ extension EditorTextView {
 
         private var dirty = DirtyRange()
         private var highlightTask: Task<Void, Never>?
+        /// Carries a multiline-state change (an opened fence, an unclosed
+        /// comment) past the dirty lines in small steps; see
+        /// `StorageHighlighter.propagate`.
+        private var tailTask: Task<Void, Never>?
+        /// Identifies the current whole-document pass. While one is running it
+        /// will recolour everything, so tail propagation stays out of its way.
+        private var fullPassRun = 0
+        private var fullPassActive = false
         private var fullPassTask: Task<Void, Never>?
         private var renderedTask: Task<Void, Never>?
         private var synchronizedGeneration: UInt64 = 0
@@ -154,6 +162,7 @@ extension EditorTextView {
 
         deinit {
             highlightTask?.cancel()
+            tailTask?.cancel()
             fullPassTask?.cancel()
             renderedTask?.cancel()
         }
@@ -351,8 +360,9 @@ extension EditorTextView {
                 Task { @MainActor [weak self] in self?.refreshParserVisualization() }
             }
             // A character change can invalidate the Markdown/HTML scanner state
-            // for the edit point and everything after it.
-            highlighter?.invalidateCheckpoints(from: editedRange.location)
+            // for the edit point and everything after it. The highlighter keeps
+            // the old states, shifted, to tell when the change stops mattering.
+            highlighter?.noteEdit(editedRange: editedRange, changeInLength: delta)
 
             if model.isRenderedEditingActive {
                 if !isSynchronizing {
@@ -376,6 +386,7 @@ extension EditorTextView {
 
         private func scheduleHighlight() {
             highlightTask?.cancel()
+            tailTask?.cancel()
             highlightTask = Task { [weak self] in
                 try? await Task.sleep(for: Self.debounce)
                 guard !Task.isCancelled else { return }
@@ -394,6 +405,33 @@ extension EditorTextView {
             guard let range = dirty.take(clampedTo: storage.length),
                   let highlighter = currentHighlighter() else { return }
             highlighter.apply(to: storage, in: range)
+            continueHighlighting(highlighter)
+        }
+
+        /// Finishes what a local pass cannot: if the edit changed multiline
+        /// state, the lines after it are re-highlighted until the state matches
+        /// its previous value. The first step runs now; the rest, if any, in
+        /// short slices so typing stays responsive. A new edit cancels the
+        /// slices and the next local pass picks up where they stopped.
+        private func continueHighlighting(_ highlighter: StorageHighlighter) {
+            tailTask?.cancel()
+            guard !fullPassActive, let storage = textView?.textStorage,
+                  highlighter.propagate(in: storage) else { return }
+            let generation = synchronizedGeneration
+            tailTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(1))
+                    guard !Task.isCancelled,
+                          let self,
+                          generation == self.synchronizedGeneration,
+                          !self.fullPassActive,
+                          let textView = self.textView,
+                          !textView.hasMarkedText(),
+                          let storage = textView.textStorage,
+                          let highlighter = self.currentHighlighter() else { return }
+                    if !highlighter.propagate(in: storage) { return }
+                }
+            }
         }
 
         private func currentHighlighter() -> StorageHighlighter? {
@@ -908,6 +946,7 @@ extension EditorTextView {
             highlighter.invalidateCheckpoints()
             highlighter.apply(to: storage,
                               in: NSRange(location: 0, length: storage.length))
+            highlighter.propagate(in: storage)
             textView?.typingAttributes = theme.baseAttributes
         }
 
@@ -1216,7 +1255,20 @@ extension EditorTextView {
         /// restarts from the beginning.
         private func highlightWholeDocument() {
             fullPassTask?.cancel()
+            tailTask?.cancel()
+            fullPassRun += 1
+            let run = fullPassRun
+            fullPassActive = true
+            currentHighlighter()?.resetPropagation()
             fullPassTask = Task { [weak self] in
+                // The flag belongs to the most recent pass only: a cancelled
+                // pass exits later than its replacement starts.
+                defer {
+                    Task { @MainActor [weak self] in
+                        guard let self, self.fullPassRun == run else { return }
+                        self.fullPassActive = false
+                    }
+                }
                 var start = 0
                 var state = Tokenizer.State()
                 var generation = self?.synchronizedGeneration
@@ -1230,10 +1282,16 @@ extension EditorTextView {
                         start = 0
                         state = Tokenizer.State()
                         generation = self.synchronizedGeneration
+                        // Everything is about to be recoloured from the start.
+                        highlighter.resetPropagation()
                     }
 
                     let length = storage.length
-                    guard start < length else { return }
+                    guard start < length else {
+                        // Every line is now current.
+                        highlighter.resetPropagation()
+                        return
+                    }
 
                     let text = storage.mutableString
                     let tentativeEnd = min(start + Self.chunkSize, length)

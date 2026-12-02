@@ -11,6 +11,23 @@ protocol ScannerState: Sendable {
     /// Equality for a type-erased value, used by checkpoint tests and by
     /// `Tokenizer.State`'s `Equatable` conformance.
     func isEqual(to other: any ScannerState) -> Bool
+
+    /// Whether text after a line boundary is scanned identically from `self`
+    /// and from `other`.
+    ///
+    /// States often carry offsets (where an open fence started) that differ
+    /// after an edit without changing how later lines are interpreted. This is
+    /// the comparison used to decide that an edit's effect has stopped
+    /// propagating. It must be conservative: `false` is always safe, `true`
+    /// must mean that every later token would be identical. The default is
+    /// `isEqual(to:)`.
+    func isEquivalentForResumption(to other: any ScannerState) -> Bool
+}
+
+extension ScannerState {
+    func isEquivalentForResumption(to other: any ScannerState) -> Bool {
+        isEqual(to: other)
+    }
 }
 
 extension ScannerState where Self: Equatable {

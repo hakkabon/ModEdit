@@ -87,6 +87,20 @@ struct Tokenizer {
                 return false
             }
         }
+
+        /// Whether text after this boundary is scanned identically from both
+        /// states. Offsets are deliberately ignored; see
+        /// `ScannerState.isEquivalentForResumption(to:)`.
+        func isEquivalentForResumption(to other: State) -> Bool {
+            switch (scannerState, other.scannerState) {
+            case (nil, nil):
+                return true
+            case let (lhs?, rhs?):
+                return lhs.isEquivalentForResumption(to: rhs)
+            default:
+                return false
+            }
+        }
     }
 
     /// A bounded cache of scanner snapshots at line boundaries.
@@ -113,7 +127,24 @@ struct Tokenizer {
 
         private(set) var entries: [Entry] = []
 
+        /// States from before an edit, moved to where their text now is.
+        ///
+        /// `entries` always describe the current text. When an edit replaces
+        /// `[location, location + oldLength)`, entries after it are not wrong,
+        /// they describe the document *as it was*. They are kept as anchors
+        /// (offsets shifted by the edit's length change) so that, after the
+        /// edited lines are re-scanned, the new state at an anchor can be
+        /// compared with the state the same text had before. When the two are
+        /// equivalent nothing after that point needs re-highlighting; when
+        /// they differ (an opened fence, for example) the change has to be
+        /// carried forward. An anchor's state holds stale offsets, so it is
+        /// only ever compared with `isEquivalentForResumption(to:)` and never
+        /// resumed from.
+        private(set) var anchors: [Entry] = []
+
         var count: Int { entries.count }
+
+        var anchorOffsets: [Int] { anchors.map(\.offset) }
 
         var offsets: [Int] { entries.map(\.offset) }
 
@@ -142,7 +173,12 @@ struct Tokenizer {
         /// snapshot is skipped when it is closer than `spacing` to either
         /// neighbour, which keeps the number of snapshots proportional to
         /// document size rather than to the number of edits.
-        mutating func record(_ state: State, at offset: Int) {
+        ///
+        /// `force` bypasses the spacing rule. It is used for the snapshot at
+        /// the end of the document: that one is the last stop for detecting
+        /// that an edit's effect stopped propagating, so it must exist even
+        /// for a document smaller than `spacing`.
+        mutating func record(_ state: State, at offset: Int, force: Bool = false) {
             guard offset >= 0 else { return }
 
             let index = insertionIndex(for: offset)
@@ -150,27 +186,103 @@ struct Tokenizer {
                 entries[index] = Entry(offset: offset, state: state)
                 return
             }
-            if index > 0, offset - entries[index - 1].offset < Self.spacing {
-                return
-            }
-            if index < entries.count, entries[index].offset - offset < Self.spacing {
-                return
+            if !force {
+                if index > 0, offset - entries[index - 1].offset < Self.spacing {
+                    return
+                }
+                if index < entries.count, entries[index].offset - offset < Self.spacing {
+                    return
+                }
             }
             entries.insert(Entry(offset: offset, state: state), at: index)
+        }
+
+        /// Accounts for an edit that replaced `oldLength` characters at
+        /// `location` with `newLength` characters.
+        ///
+        /// Entries before the edit stay valid. Entries inside the replaced
+        /// text have no counterpart in the new text and are dropped. Entries
+        /// after it become anchors at their shifted offsets.
+        mutating func noteEdit(location: Int, oldLength: Int, newLength: Int) {
+            let oldEnd = location + oldLength
+            let delta = newLength - oldLength
+
+            var kept: [Entry] = []
+            var moved: [Entry] = []
+            for entry in entries {
+                if entry.offset < location {
+                    kept.append(entry)
+                } else if entry.offset >= oldEnd {
+                    moved.append(Entry(offset: entry.offset + delta, state: entry.state))
+                }
+            }
+            entries = kept
+
+            var shifted: [Entry] = []
+            for anchor in anchors {
+                if anchor.offset < location {
+                    shifted.append(anchor)
+                } else if anchor.offset >= oldEnd {
+                    shifted.append(Entry(offset: anchor.offset + delta, state: anchor.state))
+                }
+            }
+            // An entry and an anchor at the same offset describe the same
+            // position; the entry is the more recent.
+            let movedOffsets = Set(moved.map(\.offset))
+            anchors = (shifted.filter { !movedOffsets.contains($0.offset) } + moved)
+                .sorted { $0.offset < $1.offset }
+        }
+
+        /// The first anchor after `offset` that sits on a line boundary of
+        /// `text`. Anchors that no longer do are discarded.
+        mutating func nextAnchor(after offset: Int, in text: NSString) -> Entry? {
+            while let index = anchors.firstIndex(where: { $0.offset > offset }) {
+                let anchor = anchors[index]
+                if Self.isLineBoundary(anchor.offset, in: text) { return anchor }
+                anchors.remove(at: index)
+            }
+            return nil
+        }
+
+        /// Forgets every anchor. Used when the whole document is about to be
+        /// re-highlighted, so nothing remains to compare against.
+        mutating func removeAnchors() {
+            anchors.removeAll(keepingCapacity: true)
+        }
+
+        /// Forgets anchors at or before `offset`: the text up to there has
+        /// been re-scanned and its anchors are superseded.
+        mutating func discardAnchors(through offset: Int) {
+            anchors.removeAll { $0.offset <= offset }
+        }
+
+        private static func isLineBoundary(_ offset: Int, in text: NSString) -> Bool {
+            let length = text.length
+            guard offset >= 0, offset <= length else { return false }
+            if offset == 0 || offset == length { return true }
+            let previous = text.character(at: offset - 1)
+            guard previous == 0x0A || previous == 0x0D else { return false }
+            // Not between the two halves of "\r\n".
+            return !(previous == 0x0D && text.character(at: offset) == 0x0A)
         }
 
         /// Drops every snapshot at or after `location`. Text after an edit is
         /// either different or shifted, so those states can no longer be
         /// trusted.
+        ///
+        /// This variant does not know how the text moved, so anchors at or
+        /// after `location` are dropped too. Use `noteEdit` to keep them.
         mutating func invalidate(from location: Int) {
             let index = insertionIndex(for: location)
             if index < entries.count {
                 entries.removeSubrange(index...)
             }
+            anchors.removeAll { $0.offset >= location }
         }
 
         mutating func removeAll() {
             entries.removeAll(keepingCapacity: true)
+            anchors.removeAll(keepingCapacity: true)
         }
 
         /// First index whose entry offset is at least `offset`.
@@ -284,5 +396,103 @@ struct Tokenizer {
         let tokens = tokens(in: text, range: range, state: &state)
         checkpoints.record(state, at: state.scanLocation)
         return tokens
+    }
+}
+
+// MARK: - Carrying an edit forward
+
+extension Tokenizer {
+    /// Whether this tokenizer has multiline state. Without a scanner an edit
+    /// can only change the lines it touches.
+    var isStateful: Bool { scanner != nil }
+
+    /// How far a single propagation step may re-scan before it hands control
+    /// back, in UTF-16 units. Keeps one step to a few milliseconds.
+    static let propagationChunk = 32 * 1_024
+
+    enum PropagationOutcome: Sendable, Equatable {
+        /// The state at an anchor matched the pre-edit state: nothing after
+        /// that point changed.
+        case converged
+        /// The scan reached the end of the document.
+        case reachedEnd
+        /// The budget ran out; call again with the advanced `state`.
+        case budgetExhausted
+    }
+
+    /// Advances `state` to `end` running only the scanner.
+    ///
+    /// No regular expressions run and no tokens are produced, which makes this
+    /// cheap enough to answer "would the state at this line boundary change?"
+    /// before deciding whether anything has to be re-highlighted.
+    func advance(in text: NSString, to end: Int, state: inout State) {
+        let end = min(end, text.length)
+        guard end > state.scanLocation else { return }
+        if let scanner {
+            // An empty requested range makes the scanner consume
+            // `[scanLocation, end)` without emitting any token.
+            _ = scanner.tokens(in: text,
+                               from: state.scanLocation,
+                               clippedTo: NSRange(location: end, length: 0),
+                               state: &state.scannerState)
+        }
+        state.scanLocation = end
+    }
+
+    /// Carries an edit's effect forward from `state.scanLocation` until the
+    /// scanner state matches what the same text had before the edit.
+    ///
+    /// The lines up to the next anchor are always re-highlighted: the old and
+    /// new states may differ in between even when they agree at the anchor
+    /// (a fence opened and closed again). Only once the new state at an
+    /// anchor is equivalent to the old one is everything after it known to be
+    /// unchanged.
+    ///
+    /// - Parameters:
+    ///   - state: The state at a line boundary just after re-scanned text.
+    ///   - anchorsAfter: Only anchors after this offset may end the
+    ///     propagation. Anchors before it describe text whose highlighting is
+    ///     itself not yet known to be current.
+    ///   - budget: Maximum UTF-16 units to re-highlight in this call.
+    ///   - emit: Receives the tokens of each re-scanned, line-aligned range.
+    func propagate(in text: NSString,
+                   state: inout State,
+                   anchorsAfter: Int,
+                   checkpoints: inout Checkpoints,
+                   budget: Int,
+                   emit: ([Token], NSRange) -> Void) -> PropagationOutcome {
+        var remaining = budget
+        let length = text.length
+
+        while true {
+            let origin = state.scanLocation
+            let anchor = checkpoints.nextAnchor(after: max(origin - 1, anchorsAfter), in: text)
+            let target = anchor?.offset ?? length
+
+            while state.scanLocation < target {
+                guard remaining > 0 else { return .budgetExhausted }
+                let start = state.scanLocation
+                var end = min(start + min(Self.propagationChunk, remaining), target)
+                if end < target {
+                    let line = text.lineRange(for: NSRange(location: end, length: 0))
+                    end = min(max(NSMaxRange(line), end), target)
+                }
+                let range = NSRange(location: start, length: end - start)
+                let tokens = self.tokens(in: text, range: range, state: &state)
+                emit(tokens, range)
+                remaining -= range.length
+            }
+
+            guard let anchor else {
+                checkpoints.record(state, at: length, force: true)
+                return .reachedEnd
+            }
+            checkpoints.record(state, at: anchor.offset, force: anchor.offset == length)
+            checkpoints.discardAnchors(through: anchor.offset)
+            if state.isEquivalentForResumption(to: anchor.state) {
+                return .converged
+            }
+            if state.scanLocation >= length { return .reachedEnd }
+        }
     }
 }
