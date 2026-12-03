@@ -140,7 +140,16 @@ Measured on x86_64 macOS 15.7.4 with Swift 6.1.2. The TextKit stage edits a sepa
 
 **Infrastructure decision.** Keep the current document buffer for this workload. In a second release run, temporary timing around `lexer.tokenize` measured 74 ms and 89 ms at the two 256 KiB edit positions, even though each edit generated just one token (median). The remaining CST work measured 35 ms and 8 ms. The runs were timed separately, so their medians do not add up across runs.
 
-Profile the shared lexer's handling of retained tokens first. In particular, measure the cost of constructing the offset lookup and copying or relocating token and element arrays. The timings identify the tokenizer call as the first target but do not yet distinguish those costs from scanning. Evaluate a lexer change against the same workload and incremental-versus-fresh correctness tests before changing the editor's storage or parser API. An iPad core split and an LSP transport require separate consumer evidence.
+A follow-up compared Lexer 0.9.1 with a forward cursor for convergence lookup, using the same release benchmark and temporary stage timers in both builds. At 256 KiB, the original lexer indexed 32,773 old tokens on every edit. Building the index took 19.8 ms at the early edit and 21.3 ms at the late edit. Scanning to convergence took about 0.06 ms in both cases. The cursor starts at the restart boundary and advances to the old offset corresponding to each new candidate.
+
+| Fixture | Edit position | Lexer + CST, 0.9.1 | Lexer + CST, forward cursor |
+|---|---:|---:|---:|
+| 64 KiB | 10% | 26.3 ms | 18.9 ms |
+| 64 KiB | 90% | 18.5 ms | 12.9 ms |
+| 256 KiB | 10% | 106.2 ms | 83.6 ms |
+| 256 KiB | 90% | 84.4 ms | 65.1 ms |
+
+These are per-position medians from one paired run. The baseline also spent 36.6–44.6 ms assembling token and element output at 256 KiB. That makes retained-output copying and relocation the next candidates for measurement.
 
 ### Large-file benchmark
 
