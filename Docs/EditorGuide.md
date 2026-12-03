@@ -160,6 +160,8 @@ The table below compares that change with Lexer commit `b729fa4` on the same wor
 | 256 KiB | 10% | 82.6 ms | 59.4 ms |
 | 256 KiB | 90% | 60.8 ms | 48.5 ms |
 
+A further comparison against Lexer `08dff57` changed the lookup for the first token to rescan from a linear walk to a binary search over ordered token ends. In one paired release run, the median lexer + CST time for the 90% edit fell from 12.8 to 8.2 ms at 64 KiB and from 54.9 to 38.4 ms at 256 KiB. At the 10% edit, the corresponding times were 14.7 to 13.6 ms and 64.6 to 57.0 ms. The lookup is logarithmic. Assembling the complete output arrays still takes linear work.
+
 ### Large-file benchmark
 
 The benchmark is deliberately separate from the normal test run:
