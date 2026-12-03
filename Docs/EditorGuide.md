@@ -149,7 +149,16 @@ A follow-up compared Lexer 0.9.1 with a forward cursor for convergence lookup, u
 | 256 KiB | 10% | 106.2 ms | 83.6 ms |
 | 256 KiB | 90% | 84.4 ms | 65.1 ms |
 
-These are per-position medians from one paired run. The baseline also spent 36.6–44.6 ms assembling token and element output at 256 KiB. That makes retained-output copying and relocation the next candidates for measurement.
+These are per-position medians from one paired run. The baseline also spent 36.6–44.6 ms assembling token and element output at 256 KiB. A subsequent change reserved the token output capacity, relocated suffix items directly into the output arrays, and read the convergence anchor once for the element loop.
+
+The table below compares that change with Lexer commit `b729fa4` on the same workload. Both build orders showed lower medians in all four cases. The figures are from the repeat run, with the optimized build measured first and the baseline second, after other test builds finished.
+
+| Fixture | Edit position | Lexer + CST, b729fa4 | Lexer + CST, revised assembly |
+|---|---:|---:|---:|
+| 64 KiB | 10% | 18.2 ms | 13.8 ms |
+| 64 KiB | 90% | 12.7 ms | 11.5 ms |
+| 256 KiB | 10% | 82.6 ms | 59.4 ms |
+| 256 KiB | 90% | 60.8 ms | 48.5 ms |
 
 ### Large-file benchmark
 
