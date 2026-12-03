@@ -162,6 +162,8 @@ The table below compares that change with Lexer commit `b729fa4` on the same wor
 
 A further comparison against Lexer `08dff57` changed the lookup for the first token to rescan from a linear walk to a binary search over ordered token ends. In one paired release run, the median lexer + CST time for the 90% edit fell from 12.8 to 8.2 ms at 64 KiB and from 54.9 to 38.4 ms at 256 KiB. At the 10% edit, the corresponding times were 14.7 to 13.6 ms and 64.6 to 57.0 ms. The lookup is logarithmic. Assembling the complete output arrays still takes linear work.
 
+The grammar-driven scanner also emits lossless elements (tokens and trivia) in source order. Binary search can find both retained element boundaries, including the end of the array when the converged token is EOF. In one paired release run against Lexer `a8b913b`, the 256 KiB median lexer + CST time fell from 57.3 to 45.3 ms at the 10% edit and from 41.1 to 16.2 ms at the 90% edit. At 64 KiB the corresponding medians fell from 13.7 to 10.8 ms and from 8.8 to 3.3 ms. Scanners opt into this lookup by guaranteeing ordered, nonoverlapping element ranges.
+
 ### Large-file benchmark
 
 The benchmark is deliberately separate from the normal test run:
