@@ -138,9 +138,7 @@ The current entries are:
 * **swift-cmark 0.9.0** — swift-markdown's C parser dependency. It is recorded
   so that a transitive resolution change is visible instead of implicit.
 
-Upgrading either package means changing `Package.swift`, resolving
-`Package.resolved`, updating this snapshot, and running the projection tests in
-the same change.
+Markdown-LanguageKit owns the swift-markdown pin and projection tests. After publishing a kit update, resolve the new kit in ModEdit and update this snapshot to match its transitive dependencies.
 
 ### Known drift
 

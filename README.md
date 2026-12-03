@@ -32,7 +32,7 @@ The [build guide](Docs/EditorGuide.md#build-run-test) covers release packaging a
 
 AppKit delivers character edits to [EditorTextView](Sources/ModEditCore/UI/EditorTextView.swift). Its coordinator reports each UTF-16 edit to the document model before scheduling highlighting or updating the rendered projection. This ordering keeps selection, undo and saved text in source coordinates.
 
-[RenderedText](Sources/RenderedText) describes how source ranges map to displayed text. In source mode, [EditorHighlightScheduler](Sources/ModEditCore/Highlighting/EditorHighlightScheduler.swift) schedules dirty lines and carries multiline scanner state forward. In rendered mode, [EditorRenderedProjection](Sources/ModEditCore/Rendering/EditorRenderedProjection.swift) turns the projection into attributes, glyph substitutions and image attachments. Preview renderers produce separate output for display and export.
+[Markdown-LanguageKit](https://github.com/hakkabon/Markdown-LanguageKit) provides incremental Markdown parsing. Its independent RenderedTextCore product describes how source ranges map to displayed text. In source mode, [EditorHighlightScheduler](Sources/ModEditCore/Highlighting/EditorHighlightScheduler.swift) schedules dirty lines and carries multiline scanner state forward. In rendered mode, [EditorRenderedProjection](Sources/ModEditCore/Rendering/EditorRenderedProjection.swift) turns the projection into attributes, glyph substitutions and image attachments. Preview renderers produce separate output for display and export.
 
 Formats connect the editor to highlighting, previews and language services. Start with [adding a format](Docs/EditorGuide.md#adding-a-format) to extend the editor.
 

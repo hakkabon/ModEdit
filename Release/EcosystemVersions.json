@@ -15,8 +15,8 @@
       "swiftPMIdentity": "swift-markdown",
       "url": "https://github.com/swiftlang/swift-markdown.git",
       "tag": "0.6.0",
-      "directDependency": true,
-      "reason": "CommonMark/GFM parsing for the platform-neutral RenderedText projection. Pinned exactly because 0.7.x requires Swift tools 6.2 while ModEdit builds with Swift 6.1."
+      "directDependency": false,
+      "reason": "Transitive CommonMark/GFM parser pinned by Markdown-LanguageKit. Pinned exactly because 0.7.x requires Swift tools 6.2 while ModEdit builds with Swift 6.1."
     },
     {
       "name": "swift-cmark",
@@ -50,6 +50,7 @@
     {"name":"Compiler","swiftPMIdentity":"compiler","tag":"0.10.1","layer":2,"role":"tooling","directDependency":false},
     {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.2","layer":2,"role":"tooling","directDependency":true},
 
+    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.0","layer":3,"role":"language-kit","directDependency":false},

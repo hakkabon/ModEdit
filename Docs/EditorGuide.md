@@ -323,8 +323,9 @@ block or repair to reveal its source location. Move the caret to inspect its
 projected offset, or enter a display offset to navigate back to source. LaTeX
 currently projects one document block and reports reused syntax nodes separately.
 
-`RenderedText` is a platform-neutral library product in the same package. It
-wraps swift-markdown and projects a Markdown document into display runs that
+ModEdit retains the `RenderedText` import for existing clients. Markdown-LanguageKit provides
+the independent `RenderedTextCore` model and the `MarkdownLanguage` renderer.
+The renderer wraps swift-markdown and projects a document into display runs that
 tile the source exactly: hidden markup becomes a zero-width run, and
 `SourceDisplayMap` maps UTF-16 source offsets to display offsets with leading
 and trailing affinity. Blocks carry content-derived IDs, so an edit can reuse
@@ -864,9 +865,9 @@ Sources/
                                     DOT layout/SVG/PDF projections
     Workbench/                      PL/0 parser inspector
     UI/                             root/status bar, editor/gutter, preview
-  RenderedText/                     platform-neutral Markdown projection and source/display map
+  RenderedText/                     compatibility exports for MarkdownLanguage and RenderedTextCore
 Tests/ModEditTests/                 Swift Testing suites
-Tests/RenderedTextTests/            projection, mapping, renderer and incrementality suites
+../Markdown-LanguageKit/            Markdown implementation, projection model and conformance tests
 ../PL0-LanguageKit/                 language, grammar, conformance corpus and tests
 .github/workflows/ci.yml            truth, debug + release build, tests and packaged artifact
 ```
