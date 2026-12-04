@@ -39,8 +39,15 @@ struct MarkdownPreviewRenderer: PreviewRenderer {
 
 /// LaTeX preview: a lightweight rendering of common constructs (see `LaTeXHTML`).
 struct LaTeXPreviewRenderer: PreviewRenderer {
+    /// One incremental parser for the lifetime of this renderer, which the
+    /// editor keeps for as long as the document is open.
+    private let session = LaTeXPreviewSession()
+
     func renderHTML(from source: String) async throws -> String {
-        PreviewPage.wrap(body: LaTeXHTML.render(source))
+        guard let syntax = try? await session.syntax(for: source) else {
+            return PreviewPage.wrap(body: HTMLEscaping.escape(source))
+        }
+        return PreviewPage.wrap(body: LaTeXHTML.render(source, syntax: syntax))
     }
 }
 

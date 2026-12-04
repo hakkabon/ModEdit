@@ -8,6 +8,9 @@ import RenderedText
 enum TypesetMath {
     private final class Engine: @unchecked Sendable {
         let lock = NSLock()
+        /// Results by formula. Typing in prose re-renders every formula of
+        /// the document; only a changed one needs KaTeX again.
+        var cache = FormulaCache(capacity: 512)
         let render: JSValue?
         init() {
             let context = JSContext()
@@ -28,9 +31,18 @@ enum TypesetMath {
         func html(_ tex: String, display: Bool) -> String? {
             lock.lock()
             defer { lock.unlock() }
+            let key = FormulaCache.Key(tex: tex, display: display)
+            if let hit = cache.value(for: key) { return hit }
             guard tex.utf16.count <= 32768, let result = render?.call(withArguments: [tex, display]),
-                  result.isString else { return nil }
-            return result.toString()
+                  result.isString else {
+                // Failures are cached too: the same bad input would run the
+                // same expensive KaTeX failure again on every refresh.
+                cache.insert(nil, for: key)
+                return nil
+            }
+            let html = result.toString()
+            cache.insert(html, for: key)
+            return html
         }
     }
     private static let engine = Engine()
@@ -82,14 +94,18 @@ enum TypesetMath {
     static func inline(_ runs: [RenderedRun], source: NSString) -> ([RenderedRun], [Int: String]) {
         var output: [RenderedRun] = [], markup: [Int: String] = [:]
         var group: [RenderedRun] = []
+        // Created on the first paragraph that contains math and reused for
+        // the rest: each `parse(_:)` without an edit starts from scratch.
+        var parser: LaTeXParser?
         func flush() {
             guard let first = group.first, let last = group.last else { return }
             defer { group.removeAll(keepingCapacity: true) }
             let base = first.sourceRange.lowerBound
             let raw = source.substring(with: NSRange(base..<last.sourceRange.upperBound))
             guard raw.contains("$") || raw.contains("\\(") || raw.contains("\\["),
-                  var parser = try? LaTeXParser() else { output += group; return }
-            let formulas = formulas(parser.parse(raw).nodes[...], source: raw as NSString)
+                  var current = parser ?? (try? LaTeXParser()) else { output += group; return }
+            let formulas = formulas(current.parse(raw).nodes[...], source: raw as NSString)
+            parser = current
             var index = 0
             for run in group {
                 var cursor = run.sourceRange.lowerBound

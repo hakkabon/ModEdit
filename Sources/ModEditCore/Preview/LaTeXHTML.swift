@@ -2,9 +2,16 @@ import Foundation
 import LaTeXLanguage
 
 enum LaTeXHTML {
+    /// Renders with a fresh parser. For one-off renders (export, tests); the
+    /// live preview goes through `LaTeXPreviewSession`.
     static func render(_ source: String) -> String {
         guard var parser = try? LaTeXParser() else { return HTMLEscaping.escape(source) }
-        var nodes = parser.parse(source).nodes[...]
+        return render(source, syntax: parser.parse(source))
+    }
+
+    /// Renders an already parsed document.
+    static func render(_ source: String, syntax: LaTeXSyntax) -> String {
+        var nodes = syntax.nodes[...]
         if let begin = nodes.firstIndex(where: { if case .open("env:document") = $0.kind { true } else { false } }) {
             nodes = nodes.suffix(from: begin + 1).prefix {
                 if case .close("env:document") = $0.kind { false } else { true }
