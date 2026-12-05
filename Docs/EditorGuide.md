@@ -166,6 +166,24 @@ The grammar-driven scanner also emits lossless elements (tokens and trivia) in s
 
 With the published Lexer 0.12.2 (`aec609e`) and LaTeX-LanguageKit 0.1.2 (`26dc517`) pinned in ModEdit, the same release benchmark measured median lexer + CST times of 9.6 ms and 2.9 ms for edits at 10% and 90% of the 64 KiB fixture. At 256 KiB, the corresponding medians were 43.0 ms and 13.6 ms. This run used a clean checkout with GitHub dependencies and the LaTeX line-start restart policy.
 
+### Recovery quality in the editor
+
+The regular macOS test suite opens document windows and interrupts edits in five formats. To run just these cases, use:
+
+```sh
+swift test -c release --filter 'recoveryQualityAcrossEditorFormats|brokenGrammarRuleKeeps|unfinishedMarkdownEmphasis'
+```
+
+| Interrupted edit | Expected editor behavior |
+|---|---|
+| Remove a LaTeX environment closer | Problems offers the matching `\end{align}` at EOF. The source retains the preceding paragraph. |
+| Remove both closing delimiters from nested JSON | Problems and the source ghost offer `]}`. Typing `]` leaves only `}` at the new EOF. |
+| Remove a closing parenthesis in a PL/0 assignment | The insertion belongs before `end`. Applying it preserves the rest of the statement. |
+| Remove a Grammar definition operator | Problems locates the error on the broken line. The next production keeps its tokens. Typing `::=` clears the diagnostic. |
+| Remove the closing Markdown emphasis delimiter | The preview shows literal markup in that paragraph and keeps the following paragraph's emphasis. Retyping the delimiter restores both spans. |
+
+For the three suggested insertions, the tests invoke the action used by the Problems button, verify the exact resulting source, undo through TextKit, and try the original suggestion against the newer revision. They then finish the edit by typing and check that obsolete diagnostics, suggestions and ghost text clear.
+
 ### Window editing latency
 
 Run `scripts/benchmark-large-files.sh editing-loop` in a logged-in macOS session. The release benchmark opens a document window with source editing, Problems and preview visible. It warms the window, scrolls the caret into view, then dispatches 20 bursts of three AppKit key-down events. Each event inserts one character, with a 30 ms sleep between events. Each burst settles before the next begins. The approximately 64 KiB fixtures contain a LaTeX reference to a missing label or a Markdown fence containing an unfinished JSON object.

@@ -350,7 +350,8 @@ final class EditorModel: ObservableObject {
                 guard isCurrent(session, revision: result.revision.rawValue),
                       !Task.isCancelled else { return }
                 languageAnalysis = result
-                pl0Visualization = PL0EditorVisualization(analysis: result)
+                pl0Visualization = PL0EditorVisualization(analysis: result,
+                    insertionReplacements: format.id == "json" ? suggestedReplacements : nil)
                 return
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }

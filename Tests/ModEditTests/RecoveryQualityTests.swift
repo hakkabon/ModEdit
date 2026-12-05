@@ -1,0 +1,150 @@
+import AppKit
+import Testing
+import UniformTypeIdentifiers
+import WebKit
+@testable import ModEditCore
+
+/// Exercises the same revision-bound action as a Problems button, then lets
+/// SwiftUI deliver the replacement to TextKit and its real undo manager.
+extension LivePreviewWindowTests {
+    @Test(arguments: [
+        (UTType.latex, "Unrelated 😀 paragraph.\n\\begin{align}x\n", "\\end{align}", ""),
+        (.json, #"{"note":"😀","items":[1"#, "]}", ""),
+        (.pl0Source, "var x; begin x := (1+2", ")", "end."),
+    ])
+    func recoveryQualityAcrossEditorFormats(type: UTType, prefix: String, closer: String, suffix: String) async throws {
+        let broken = prefix + suffix
+        let restored = prefix + closer + suffix
+        let offset = prefix.utf16.count
+        try await withRecoveryWindow(type, restored) { model, editor, _ in
+            editor.insertText("", replacementRange: NSRange(location: offset, length: closer.utf16.count))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            let analysis = try #require(model.languageAnalysis)
+            let fix = try #require(model.suggestedReplacements.first { $0.value == closer }?.key,
+                                   "\(type): \(model.suggestedReplacements.values)")
+            #expect(fix.range.location == offset && fix.range.length == 0)
+            #expect(analysis.diagnostics.contains { $0.id == fix.diagnosticID })
+            try await waitForRecovery {
+                editor.recoveryInsertions.map(\.spelling) == [closer]
+                    && editor.recoveryInsertions.allSatisfy { $0.offset == offset }
+            }
+            #expect(editor.string == broken)
+            editor.breakUndoCoalescing()
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            try await waitForRecovery {
+                editor.string == restored && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount == 0 && editor.recoveryInsertions.isEmpty
+            }
+            let undo = try #require(editor.undoManager)
+            undo.undo()
+            try await waitForRecovery {
+                editor.string == broken && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount > 0 && !editor.recoveryInsertions.isEmpty
+            }
+            // The old fix has the same spelling and position after undo,
+            // but belongs to the revision before we applied it.
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            #expect(model.sourceReplacementRequest == nil)
+            if type == .json {
+                // Typing the inner closer must shorten the outer repair and
+                // move its ghost to the new EOF before the final keystroke.
+                editor.insertText("]", replacementRange: NSRange(location: offset, length: 0))
+                try await waitForRecovery {
+                    model.languageAnalysis?.revision.rawValue == model.textRevision
+                        && Array(model.suggestedReplacements.values) == ["}"]
+                        && editor.recoveryInsertions.map(\.spelling) == ["}"]
+                        && editor.recoveryInsertions.first?.offset == offset + 1
+                }
+                editor.insertText("}", replacementRange: NSRange(location: offset + 1, length: 0))
+            } else {
+                editor.insertText(closer, replacementRange: NSRange(location: offset, length: 0))
+            }
+            try await waitForRecovery {
+                model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 0
+                    && model.suggestedReplacements.isEmpty && editor.recoveryInsertions.isEmpty
+            }
+            #expect(model.textSnapshot() == restored)
+        }
+    }
+
+    @Test func brokenGrammarRuleKeepsTheFollowingProduction() async throws {
+        let source = "<start> ::= \"a\"\n<keep> ::= \"b\""
+        try await withRecoveryWindow(.grammarSource, source) { model, editor, _ in
+            let definition = (source as NSString).range(of: "::=")
+            editor.insertText("", replacementRange: definition)
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            let diagnostic = try #require(model.languageAnalysis?.diagnostics.first)
+            #expect(diagnostic.message.contains("definition operator"))
+            #expect(model.lineAndColumn(at: diagnostic.range.location).line == 1)
+            let keep = (editor.string as NSString).range(of: "keep")
+            #expect(model.languageAnalysis?.tokens.contains {
+                $0.range.location <= keep.location && $0.range.upperBound >= NSMaxRange(keep)
+            } == true)
+            #expect(model.suggestedReplacements.isEmpty)
+            #expect(editor.recoveryInsertions.isEmpty)
+            editor.insertText("::=", replacementRange: NSRange(location: definition.location, length: 0))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            #expect(model.problemCount == 0)
+            #expect(editor.string == source)
+        }
+    }
+
+    @Test func unfinishedMarkdownEmphasisStaysLocalToItsParagraph() async throws {
+        let source = "Text **draft**\n\nOther **bold**"
+        try await withRecoveryWindow(.markdownText, source) { model, editor, root in
+            let web = try #require(descendant(WKWebView.self, in: root))
+            let closer = NSRange(location: "Text **draft".utf16.count, length: 2)
+            editor.insertText("", replacementRange: closer)
+            try await waitForRecovery {
+                model.languageAnalysis?.revision.rawValue == model.textRevision
+            }
+            try await waitForMarkdown(web, bold: ["bold"], first: "Text **draft")
+            #expect(model.problemCount == 0 && model.suggestedReplacements.isEmpty)
+            #expect(editor.recoveryInsertions.isEmpty)
+            editor.insertText("**", replacementRange: NSRange(location: closer.location, length: 0))
+            try await waitForMarkdown(web, bold: ["draft", "bold"], first: "Text draft")
+            #expect(editor.string == source)
+        }
+    }
+
+    private func waitForMarkdown(_ web: WKWebView, bold: [String], first: String) async throws {
+        let script = "[document.querySelector('p')?.innerText, ...Array.from(document.querySelectorAll('strong'), e => e.innerText)]"
+        for _ in 0..<200 {
+            if let actual = try? await web.evaluateJavaScript(script) as? [String],
+               actual == [first] + bold { return }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let actual = try await web.evaluateJavaScript(script)
+        Issue.record("Expected \([first] + bold), got \(String(describing: actual))")
+    }
+
+    private func withRecoveryWindow(_ type: UTType, _ source: String,
+                                    run: (EditorModel, EditorNSTextView, NSView) async throws -> Void) async throws {
+        let document = ModEditDocument()
+        try document.read(from: Data(source.utf8), ofType: type.identifier)
+        document.makeWindowControllers()
+        let controller = try #require(document.windowControllers.first as? ModEditWindowController)
+        let window = try #require(controller.window)
+        defer { document.updateChangeCount(.changeCleared); window.close() }
+        let model = controller.model
+        model.showProblems = true
+        model.showPreview = type == .markdownText
+        controller.showWindow(nil)
+        let root = try #require(window.contentView)
+        root.layoutSubtreeIfNeeded()
+        let editor = try #require(descendant(EditorNSTextView.self, in: root))
+        try #require(window.makeFirstResponder(editor))
+        try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+        try #require(model.problemCount == 0)
+        try await run(model, editor, root)
+    }
+
+    private func waitForRecovery(_ ready: () -> Bool,
+                                 sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        for _ in 0..<200 {
+            if ready() { return }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        try #require(ready(), sourceLocation: sourceLocation)
+    }
+}

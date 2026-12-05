@@ -46,13 +46,25 @@ struct PL0EditorVisualization: Sendable, Equatable {
     }
     let insertions: [Insertion]
 
-    init(analysis: LanguageProviderAnalysis) {
+    init(analysis: LanguageProviderAnalysis,
+         insertionReplacements: [LanguageProviderRecoveryEdit: String]? = nil) {
         version = analysis.revision.rawValue
         problemCount = analysis.diagnostics.count
         recoveryCount = analysis.recoveryEdits.count
-        insertions = analysis.recoveryEdits.compactMap {
-            guard case let .insert(terminal, offset) = $0.action else { return nil }
-            return Insertion(terminal, at: offset)
+        if let insertionReplacements {
+            // The Problems pane folds nested JSON closers into one edit and
+            // suppresses an unusable comma at EOF. Draw that exact edit once.
+            var seen = Set<LanguageProviderRecoveryEdit>()
+            insertions = analysis.recoveryEdits.compactMap { edit in
+                guard case let .insert(_, offset) = edit.action,
+                      let spelling = insertionReplacements[edit], seen.insert(edit).inserted else { return nil }
+                return Insertion(spelling, at: offset)
+            }
+        } else {
+            insertions = analysis.recoveryEdits.compactMap {
+                guard case let .insert(terminal, offset) = $0.action else { return nil }
+                return Insertion(terminal, at: offset)
+            }
         }
         annotations = analysis.diagnostics.enumerated().map { index, diagnostic in
             let kind: AnnotationKind = switch diagnostic.severity {
