@@ -16,7 +16,8 @@ struct PL0WorkbenchPane: View {
     @State private var selectedLink: PL0InspectorSourceLinks.Row?
     @State private var semantics: PL0SemanticModel?
     @State private var recognizers: [PL0RecognitionSummary] = []
-    @State private var selectedView = WorkbenchView.tokens
+    @State private var selectedView = WorkbenchView.syntaxTree
+    @State private var showsTokenColumn = false
     @State private var selectedEngine = ParserEngine.referenceLL
     @State private var adapter = PL0WorkbenchAdapter()
     @State private var runtime = RuntimeState.idle
@@ -26,8 +27,7 @@ struct PL0WorkbenchPane: View {
     @State private var ecosystemComparison = EcosystemComparisonState.idle
 
     private enum WorkbenchView: String, CaseIterable, Identifiable {
-        case tokens = "Tokens"
-        case syntaxTree = "CST"
+        case syntaxTree = "Syntax"
         case semantics = "Semantics"
         case comparison = "Compare"
         case trace = "Trace"
@@ -134,10 +134,8 @@ struct PL0WorkbenchPane: View {
     @ViewBuilder
     private func content(for result: ParseResult) -> some View {
         switch selectedView {
-        case .tokens:
-            sourceLinkContent(showsTree: false)
         case .syntaxTree:
-            sourceLinkContent(showsTree: true)
+            sourceLinkContent()
         case .semantics:
             semanticContent
         case .comparison:
@@ -152,45 +150,34 @@ struct PL0WorkbenchPane: View {
     }
 
     @ViewBuilder
-    private func sourceLinkContent(showsTree: Bool) -> some View {
+    private func sourceLinkContent() -> some View {
         if let links = sourceLinks {
             let highlight = links.highlight(selection: model.selection, explicit: selectedLink)
-            if showsTree {
-                VSplitView {
-                    sourceLinkList(links.nodes, terminals: links.terminals,
-                                   highlighted: highlight.syntaxIDs, anchor: highlight.syntaxAnchor)
-                        .frame(minHeight: 100)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Tokens")
-                            .font(.caption.bold())
-                            .padding(.horizontal, 10)
-                            .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle("Token stream", isOn: $showsTokenColumn)
+                    .toggleStyle(.checkbox)
+                    .padding(10)
+                HSplitView {
+                    sourceLinkList(links.syntaxRows, highlighted: highlight.syntaxIDs,
+                                   anchor: highlight.syntaxAnchor)
+                        .frame(minWidth: 180)
+                    if showsTokenColumn {
                         sourceLinkList(links.tokens, highlighted: highlight.tokenIDs,
                                        anchor: highlight.tokenAnchor)
+                            .frame(minWidth: 160, idealWidth: 230)
                     }
-                    .frame(minHeight: 75, idealHeight: 150)
                 }
-            } else {
-                sourceLinkList(links.tokens, highlighted: highlight.tokenIDs,
-                               anchor: highlight.tokenAnchor)
             }
         }
     }
 
     private func sourceLinkList(_ rows: [PL0InspectorSourceLinks.Row],
-                                terminals: [PL0InspectorSourceLinks.Row] = [],
                                 highlighted: Set<String>, anchor: String?) -> some View {
         ScrollViewReader { proxy in
-            ScrollView {
+            ScrollView([.horizontal, .vertical]) {
                 LazyVStack(alignment: .leading, spacing: 3) {
                     ForEach(rows) { link in
                         sourceLinkRow(link, highlighted: highlighted.contains(link.id))
-                    }
-                    if !terminals.isEmpty {
-                        Text("Terminals").font(.caption.bold()).padding(.top, 8)
-                        ForEach(terminals) { link in
-                            sourceLinkRow(link, highlighted: highlighted.contains(link.id))
-                        }
                     }
                 }
                 .padding(10)

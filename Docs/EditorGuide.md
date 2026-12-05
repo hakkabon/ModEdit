@@ -78,7 +78,7 @@
 * Experimental **PL/0 language workbench**: native `.pl0` documents, incremental
   UTF-16 tokenization and reference LL parsing with identity reuse, robust error
   recovery, a parser-neutral CST with source/missing/skipped terminals,
-  Tokens and CST views, reuse metrics and source-editor
+  a combined Syntax view, reuse metrics and source-editor
   visualization of diagnostics and repairs. A deterministic formatter and
   bounded bytecode VM turn the workbench into a small executable PL/0 IDE.
 
@@ -306,7 +306,7 @@ ModEditCore (library)
 │               ModEditDocument (NSDocument: read/write/save completion)    │
 │               ModEditWindowController (window, toolbar, SwiftUI hosting) │
 │ UI            EditorRootView ─ EditorTextView (NSTextView) ─ PreviewPane │
-│                       └ PL0WorkbenchPane (Tokens/CST/Compare/Trace/Run)   │
+│                       └ PL0WorkbenchPane (Syntax/Compare/Trace/Output)   │
 │                         └ PL0WorkbenchAdapter (snapshot/result boundary)  │
 │                 status bar       └ LineNumberRulerView       (WKWebView) │
 │                    │                  │  ▲ edits           (WKWebView)    │
@@ -645,8 +645,12 @@ and can run the ten directly linked ecosystem engines without external setup.
 It deliberately reports disagreements rather than coercing them
 into the reference result. The **Trace** tab exposes LR shift/reduce/state-stack
 events or Earley predict/scan/complete/chart events, including incremental
-reuse. Tokens shows lexer locations and classifications. CST shows grammatical
-nesting followed by the recovered terminal stream; Semantics shows lexical
+reuse. **Syntax** shows grammatical nesting with terminal spellings and
+recovered leaves inside the tree. Enable **Token stream** to show a resizable
+column alongside it. Selecting a node highlights its token span, selecting a
+token reveals its tree leaf, and moving the caret updates both columns without
+taking editor focus. Missing and skipped leaves retain their recovery markers.
+Semantics shows lexical
 scopes, declarations, levels and slots. The header reports snapshot
 version, token count, scanned UTF-16 length, lexer reuse, parser node/token reuse
 and lexer+parser time.

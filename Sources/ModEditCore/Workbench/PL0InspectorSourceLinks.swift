@@ -46,6 +46,39 @@ struct PL0InspectorSourceLinks: Sendable {
         }
     }
 
+    /// Attach each leaf to its deepest enclosing grammar node. Source offsets
+    /// order siblings while stable input order breaks ties for recovery leaves.
+    var syntaxRows: [Row] {
+        var children: [String: [Row]] = [:]
+        var ancestors: [Row] = []
+        for node in nodes {
+            while let last = ancestors.last, last.depth >= node.depth { ancestors.removeLast() }
+            if let parent = ancestors.last { children[parent.id, default: []].append(node) }
+            ancestors.append(node)
+        }
+        for terminal in terminals {
+            guard let owner = nodes.filter({
+                $0.range.location <= terminal.range.location && $0.range.end >= terminal.range.end
+            }).max(by: { $0.depth < $1.depth }) else { continue }
+            var leaf = terminal
+            leaf.depth = owner.depth + 1
+            children[owner.id, default: []].append(leaf)
+        }
+        var result: [Row] = []
+        func append(_ row: Row) {
+            result.append(row)
+            let ordered = (children[row.id] ?? []).enumerated().sorted {
+                if $0.element.range.location != $1.element.range.location {
+                    return $0.element.range.location < $1.element.range.location
+                }
+                return $0.offset < $1.offset
+            }
+            for child in ordered { append(child.element) }
+        }
+        if let root = nodes.first { append(root) }
+        return result
+    }
+
     func highlight(selection: NSRange, explicit: Row?) -> Highlight {
         var result = Highlight()
         let matchingTokens: [Row]

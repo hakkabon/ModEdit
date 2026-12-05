@@ -66,3 +66,22 @@ import Testing
     #expect(model.selection == caret)
     #expect(links.highlight(selection: model.selection, explicit: nil).tokenIDs == [number.id])
 }
+
+@Test func syntaxOutlineIncludesEveryTerminalInsideItsGrammarParent() throws {
+    let parse = PL0Frontend().parse(SourceSnapshot(version: 1, text: "var x; begin x := 1 end"))
+    let links = PL0InspectorSourceLinks(parse)
+    let outline = links.syntaxRows
+    #expect(Set(outline.map(\.id)).count == outline.count)
+    #expect(Set(outline.map(\.id)) == Set((links.nodes + links.terminals).map(\.id)))
+    var parents: [PL0InspectorSourceLinks.Row] = []
+    for row in outline {
+        while let last = parents.last, last.depth >= row.depth { parents.removeLast() }
+        if row.id.hasPrefix("terminal:") {
+            let parent = try #require(parents.last)
+            #expect(parent.id.hasPrefix("node:"))
+            #expect(parent.range.location <= row.range.location && parent.range.end >= row.range.end)
+            #expect(row.depth == parent.depth + 1)
+        } else { parents.append(row) }
+    }
+    #expect(outline.contains { $0.label.hasSuffix("[missing]") })
+}
