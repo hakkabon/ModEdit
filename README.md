@@ -16,6 +16,15 @@ In JSON mode, the **Problems** pane can close nested containers in one edit. For
 
 Place the caret in a LaTeX `\ref{key}` and choose **Go to Definition** to select the matching `\label{key}` in the current document. Forward references work. The **Problems** pane flags unresolved references, duplicate labels, and references with multiple possible targets.
 
+In a saved LaTeX document, **Go to Definition** follows a literal
+`\input{chapter}` or `\include{chapter}` and resolves `\ref{key}` into
+labels in the included files. Omitted extensions default to `.tex`. Open
+documents supply their unsaved text. The include closure refreshes on each
+navigation request, so subsequent requests see edits to included labels.
+Duplicate labels make navigation ambiguous. This first workflow supports
+braced literal paths and UTF-8 files, with a limit of 100 documents and 8 MiB
+of source. Problems still reports document-local label diagnostics.
+
 ## Build and run
 
 On macOS 13 or later with Swift 6.1 or later:

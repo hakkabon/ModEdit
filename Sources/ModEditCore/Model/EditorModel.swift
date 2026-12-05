@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import PL0Language
@@ -53,6 +54,8 @@ final class EditorModel: ObservableObject {
     private var isFormattingDocument = false
     @Published private(set) var languageAnalysis: LanguageProviderAnalysis?
     private var toolingDocument: LanguageToolingDocument?
+    var documentURL: URL?
+    var revealProjectTarget: ((LaTeXProjectNavigation.Target) async -> Bool)?
     private let toolingURI = "modedit://current-document"
     @Published private(set) var selection = NSRange(location: 0, length: 0)
     /// The last replacement, used by incremental language services. It is not
@@ -383,6 +386,22 @@ final class EditorModel: ObservableObject {
     func goToDefinition() async -> Bool {
         let revision = textRevision
         let selected = selection
+        if format.id == "latex", let documentURL, let revealProjectTarget {
+            let source = textSnapshot()
+            var overlays: [URL: String] = [:]
+            for document in NSDocumentController.shared.documents.compactMap({ $0 as? ModEditDocument }) {
+                if let url = document.fileURL {
+                    overlays[url.standardizedFileURL.resolvingSymlinksInPath()] = document.buffer.content.text
+                }
+            }
+            let target = await Task.detached {
+                try? LaTeXProjectNavigation.definition(root: documentURL, source: source,
+                    offset: selected.location, overlays: overlays)
+            }.value
+            guard revision == textRevision, selected == selection else { return false }
+            if let target { return await revealProjectTarget(target) }
+            return false
+        }
         await refreshLanguageDiagnostics()
         guard let session = toolingDocument, isCurrent(session, revision: revision),
               selection == selected else { return false }

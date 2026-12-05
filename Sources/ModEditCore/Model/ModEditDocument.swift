@@ -71,6 +71,18 @@ final class ModEditDocument: NSDocument {
     override func makeWindowControllers() {
         let model = EditorModel(document: buffer, registry: registry,
                                 preferences: .shared)
+        model.documentURL = fileURL
+        model.revealProjectTarget = { target in
+            do {
+                let (document, _) = try await NSDocumentController.shared.openDocument(
+                    withContentsOf: target.url, display: true)
+                guard let document = document as? ModEditDocument,
+                      document.buffer.content.text == target.source,
+                      let controller = document.windowControllers.first as? ModEditWindowController else { return false }
+                controller.model.revealSourceRange(.init(location: target.range.lowerBound, length: target.range.count))
+                return true
+            } catch { return false }
+        }
         model.resourceBaseURL = fileURL?.deletingLastPathComponent()
         model.onTextChange = { [weak self] in
             // This drives autosave, the window's edited dot and close prompts.
@@ -175,6 +187,7 @@ final class ModEditDocument: NSDocument {
                     let directory = self?.fileURL?.deletingLastPathComponent()
                     for case let controller as ModEditWindowController
                         in self?.windowControllers ?? [] {
+                        controller.model.documentURL = url
                         controller.model.resourceBaseURL = directory
                     }
                 }
