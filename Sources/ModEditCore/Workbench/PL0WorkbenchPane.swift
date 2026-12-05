@@ -17,6 +17,7 @@ struct PL0WorkbenchPane: View {
     @State private var semantics: PL0SemanticModel?
     @State private var recognizers: [PL0RecognitionSummary] = []
     @State private var selectedView = WorkbenchView.syntaxTree
+    @State private var collapsedSyntaxNodes: Set<String> = []
     @State private var showsTokenColumn = false
     @State private var selectedEngine = ParserEngine.referenceLL
     @State private var adapter = PL0WorkbenchAdapter()
@@ -159,7 +160,7 @@ struct PL0WorkbenchPane: View {
                     .padding(10)
                 HSplitView {
                     sourceLinkList(links.syntaxRows, highlighted: highlight.syntaxIDs,
-                                   anchor: highlight.syntaxAnchor)
+                                   anchor: highlight.syntaxAnchor, isTree: true)
                         .frame(minWidth: 180)
                     if showsTokenColumn {
                         sourceLinkList(links.tokens, highlighted: highlight.tokenIDs,
@@ -172,20 +173,74 @@ struct PL0WorkbenchPane: View {
     }
 
     private func sourceLinkList(_ rows: [PL0InspectorSourceLinks.Row],
-                                highlighted: Set<String>, anchor: String?) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: 3) {
-                    ForEach(rows) { link in
-                        sourceLinkRow(link, highlighted: highlighted.contains(link.id))
-                    }
-                }
-                .padding(10)
-            }
-            .task(id: anchor) {
-                if let anchor { proxy.scrollTo(anchor) }
+                                highlighted: Set<String>, anchor: String?,
+                                isTree: Bool = false) -> some View {
+        let branches = Set(rows.indices.dropLast().compactMap { index in
+            rows[index + 1].depth > rows[index].depth ? rows[index].id : nil
+        })
+        let visible = rows.filter { row in
+            !isTree || !syntaxAncestors(of: row.id, in: rows).contains {
+                collapsedSyntaxNodes.contains($0)
             }
         }
+        return GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView([.horizontal, .vertical]) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        ForEach(visible) { link in
+                            HStack(spacing: 3) {
+                                if isTree {
+                                    Button {
+                                        if collapsedSyntaxNodes.contains(link.id) {
+                                            collapsedSyntaxNodes.remove(link.id)
+                                        } else {
+                                            collapsedSyntaxNodes.insert(link.id)
+                                        }
+                                    } label: {
+                                        Image(systemName: collapsedSyntaxNodes.contains(link.id)
+                                              ? "chevron.right" : "chevron.down")
+                                            .frame(width: 14, height: 18)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .opacity(branches.contains(link.id) ? 1 : 0)
+                                    .disabled(!branches.contains(link.id))
+                                    .accessibilityLabel(collapsedSyntaxNodes.contains(link.id) ? "Expand" : "Collapse")
+                                    .accessibilityValue(link.label)
+                                    .padding(.leading, CGFloat(link.depth) * 12)
+                                }
+                                sourceLinkRow(link, highlighted: highlighted.contains(link.id))
+                            }
+                            .id(link.id)
+                        }
+                    }
+                    // A two-axis scroll view proposes an unbounded size.
+                    // Give labels their intrinsic width and fill the viewport
+                    // from its leading edge instead of compressing each row.
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: max(0, geometry.size.width - 20), alignment: .leading)
+                    .padding(10)
+                }
+                .task(id: anchor) {
+                    if let anchor {
+                        if isTree {
+                            collapsedSyntaxNodes.subtract(syntaxAncestors(of: anchor, in: rows))
+                            await Task.yield()
+                        }
+                        proxy.scrollTo(anchor)
+                    }
+                }
+            }
+        }
+    }
+
+    private func syntaxAncestors(of id: String, in rows: [PL0InspectorSourceLinks.Row]) -> [String] {
+        var ancestors: [PL0InspectorSourceLinks.Row] = []
+        for row in rows {
+            while let last = ancestors.last, last.depth >= row.depth { ancestors.removeLast() }
+            if row.id == id { return ancestors.map(\.id) }
+            ancestors.append(row)
+        }
+        return []
     }
 
     private func sourceLinkRow(_ link: PL0InspectorSourceLinks.Row, highlighted: Bool) -> some View {
@@ -199,9 +254,9 @@ struct PL0WorkbenchPane: View {
                     .underline()
                     .foregroundStyle(Color.accentColor)
                 Text(link.label)
-                    .padding(.leading, CGFloat(min(link.depth, 16)) * 8)
-                Spacer(minLength: 0)
+                    .fixedSize(horizontal: true, vertical: false)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .font(.caption.monospaced())
             .padding(.vertical, 3)
             .padding(.horizontal, 5)
