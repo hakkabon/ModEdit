@@ -1,13 +1,13 @@
 {
-  "originHash" : "0bb5c824f26810a6fa5add0f9e695ca034b531d9ef92664dfdb81d7e5c8c0214",
+  "originHash" : "5bbf01cc6128fd0660bc7b5bb0f0c4e7a116f6faf98020d5d3a8756bc2f605e2",
   "pins" : [
     {
       "identity" : "compiler",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Compiler.git",
       "state" : {
-        "revision" : "e53cbd13d68861bf241eaf1e78fba520e1c543d8",
-        "version" : "0.10.1"
+        "revision" : "041d7184df67ce7ff263aba3e26ccee53740fcc9",
+        "version" : "0.10.2"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/CSS-LanguageKit.git",
       "state" : {
-        "revision" : "5abc0e101c42ef02ea82f06985e61bbe7a5c56ff",
-        "version" : "0.2.1"
+        "revision" : "cfdd801b203b16e73af371955266b8c0d73f92de",
+        "version" : "0.2.2"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/CYK-Parser.git",
       "state" : {
-        "revision" : "2b7280642e2019d943a3ccad72eae76e817da3ec",
-        "version" : "0.3.1"
+        "revision" : "5272b2747b7f36f200a1afd6aec7eda49dbebe46",
+        "version" : "0.3.2"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/DOT-LanguageKit.git",
       "state" : {
-        "revision" : "35e8d75632314b6d74cb8cf86f55b213bf41fb95",
-        "version" : "0.2.3"
+        "revision" : "049713e9b11d9a1d09184549795b04731427e225",
+        "version" : "0.2.4"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Earley-Parser.git",
       "state" : {
-        "revision" : "08ae2adf013a89f7e042973819e53a00c79cc3e0",
-        "version" : "0.10.1"
+        "revision" : "4a0ddfaa0bd51a73edc448eab0b9212ce60c71bd",
+        "version" : "0.10.2"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Earley-TableParser.git",
       "state" : {
-        "revision" : "9df0cc6e80e908c39826db2b871be40c654cb9fb",
-        "version" : "0.3.1"
+        "revision" : "850e06ed4199333f30a133c9fc3ddce2eeb30d97",
+        "version" : "0.3.2"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Grammar-LanguageKit.git",
       "state" : {
-        "revision" : "90d269da89ce96e44840ca4a7c8543673be14407",
-        "version" : "0.3.0"
+        "revision" : "478606b234e530c4a6128a782fb5154b6a13fe87",
+        "version" : "0.3.1"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/JSON-LanguageKit.git",
       "state" : {
-        "revision" : "5cd2ea76673d3b0aa1f29a1dbcd3b1bf6a5a35f3",
-        "version" : "0.2.1"
+        "revision" : "27780d615b3c811f322ffc5471e030513b48b1d1",
+        "version" : "0.2.2"
       }
     },
     {
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "c4e3094885348f32249d26cc61d2472e27799350",
-        "version" : "0.1.0"
+        "revision" : "26dc517100dc06850adf87253078501adc005724",
+        "version" : "0.1.2"
       }
     },
     {
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Lexer.git",
       "state" : {
-        "revision" : "81ecdee11a9ad5d62653d6e03c4817fa3c3bb38f",
-        "version" : "0.9.1"
+        "revision" : "aec609e7b166c1e894e9f043599dc9f02252ef65",
+        "version" : "0.12.2"
       }
     },
     {
@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LL-Parsing.git",
       "state" : {
-        "revision" : "ccd4128b95e943f3abe8497114616ebacaad8f5f",
-        "version" : "0.5.1"
+        "revision" : "dae2ce29e27bb3a450b8337d69957d5fcbf408b1",
+        "version" : "0.5.2"
       }
     },
     {
@@ -168,8 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LR-Parsing.git",
       "state" : {
-        "revision" : "0dfc464931e11edf36b2e5c3840d0f7bd7dea779",
-        "version" : "0.8.1"
+        "revision" : "a4371341a9f91b26c527c42e8187221539f2fb32",
+        "version" : "0.8.2"
       }
     },
     {
@@ -204,8 +204,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "9aaccb7e17b213d523d05ab7ba62430b02d0ed22",
-        "version" : "0.16.2"
+        "revision" : "0b8f01ef02b2aee61f0dbf8480fd32b9995db19f",
+        "version" : "0.16.3"
       }
     },
     {

@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/DOT-LanguageKit.git",
       "state" : {
-        "revision" : "35e8d75632314b6d74cb8cf86f55b213bf41fb95",
-        "version" : "0.2.3"
+        "revision" : "049713e9b11d9a1d09184549795b04731427e225",
+        "version" : "0.2.4"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Lexer.git",
       "state" : {
-        "revision" : "81ecdee11a9ad5d62653d6e03c4817fa3c3bb38f",
-        "version" : "0.9.1"
+        "revision" : "aec609e7b166c1e894e9f043599dc9f02252ef65",
+        "version" : "0.12.2"
       }
     },
     {

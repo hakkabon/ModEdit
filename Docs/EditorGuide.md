@@ -164,6 +164,8 @@ A further comparison against Lexer `08dff57` changed the lookup for the first to
 
 The grammar-driven scanner also emits lossless elements (tokens and trivia) in source order. Binary search can find both retained element boundaries, including the end of the array when the converged token is EOF. In one paired release run against Lexer `a8b913b`, the 256 KiB median lexer + CST time fell from 57.3 to 45.3 ms at the 10% edit and from 41.1 to 16.2 ms at the 90% edit. At 64 KiB the corresponding medians fell from 13.7 to 10.8 ms and from 8.8 to 3.3 ms. Scanners opt into this lookup by guaranteeing ordered, nonoverlapping element ranges.
 
+With the published Lexer 0.12.2 (`aec609e`) and LaTeX-LanguageKit 0.1.2 (`26dc517`) pinned in ModEdit, the same release benchmark measured median lexer + CST times of 9.6 ms and 2.9 ms for edits at 10% and 90% of the 64 KiB fixture. At 256 KiB, the corresponding medians were 43.0 ms and 13.6 ms. This run used a clean checkout with GitHub dependencies and the LaTeX line-start restart policy.
+
 ### Large-file benchmark
 
 The benchmark is deliberately separate from the normal test run:

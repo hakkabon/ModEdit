@@ -28,7 +28,7 @@ A5A01B11641EBD162E8C41F9 = { isa = PBXFileReference; lastKnownFileType = sourcec
 4723A9C9CED70E78621803F0 = { isa = PBXBuildFile; fileRef = 6A8A69309C3C5D0AC25B07EF; };
 973B7F712B0483777D2A770C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../Sources/ModEditCore/Preview/DOTPDF.swift"; sourceTree = "<group>"; };
 C11C655C4548087CDDE77322 = { isa = PBXBuildFile; fileRef = 973B7F712B0483777D2A770C; };
-7406A545EE6E1008B609D9D3 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/DOT-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.2.3; }; };
+7406A545EE6E1008B609D9D3 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/DOT-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.2.4; }; };
 177694E689B6B61004D902FF = { isa = XCSwiftPackageProductDependency; package = 7406A545EE6E1008B609D9D3; productName = "DOTLanguage"; };
 853A2E3E8EB0DA3C16983484 = { isa = PBXBuildFile; productRef = 177694E689B6B61004D902FF; };
 76CF093EB7E61B8AC9449780 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/Language-Tooling.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.10.2; }; };
