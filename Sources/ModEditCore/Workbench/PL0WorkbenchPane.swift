@@ -215,9 +215,10 @@ struct PL0WorkbenchPane: View {
                     }
                     // A two-axis scroll view proposes an unbounded size.
                     // Give labels their intrinsic width and fill the viewport
-                    // from its leading edge instead of compressing each row.
+                    // from its top leading edge, even when most branches collapse.
                     .fixedSize(horizontal: true, vertical: false)
-                    .frame(minWidth: max(0, geometry.size.width - 20), alignment: .leading)
+                    .frame(minWidth: max(0, geometry.size.width - 20),
+                           minHeight: max(0, geometry.size.height - 20), alignment: .topLeading)
                     .padding(10)
                 }
                 .task(id: anchor) {
