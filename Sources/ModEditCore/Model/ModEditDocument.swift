@@ -322,6 +322,10 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    @objc func expandSyntaxSelection(_ sender: Any?) { model.expandSyntaxSelection() }
+    @objc func foldSyntax(_ sender: Any?) { model.foldSyntax() }
+    @objc func unfoldAllSyntax(_ sender: Any?) { model.unfoldAllSyntax() }
+
     @objc func formatDocument(_ sender: Any?) {
         Task {
             do {
@@ -342,6 +346,10 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+        case #selector(expandSyntaxSelection(_:)), #selector(foldSyntax(_:)):
+            return model.supportsSyntaxEditing
+        case #selector(unfoldAllSyntax(_:)):
+            return !model.foldedSourceRanges.isEmpty
         case #selector(formatDocument(_:)):
             return model.canFormatDocument
         case #selector(exportHTML(_:)), #selector(exportPDF(_:)):

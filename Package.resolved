@@ -1,5 +1,5 @@
 {
-  "originHash" : "5bbf01cc6128fd0660bc7b5bb0f0c4e7a116f6faf98020d5d3a8756bc2f605e2",
+  "originHash" : "f31f89daaa5753813457301537211a3e7fb65832fb1aea66bf4d0702442d37cc",
   "pins" : [
     {
       "identity" : "compiler",
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "26dc517100dc06850adf87253078501adc005724",
-        "version" : "0.1.2"
+        "revision" : "ead59d69d1a67fd58bae64132f535a89224ab8ab",
+        "version" : "0.2.0"
       }
     },
     {

@@ -51,7 +51,7 @@
     {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.2","layer":2,"role":"tooling","directDependency":true},
 
     {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.1.2","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.2.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.3","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.1","layer":3,"role":"language-kit","directDependency":false},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},

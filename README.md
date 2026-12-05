@@ -23,7 +23,8 @@ documents supply their unsaved text. The include closure refreshes on each
 navigation request, so subsequent requests see edits to included labels.
 Duplicate labels make navigation ambiguous. This first workflow supports
 braced literal paths and UTF-8 files, with a limit of 100 documents and 8 MiB
-of source. Problems still reports document-local label diagnostics.
+of source. Problems uses the same include closure as navigation and refreshes included files
+about once a second while the root document is open.
 
 ## Build and run
 

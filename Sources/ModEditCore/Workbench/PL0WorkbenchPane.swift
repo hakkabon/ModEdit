@@ -461,34 +461,42 @@ struct PL0WorkbenchPane: View {
     private func traceContent(_ result: ParseResult) -> some View {
         switch result.algorithmArtifact {
         case let .lr(artifact):
-            ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    Text("LR · \(artifact.trace.count) events · reused \(artifact.reusedTokenCount) tokens")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    ForEach(artifact.trace) { event in
-                        Text("\(event.id)  \(event.action.rawValue)  t\(event.tokenIndex) s\(event.state) depth \(event.stackDepth)  \(event.detail)")
-                            .font(.caption.monospaced())
+            GeometryReader { geometry in
+                ScrollView([.horizontal, .vertical]) {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        Text("LR · \(artifact.trace.count) events · reused \(artifact.reusedTokenCount) tokens")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        ForEach(artifact.trace) { event in
+                            Text("\(event.id)  \(event.action.rawValue)  t\(event.tokenIndex) s\(event.state) depth \(event.stackDepth)  \(event.detail)")
+                                .font(.caption.monospaced())
+                        }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: max(0, geometry.size.width - 20),
+                           minHeight: max(0, geometry.size.height - 20), alignment: .topLeading)
+                    .padding(10)
+                    .textSelection(.enabled)
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
             }
         case let .earley(artifact):
-            ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    Text("Earley · \(artifact.trace.count) events · reused \(artifact.reusedChartColumnCount) columns · \(artifact.forest?.nodes.count ?? 0) forest nodes · \(artifact.forest?.packedAlternativeCount ?? 0) packed alternatives")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    ForEach(artifact.trace) { event in
-                        Text("\(event.id)  \(event.action.rawValue)  chart[\(event.chartIndex)]  \(event.production)  dot \(event.dot) origin \(event.origin)")
-                            .font(.caption.monospaced())
+            GeometryReader { geometry in
+                ScrollView([.horizontal, .vertical]) {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        Text("Earley · \(artifact.trace.count) events · reused \(artifact.reusedChartColumnCount) columns · \(artifact.forest?.nodes.count ?? 0) forest nodes · \(artifact.forest?.packedAlternativeCount ?? 0) packed alternatives")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        ForEach(artifact.trace) { event in
+                            Text("\(event.id)  \(event.action.rawValue)  chart[\(event.chartIndex)]  \(event.production)  dot \(event.dot) origin \(event.origin)")
+                                .font(.caption.monospaced())
+                        }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: max(0, geometry.size.width - 20),
+                           minHeight: max(0, geometry.size.height - 20), alignment: .topLeading)
+                    .padding(10)
+                    .textSelection(.enabled)
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
             }
         case nil:
             VStack(spacing: 8) {

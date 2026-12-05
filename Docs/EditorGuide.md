@@ -166,6 +166,24 @@ The grammar-driven scanner also emits lossless elements (tokens and trivia) in s
 
 With the published Lexer 0.12.2 (`aec609e`) and LaTeX-LanguageKit 0.1.2 (`26dc517`) pinned in ModEdit, the same release benchmark measured median lexer + CST times of 9.6 ms and 2.9 ms for edits at 10% and 90% of the 64 KiB fixture. At 256 KiB, the corresponding medians were 43.0 ms and 13.6 ms. This run used a clean checkout with GitHub dependencies and the LaTeX line-start restart policy.
 
+### Syntax selection and source folding
+
+In PL/0 and LaTeX source mode, **Edit → Expand Selection** selects the next
+enclosing syntax range. Repeat it to grow from a token or group through an
+expression, statement, or section. LaTeX sections extend to the next heading of
+the same or higher level.
+
+**Edit → Fold Syntax** hides the multiline body of the smallest enclosing
+foldable construct, keeping its opening line visible. The ellipsis on that
+line unfolds the source when clicked. **Edit → Unfold All** restores every
+fold. Folding affects display glyphs, so copy, save and parse still use the
+complete source.
+
+Edits and external document replacement clear folds. Navigation into hidden
+source reveals it. Rendered editing uses its own projection and clears source
+folds when enabled. This initial implementation recomputes syntax ranges when
+a selection or fold command runs.
+
 ### Recovery quality in the editor
 
 The regular macOS test suite opens document windows and interrupts edits in five formats. To run just these cases, use:

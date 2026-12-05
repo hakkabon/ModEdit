@@ -104,7 +104,39 @@ final class EditorNSTextView: NSTextView {
         super.draw(dirtyRect)
         drawRenderedImages(intersecting: dirtyRect)
         drawRecoveryInsertions(in: dirtyRect)
+        drawFoldIndicators()
         didDrawSource?(dirtyRect)
+    }
+
+    var foldedSourceRanges: [NSRange] = []
+    var unfoldSource: (() -> Void)?
+    private var foldIndicators: [NSRect] = []
+
+    private func drawFoldIndicators() {
+        foldIndicators = []
+        guard let layout = layoutManager, let container = textContainer else { return }
+        for range in foldedSourceRanges where range.location >= 2 && range.location <= (textStorage?.length ?? 0) {
+            let glyph = layout.glyphRange(forCharacterRange: NSRange(location: range.location - 2, length: 1),
+                                           actualCharacterRange: nil)
+            let bounds = layout.boundingRect(forGlyphRange: glyph, in: container)
+            let rect = NSRect(x: bounds.maxX + textContainerOrigin.x + 4,
+                              y: bounds.minY + textContainerOrigin.y, width: 24, height: max(16, bounds.height))
+            foldIndicators.append(rect)
+            (" ⋯ " as NSString).draw(in: rect, withAttributes: [
+                .font: font ?? NSFont.monospacedSystemFont(ofSize: 13, weight: .regular),
+                .foregroundColor: NSColor.secondaryLabelColor,
+                .backgroundColor: NSColor.controlBackgroundColor,
+            ])
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if foldIndicators.contains(where: { $0.contains(point) }) {
+            unfoldSource?()
+            return
+        }
+        super.mouseDown(with: event)
     }
 
     var recoveryInsertions: [PL0EditorVisualization.Insertion] = [] {

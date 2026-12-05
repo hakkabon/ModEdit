@@ -227,7 +227,28 @@ extension EditorTextView {
         }
 
         /// Called from `updateNSView`; starts a full pass when the format changed.
+        private var displayedFolds: [NSRange] = []
+
+        private func refreshFolding() {
+            guard displayedFolds != model.foldedSourceRanges, let textView,
+                  let layout = textView.layoutManager else { return }
+            displayedFolds = model.foldedSourceRanges
+            if let editor = textView as? EditorNSTextView {
+                editor.foldedSourceRanges = displayedFolds
+                editor.unfoldSource = { [weak self] in
+                    self?.model.unfoldAllSyntax()
+                    self?.refreshFolding()
+                }
+            }
+            layout.invalidateGlyphs(forCharacterRange: NSRange(location: 0, length: textView.string.utf16.count),
+                                    changeInLength: 0, actualCharacterRange: nil)
+            layout.invalidateLayout(forCharacterRange: NSRange(location: 0, length: textView.string.utf16.count),
+                                    actualCharacterRange: nil)
+            textView.needsDisplay = true
+        }
+
         func modelDidChange() {
+            refreshFolding()
             fulfillSourceReplacementRequest()
             refreshParserVisualization()
             if let request = model.revealRequest, request.id != handledRevealID {
@@ -294,6 +315,10 @@ extension EditorTextView {
                     .substring(with: editedRange)
                 synchronizedGeneration = model.applyTextEdit(
                     editedRange: editedRange, delta: delta, replacement: replacement)
+            }
+            // Discard glyphs hidden by the previous revision after any edit.
+            if !displayedFolds.isEmpty {
+                Task { @MainActor [weak self] in self?.refreshFolding() }
             }
             // Direct storage edits bypass shouldChangeTextIn. Wait until
             // TextKit has processed the edit before touching layout attributes.
@@ -365,8 +390,34 @@ extension EditorTextView {
             font aFont: NSFont,
             forGlyphRange glyphRange: NSRange
         ) -> Int {
-            projection.layoutManager(layoutManager, shouldGenerateGlyphs: glyphs, properties: props,
+            if !model.foldedSourceRanges.isEmpty {
+                var properties = Array(UnsafeBufferPointer(start: props, count: glyphRange.length))
+                var changed = false
+                for index in 0..<glyphRange.length where model.foldedSourceRanges.contains(where: {
+                    NSLocationInRange(charIndexes[index], $0)
+                }) {
+                    properties[index] = .null
+                    changed = true
+                }
+                if changed {
+                    properties.withUnsafeBufferPointer {
+                        layoutManager.setGlyphs(glyphs, properties: $0.baseAddress!,
+                                                characterIndexes: charIndexes, font: aFont, forGlyphRange: glyphRange)
+                    }
+                    return glyphRange.length
+                }
+            }
+            return projection.layoutManager(layoutManager, shouldGenerateGlyphs: glyphs, properties: props,
                                      characterIndexes: charIndexes, font: aFont, forGlyphRange: glyphRange)
+        }
+
+        func layoutManager(_ layoutManager: NSLayoutManager,
+                           shouldUse action: NSLayoutManager.ControlCharacterAction,
+                           forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
+            if model.foldedSourceRanges.contains(where: { NSLocationInRange(charIndex, $0) }) {
+                return .zeroAdvancement
+            }
+            return action
         }
 
         // MARK: Parser visualization
@@ -381,8 +432,16 @@ extension EditorTextView {
                            lineFragmentUsedRect used: UnsafeMutablePointer<NSRect>,
                            baselineOffset: UnsafeMutablePointer<CGFloat>,
                            in container: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
-            guard let editor = textView as? EditorNSTextView, !editor.recoveryInsertions.isEmpty else { return false }
             let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            if chars.length > 0, model.foldedSourceRanges.contains(where: {
+                $0.location <= chars.location && NSMaxRange($0) >= NSMaxRange(chars)
+            }) {
+                rect.pointee.size.height = 0
+                used.pointee.size.height = 0
+                baselineOffset.pointee = 0
+                return true
+            }
+            guard let editor = textView as? EditorNSTextView, !editor.recoveryInsertions.isEmpty else { return false }
             guard editor.recoveryInsertions.contains(where: {
                 NSLocationInRange($0.offset, chars) && editor.needsGhostLane(at: $0.offset)
             }) else { return false }

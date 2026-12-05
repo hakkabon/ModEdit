@@ -1,3 +1,4 @@
+import LaTeXLanguage
 import AppKit
 import Combine
 import Foundation
@@ -38,7 +39,9 @@ final class EditorModel: ObservableObject {
     @Published var resourceBaseURL: URL?
     /// Whether Markdown syntax outside the caret line is collapsed in the
     /// editor. Only formats that support rendered editing honour this.
-    @Published var showsRenderedEditing = false
+    @Published var showsRenderedEditing = false {
+        didSet { foldedSourceRanges = [] }
+    }
     /// Whether the experimental parser inspector is visible for PL/0.
     let projectionInspection = ProjectionInspection()
     var inspectsProjection: Bool { showWorkbench && supportsRenderedEditing && canUseRenderedEditing }
@@ -56,7 +59,55 @@ final class EditorModel: ObservableObject {
     private var toolingDocument: LanguageToolingDocument?
     var documentURL: URL?
     var revealProjectTarget: ((LaTeXProjectNavigation.Target) async -> Bool)?
+    private let latexProject = LaTeXProjectSession()
+    private var projectRequest: UInt64 = 0
+
+    private func latexOverlays() -> [URL: String] {
+        var sources: [URL: String] = [:]
+        for document in NSDocumentController.shared.documents.compactMap({ $0 as? ModEditDocument }) {
+            if let url = document.fileURL {
+                sources[url.standardizedFileURL.resolvingSymlinksInPath()] = document.buffer.content.text
+            }
+        }
+        return sources
+    }
+
+    private func refreshLaTeXProject(source: String, revision: UInt64) async -> LaTeXProjectSession.Analysis? {
+        guard format.id == "latex", let documentURL else { return nil }
+        let root = documentURL.standardizedFileURL.resolvingSymlinksInPath()
+        let overlays = latexOverlays()
+        projectRequest &+= 1
+        let request = projectRequest
+        let result = try? await latexProject.analyze(root: root, source: source, overlays: overlays) {
+            try? String(contentsOf: $0, encoding: .utf8)
+        }
+        guard request == projectRequest, revision == textRevision,
+              self.documentURL == documentURL, format.id == "latex", !Task.isCancelled,
+              overlays == latexOverlays() else { return nil }
+        return result
+    }
+
     private let toolingURI = "modedit://current-document"
+    @Published private(set) var foldedSourceRanges: [NSRange] = []
+    var supportsSyntaxEditing: Bool { ["pl0", "latex"].contains(format.id) && !isRenderedEditingActive }
+
+    func expandSyntaxSelection() {
+        guard supportsSyntaxEditing,
+              let range = EditorSyntaxRanges(source: textSnapshot(), format: format.id).expanded(selection) else { return }
+        foldedSourceRanges.removeAll { NSIntersectionRange($0, range).length > 0 }
+        revealSourceRange(.init(location: range.location, length: range.length))
+    }
+
+    func foldSyntax() {
+        guard supportsSyntaxEditing,
+              let range = EditorSyntaxRanges(source: textSnapshot(), format: format.id).fold(at: selection) else { return }
+        foldedSourceRanges.removeAll { NSIntersectionRange($0, range).length > 0 }
+        foldedSourceRanges.append(range)
+        revealSourceRange(.init(location: max(0, range.location - 1), length: 0))
+    }
+
+    func unfoldAllSyntax() { foldedSourceRanges = [] }
+
     @Published private(set) var selection = NSRange(location: 0, length: 0)
     /// The last replacement, used by incremental language services. It is not
     /// published separately because every edit also publishes `textRevision`.
@@ -139,6 +190,7 @@ final class EditorModel: ObservableObject {
     /// post-edit range and `delta` is the change in storage length.
     @discardableResult
     func applyTextEdit(editedRange: NSRange, delta: Int, replacement: String) -> UInt64 {
+        foldedSourceRanges = []
         let oldLength = editedRange.length - delta
         let oldRange = NSRange(location: editedRange.location, length: oldLength)
         let baseVersion = document.textGeneration
@@ -159,6 +211,7 @@ final class EditorModel: ObservableObject {
 
     func updateCursor(line: Int, column: Int, selection: NSRange) {
         if self.selection != selection { self.selection = selection }
+        foldedSourceRanges.removeAll { NSLocationInRange(selection.location, $0) }
         let line = max(1, line)
         let column = max(1, column)
         if cursorLine != line {
@@ -202,6 +255,7 @@ final class EditorModel: ObservableObject {
     /// Refreshes UI state after a document replacement that did not originate
     /// in the text view (for example Revert to Saved).
     func refreshAfterExternalChange() {
+        foldedSourceRanges = []
         lastSourceEdit = nil
         pl0Visualization = nil
         languageAnalysis = nil
@@ -219,6 +273,7 @@ final class EditorModel: ObservableObject {
 
     /// Switches the document's format (highlighting and preview).
     func setFormat(_ newFormat: any DocumentFormat) {
+        foldedSourceRanges = []
         projectionInspection.clear()
         format = newFormat
         if !newFormat.supportsRenderedEditing {
@@ -342,13 +397,23 @@ final class EditorModel: ObservableObject {
         toolingDocument = session
         while isCurrent(session, revision: snapshot.revision.rawValue), !Task.isCancelled {
             do {
-                let result: LanguageProviderAnalysis
+                var result: LanguageProviderAnalysis
                 let previous = await session.snapshot
                 if previous == snapshot, let cached = await session.analysis {
                     result = cached
                 } else {
                     result = try await session.update(
                         snapshot, change: exactChange(from: previous, to: snapshot))
+                }
+                if format.id == "latex", let url = documentURL?.standardizedFileURL.resolvingSymlinksInPath() {
+                    guard let project = await refreshLaTeXProject(source: snapshot.text, revision: snapshot.revision.rawValue)
+                        else { return }
+                    result = .init(languageID: result.languageID, revision: result.revision,
+                        artifact: result.artifact, tokens: result.tokens,
+                        diagnostics: result.diagnostics.filter { !$0.id.hasPrefix("latex.binding.") }
+                            + (project.diagnostics[url] ?? []),
+                        recoveryEdits: result.recoveryEdits, embeddedRegions: result.embeddedRegions,
+                        operations: result.operations)
                 }
                 guard isCurrent(session, revision: result.revision.rawValue),
                       !Task.isCancelled else { return }
@@ -387,17 +452,9 @@ final class EditorModel: ObservableObject {
         let revision = textRevision
         let selected = selection
         if format.id == "latex", let documentURL, let revealProjectTarget {
-            let source = textSnapshot()
-            var overlays: [URL: String] = [:]
-            for document in NSDocumentController.shared.documents.compactMap({ $0 as? ModEditDocument }) {
-                if let url = document.fileURL {
-                    overlays[url.standardizedFileURL.resolvingSymlinksInPath()] = document.buffer.content.text
-                }
-            }
-            let target = await Task.detached {
-                try? LaTeXProjectNavigation.definition(root: documentURL, source: source,
-                    offset: selected.location, overlays: overlays)
-            }.value
+            let project = await refreshLaTeXProject(source: textSnapshot(), revision: revision)
+            let target = project?.definition(in: documentURL.standardizedFileURL.resolvingSymlinksInPath(),
+                                             at: selected.location)
             guard revision == textRevision, selected == selection else { return false }
             if let target { return await revealProjectTarget(target) }
             return false

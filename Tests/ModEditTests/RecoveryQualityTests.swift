@@ -119,7 +119,7 @@ extension LivePreviewWindowTests {
     }
 
     private func withRecoveryWindow(_ type: UTType, _ source: String,
-                                    run: (EditorModel, EditorNSTextView, NSView) async throws -> Void) async throws {
+                                    run: @MainActor (EditorModel, EditorNSTextView, NSView) async throws -> Void) async throws {
         let document = ModEditDocument()
         try document.read(from: Data(source.utf8), ofType: type.identifier)
         document.makeWindowControllers()
