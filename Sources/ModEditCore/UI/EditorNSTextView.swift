@@ -97,10 +97,14 @@ final class EditorNSTextView: NSTextView {
         }
     }
 
+    /// Observes completed AppKit drawing for window-level latency measurements.
+    var didDrawSource: ((NSRect) -> Void)?
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         drawRenderedImages(intersecting: dirtyRect)
         drawRecoveryInsertions(in: dirtyRect)
+        didDrawSource?(dirtyRect)
     }
 
     var recoveryInsertions: [PL0EditorVisualization.Insertion] = [] {

@@ -166,6 +166,20 @@ The grammar-driven scanner also emits lossless elements (tokens and trivia) in s
 
 With the published Lexer 0.12.2 (`aec609e`) and LaTeX-LanguageKit 0.1.2 (`26dc517`) pinned in ModEdit, the same release benchmark measured median lexer + CST times of 9.6 ms and 2.9 ms for edits at 10% and 90% of the 64 KiB fixture. At 256 KiB, the corresponding medians were 43.0 ms and 13.6 ms. This run used a clean checkout with GitHub dependencies and the LaTeX line-start restart policy.
 
+### Window editing latency
+
+Run `scripts/benchmark-large-files.sh editing-loop` in a logged-in macOS session. The release benchmark opens a document window with source editing, Problems and preview visible. It warms the window, scrolls the caret into view, then dispatches 20 bursts of three AppKit key-down events. Each event inserts one character, with a 30 ms sleep between events. Each burst settles before the next begins. The approximately 64 KiB fixtures contain a LaTeX reference to a missing label or a Markdown fence containing an unfinished JSON object.
+
+| Edit position | Source draw median / p95 | Problems median / p95 | Preview median / p95 |
+|---|---:|---:|---:|
+| LaTeX, 10% | 4.2 / 16.1 ms | 183.2 / 191.5 ms | 363.2 / 373.3 ms |
+| LaTeX, 90% | 4.7 / 15.7 ms | 179.4 / 186.3 ms | 361.4 / 373.7 ms |
+| Markdown JSON fence, 50% | 16.6 / 19.2 ms | 181.1 / 188.9 ms | 415.5 / 420.1 ms |
+
+Each timestamp starts at dispatch of the key that produced the observed revision. Source time ends when AppKit finishes drawing a visible rectangle containing the typed glyph. Problems time ends when the open SwiftUI pane observes the matching analysis revision. Preview time ends when WebKit's rendered DOM text contains the matching edit marker, polled at 10 ms intervals. These software endpoints exclude keyboard hardware and display scan-out. The preview marker can be outside the WebKit viewport.
+
+In this run every key produced a source draw. Problems and preview each presented the last revision of every burst, yielding 60 source samples and 20 samples for each downstream stage per fixture. The reported p95 uses nearest rank. The downstream times include the normal 120 ms diagnostics and 250 ms preview debounce intervals. The benchmark checks revision order, and the live-preview regression suite also releases an older render after a newer page has loaded to check that the newer page stays in place.
+
 ### Large-file benchmark
 
 The benchmark is deliberately separate from the normal test run:

@@ -69,6 +69,9 @@ struct EditorProblemsPane: View {
             }
         }
         .font(.system(size: 12))
+        .onChange(of: model.languageAnalysis?.revision.rawValue) { revision in
+            if let revision { model.didPresentProblems?(revision) }
+        }
     }
 
     private func fixesByRow(_ analysis: LanguageProviderAnalysis,

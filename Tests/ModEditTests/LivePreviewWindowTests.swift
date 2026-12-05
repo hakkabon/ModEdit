@@ -42,7 +42,34 @@ struct LivePreviewWindowTests {
         #expect(retry.superview == nil)
     }
 
-    private func descendant<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
+    @Test func supersededRenderFinishingLastKeepsTheCurrentPreview() async throws {
+        let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 250),
+                            configuration: PreviewWebViewConfiguration.make())
+        let coordinator = PreviewPane.Coordinator()
+        web.navigationDelegate = coordinator
+        let renderer = DelayedPreviewRenderer()
+        coordinator.render(revision: 1, source: { "older" }, with: renderer, into: web)
+        for _ in 0..<200 {
+            if await renderer.isWaiting { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let waiting = await renderer.isWaiting
+        try #require(waiting)
+        coordinator.render(revision: 2, source: { "newer" }, with: renderer, into: web)
+        do {
+            try await waitFor("newer", in: web)
+        } catch {
+            await renderer.release()
+            throw error
+        }
+        await renderer.release()
+        // Give the late result a chance to issue and finish a navigation.
+        try await Task.sleep(for: .milliseconds(350))
+        let body = try await web.evaluateJavaScript("document.body.innerText") as? String
+        #expect(body?.trimmingCharacters(in: .whitespacesAndNewlines) == "newer")
+    }
+
+    func descendant<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
         if let match = view as? T { return match }
         for child in view.subviews {
             if let match = descendant(type, in: child) { return match }
@@ -61,5 +88,23 @@ struct LivePreviewWindowTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         _ = try #require(body?.trimmingCharacters(in: .whitespacesAndNewlines) == text)
+    }
+}
+
+/// Intentionally finishes the old render even after cancellation.
+private actor DelayedPreviewRenderer: PreviewRenderer {
+    private var continuation: CheckedContinuation<Void, Never>?
+    var isWaiting: Bool { continuation != nil }
+
+    func renderHTML(from source: String) async throws -> String {
+        if source == "older" {
+            await withCheckedContinuation { continuation = $0 }
+        }
+        return "<p>\(source)</p>"
+    }
+
+    func release() {
+        continuation?.resume()
+        continuation = nil
     }
 }

@@ -44,6 +44,8 @@ final class EditorModel: ObservableObject {
     @Published var showWorkbench = false {
         didSet { if !showWorkbench { projectionInspection.clear() } }
     }
+    /// Optional window benchmark observer for revision updates in the visible pane.
+    var didPresentProblems: ((UInt64) -> Void)?
     @Published var showProblems = false
     @Published private(set) var buildResult: EditorBuildResult?
     @Published private(set) var isBuilding = false
