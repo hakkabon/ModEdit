@@ -535,34 +535,41 @@ struct PL0WorkbenchPane: View {
                     .textSelection(.enabled)
             }
         case let .success(program, execution):
-            ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: 8) {
-                    Text("Completed · \(execution.executedInstructionCount) instructions · max stack \(execution.maximumStackDepth)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Text("Globals").font(.headline)
-                    if execution.globals.isEmpty {
-                        Text("No global variables").foregroundStyle(.secondary)
-                    } else {
-                        ForEach(execution.globals) { value in
-                            Text("\(value.name) = \(value.value)")
-                                .font(.caption.monospaced())
+            GeometryReader { geometry in
+                ScrollView([.horizontal, .vertical]) {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        Text("Completed · \(execution.executedInstructionCount) instructions · max stack \(execution.maximumStackDepth)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Text("Globals").font(.headline)
+                        if execution.globals.isEmpty {
+                            Text("No global variables").foregroundStyle(.secondary)
+                        } else {
+                            ForEach(execution.globals) { value in
+                                Text("\(value.name) = \(value.value)")
+                                    .font(.caption.monospaced())
+                            }
+                        }
+                        Divider()
+                        Text("Bytecode").font(.headline)
+                        ForEach(program.instructions) { instruction in
+                            Button { reveal(instruction.range) } label: {
+                                Text(instruction.listing)
+                                    .font(.caption.monospaced())
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                    Divider()
-                    Text("Bytecode").font(.headline)
-                    ForEach(program.instructions) { instruction in
-                        Button { reveal(instruction.range) } label: {
-                            Text(instruction.listing)
-                                .font(.caption.monospaced())
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    // Both scroll axes leave content unconstrained. Use the
+                    // viewport as its minimum size so short listings stay at the
+                    // top-left and wider instructions can still scroll intact.
+                    .frame(minWidth: max(0, geometry.size.width - 20),
+                           minHeight: max(0, geometry.size.height - 20), alignment: .topLeading)
+                    .padding(10)
+                    .textSelection(.enabled)
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
             }
         }
     }
