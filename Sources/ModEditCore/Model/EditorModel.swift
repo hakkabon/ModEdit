@@ -419,7 +419,7 @@ final class EditorModel: ObservableObject {
                       !Task.isCancelled else { return }
                 languageAnalysis = result
                 pl0Visualization = PL0EditorVisualization(analysis: result,
-                    insertionReplacements: format.id == "json" ? suggestedReplacements : nil)
+                    insertionReplacements: ["json", "bibtex"].contains(format.id) ? suggestedReplacements : nil)
                 return
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
@@ -501,7 +501,7 @@ final class EditorModel: ObservableObject {
     func suggestedReplacement(for action: LanguageProviderRecoveryAction) -> String? {
         switch action {
         case .insert(let terminal, _):
-            if format.id == "latex" { return terminal }
+            if ["latex", "bibtex"].contains(format.id) { return terminal }
             if format.id == "pl0", let spelling = [
                 "'period'": ".", "'semicolon'": ";", "'comma'": ",",
                 "'rightParen'": ")", "'assign'": ":=",
@@ -516,7 +516,7 @@ final class EditorModel: ObservableObject {
         }
     }
 
-    /// The JSON parser unwinds from the innermost container outwards at EOF.
+    /// The JSON and BibTeX parsers unwind from the innermost container outwards at EOF.
     /// Its recovery list therefore already gives the insertion order. A comma
     /// at that offset cannot separate two values. Keep the provider diagnostics
     /// intact and combine only unambiguous, co-located punctuation repairs.
@@ -527,10 +527,10 @@ final class EditorModel: ObservableObject {
         var canCombine = true
         let end = document.textLength
         for fix in analysis.recoveryEdits where fix.diagnosticID != nil {
-            if format.id == "json", case .insert(let terminal, let offset) = fix.action, offset == end {
+            if ["json", "bibtex"].contains(format.id), case .insert(let terminal, let offset) = fix.action, offset == end {
                 switch terminal {
                 case ",": continue
-                case "]", "}": closers.append(fix)
+                case "]", "}", ")", "\"": closers.append(fix)
                 default: canCombine = false
                 }
             }

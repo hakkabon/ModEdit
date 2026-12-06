@@ -1,3 +1,4 @@
+import BibTeXLanguage
 import CSSLanguage
 import DOTLanguage
 import Foundation
@@ -325,4 +326,12 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         }
         return result
     }
+}
+
+/// The host adds file presentation while bibliography syntax remains in its kit.
+struct BibTeXEditorLanguageProvider: EditorLanguageProvider {
+    private let provider = BibTeXProvider()
+    let documentFormat: any DocumentFormat = BibTeXFormat()
+    var descriptor: LanguageProviderDescriptor { provider.descriptor }
+    func makeToolingSession() -> any LanguageToolingSession { provider.makeToolingSession() }
 }

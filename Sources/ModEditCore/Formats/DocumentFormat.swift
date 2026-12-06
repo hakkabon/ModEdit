@@ -32,6 +32,10 @@ protocol DocumentFormat: Sendable {
     /// `nil` when the regex rules are enough.
     var scanner: (any StatefulScanner)? { get }
 
+    /// Use the language kit's revision-checked tokens instead of maintaining
+    /// a second lexical definition in the editor.
+    var usesProviderHighlighting: Bool { get }
+
     var supportsPreview: Bool { get }
 
     /// Whether the editor can project this format's rendered text in place.
@@ -52,6 +56,7 @@ protocol DocumentFormat: Sendable {
 }
 
 extension DocumentFormat {
+    var usesProviderHighlighting: Bool { false }
     var supportsPreview: Bool { makePreviewRenderer() != nil }
     var supportsRenderedEditing: Bool { false }
     var supportsPreviewSourceMapping: Bool { false }

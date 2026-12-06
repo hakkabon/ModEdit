@@ -26,12 +26,16 @@ final class EditorHighlightScheduler {
         dirty = DirtyRange()
     }
 
+    private var providerHighlightRevision: UInt64?
+
     func invalidateTheme() {
+        providerHighlightRevision = nil
         highlighter = nil
         highlighterFormatID = nil
     }
 
     func invalidateText() {
+        providerHighlightRevision = nil
         dirty = DirtyRange()
         highlighter?.invalidateCheckpoints()
     }
@@ -118,6 +122,7 @@ final class EditorHighlightScheduler {
 
     func currentHighlighter() -> StorageHighlighter? {
         let format = model.format
+        guard !format.usesProviderHighlighting else { return nil }
         if highlighterFormatID != format.id {
             highlighterFormatID = format.id
             do {
@@ -132,6 +137,34 @@ final class EditorHighlightScheduler {
         return highlighter
     }
 
+    /// Provider colors are applied only to the matching source revision and
+    /// never during marked-text composition. No grammar is copied into the UI.
+    func applyProviderHighlighting() {
+        guard model.format.usesProviderHighlighting,
+              let textView, !textView.hasMarkedText(), let storage = textView.textStorage,
+              let analysis = model.languageAnalysis,
+              analysis.languageID == model.format.id,
+              analysis.revision.rawValue == model.textRevision,
+              analysis.revision.rawValue == model.documentTextGeneration,
+              providerHighlightRevision != model.textRevision else { return }
+        let theme = model.preferences.theme
+        let attributes = Dictionary(uniqueKeysWithValues: TokenKind.allCases.map {
+            (String(describing: $0), theme.attributes(for: $0))
+        })
+        storage.beginEditing()
+        storage.setAttributes(theme.baseAttributes, range: NSRange(location: 0, length: storage.length))
+        for token in analysis.tokens {
+            guard token.range.location >= 0, token.range.length > 0,
+                  token.range.location <= storage.length,
+                  token.range.length <= storage.length - token.range.location,
+                  let style = attributes[token.classification] else { continue }
+            storage.addAttributes(style,
+                range: NSRange(location: token.range.location, length: token.range.length))
+        }
+        storage.endEditing()
+        providerHighlightRevision = model.textRevision
+    }
+
     /// Highlights the document in line-aligned chunks, yielding between
     /// them so the UI stays responsive.
     ///
@@ -142,6 +175,13 @@ final class EditorHighlightScheduler {
     /// did change the text, the carried state is stale, so the pass
     /// restarts from the beginning.
     func highlightWholeDocument() {
+        if model.format.usesProviderHighlighting {
+            cancel()
+            fullPassFormatID = model.format.id
+            providerHighlightRevision = nil
+            applyProviderHighlighting()
+            return
+        }
         // A full pass covers every queued dirty range, including one left by
         // the previous format. No old task should repaint its colours later.
         cancel()

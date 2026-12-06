@@ -24,7 +24,8 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.2.0")),
+        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.0")),
+        .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.3")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
         .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.2")),
@@ -49,6 +50,7 @@ let package = Package(
             name: "ModEditCore",
             dependencies: [
                 "RenderedText",
+                .product(name: "BibTeXLanguage", package: "BibTeX-LanguageKit"),
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "PL0Language", package: "PL0-LanguageKit"),
                 .product(name: "PL0FrontendConformance", package: "PL0-LanguageKit"),

@@ -47,6 +47,7 @@
                 <string>net.daringfireball.markdown</string>
                 <string>public.html</string>
                 <string>org.tug.tex</string>
+                <string>org.tug.bibtex</string>
                 <string>io.github.hakkabon.pl0-source</string>
                 <string>public.json</string>
                 <string>io.github.hakkabon.grammar-source</string>
@@ -59,6 +60,15 @@
          earlier systems the app must declare it itself. -->
     <key>UTImportedTypeDeclarations</key>
     <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>org.tug.bibtex</string>
+            <key>UTTypeDescription</key><string>BibTeX Bibliography</string>
+            <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>bib</string></array>
+                <key>public.mime-type</key><array><string>text/x-bibtex</string></array>
+            </dict>
+        </dict>
         <dict>
             <key>UTTypeIdentifier</key>
             <string>io.github.hakkabon.dot-source</string>

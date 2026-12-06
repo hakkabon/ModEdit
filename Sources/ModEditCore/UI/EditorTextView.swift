@@ -248,6 +248,7 @@ extension EditorTextView {
         }
 
         func modelDidChange() {
+            highlighting.applyProviderHighlighting()
             refreshFolding()
             fulfillSourceReplacementRequest()
             refreshParserVisualization()

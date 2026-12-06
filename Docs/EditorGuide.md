@@ -1170,3 +1170,29 @@ Tests/ModEditTests/                 Swift Testing suites
 ## License
 
 See [LICENSE](../LICENSE).
+
+## Bibliographies and citations
+
+Open `.bib` files as **BibTeX** source. Entry/field coloring comes from the
+language kit; the Problems pane offers linked syntax repairs, including a
+single insertion for multiple missing closing delimiters at end of file.
+Repairs use the normal version-checked source-edit path and support Undo.
+BibTeX has no rendered preview.
+
+In a saved LaTeX root, declare `\bibliography{refs}` or
+`\addbibresource[options]{refs.bib}`. Paths are relative to the TeX file that
+declares them, including declarations inside `\input`/`\include` files.
+Go to Definition on a citation key opens its bibliography entry; invoking it
+on a resource argument opens the bibliography file. Each key in
+`\cite[see][p. 3]{first, second}` is navigable separately. The Problems pane
+reports unreadable bibliographies and missing or ambiguous citation keys.
+
+Open, unsaved bibliography buffers override their disk versions. Saved LaTeX
+windows recheck external project sources periodically. As with label navigation,
+project resolution currently follows the active saved document as its root;
+opening an included chapter independently does not discover its parent root.
+
+This is source analysis, not a BibTeX/Biber processor: it does not execute macros,
+load remote resources, apply bibliography styles or render a formatted reference
+list. Unchanged bibliography files reuse their analysis; edited bibliography
+files currently receive a complete grammar/lexical pass.

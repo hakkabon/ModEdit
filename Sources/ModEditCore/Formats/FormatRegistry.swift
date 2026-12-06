@@ -26,6 +26,7 @@ struct FormatRegistry: Sendable {
         let registry = FormatRegistry(
             providers: [
                 PL0EditorLanguageProvider(),
+                BibTeXEditorLanguageProvider(),
                 json,
                 grammar,
                 dot,

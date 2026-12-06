@@ -8,7 +8,7 @@ the right shows it as headings, emphasis, symbols and mathematics.
 
 ## Open a document
 
-Use **File → Open** to edit an existing file, or create a document and choose its format in the status bar. Markdown, LaTeX and HTML have live previews. Grammar and DOT have diagram previews. Markdown and LaTeX also support rendered editing in the source pane. PL/0 has a parser workbench. JSON, CSS and plain text use the source editor.
+Use **File → Open** to edit an existing file, or create a document and choose its format in the status bar. Markdown, LaTeX and HTML have live previews. Grammar and DOT have diagram previews. Markdown and LaTeX also support rendered editing in the source pane. PL/0 has a parser workbench. JSON, CSS, BibTeX and plain text use the source editor.
 
 In a LaTeX document, open **Parser Inspector → Outline** and click a heading to select its command in the source. Sections, subsections and subsubsections appear in document order, including starred and unfinished headings.
 
@@ -25,6 +25,13 @@ Duplicate labels make navigation ambiguous. This first workflow supports
 braced literal paths and UTF-8 files, with a limit of 100 documents and 8 MiB
 of source. Problems uses the same include closure as navigation and refreshes included files
 about once a second while the root document is open.
+
+Declare `\bibliography{refs}` or `\addbibresource{refs.bib}` in a saved LaTeX
+root to resolve citation keys. **Go to Definition** on a key in
+`\cite{first, second}` opens its BibTeX entry. Unsaved bibliography edits update
+citation diagnostics. BibTeX source has kit-driven coloring and undoable repairs
+in Problems. Try the [citation sample](Examples/LaTeXCitations) or read the
+[bibliography guide](Docs/EditorGuide.md#bibliographies-and-citations).
 
 ## Build and run
 
