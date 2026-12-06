@@ -139,13 +139,19 @@ struct FormatRegistryTests {
         })
         #expect(result.recoveryEdits.contains { edit in
             if case .insert(let terminal, let offset) = edit.action {
-                return terminal == ":" && offset == (source as NSString).range(of: "red").location + 3
+                return terminal == ":" && offset == (source as NSString).range(of: "red").location
             }
             return false
         })
         #expect(result.recoveryEdits.allSatisfy {
             $0.diagnosticID?.hasPrefix("embedded.") ?? true
         })
+        let repaired = (source as NSString).replacingCharacters(
+            in: NSRange(location: (source as NSString).range(of: "red").location, length: 0), with: ":")
+        let checked = try await html.makeSession().analyze(.init(text: repaired, revision: .init(2)))
+        #expect(!checked.diagnostics.contains { $0.message.contains("[css]") })
+        #expect(checked.diagnostics.contains { $0.message.contains("[json]") })
+
     }
 
     @Test func markdownFenceRetainsIncrementalChildSession() async throws {

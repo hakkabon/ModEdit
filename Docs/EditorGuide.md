@@ -186,10 +186,10 @@ a selection or fold command runs.
 
 ### Recovery quality in the editor
 
-The regular macOS test suite opens document windows and interrupts edits in five formats. To run just these cases, use:
+The regular macOS test suite opens document windows and interrupts edits in seven formats. To run just these cases, use:
 
 ```sh
-swift test -c release --filter 'recoveryQualityAcrossEditorFormats|brokenGrammarRuleKeeps|unfinishedMarkdownEmphasis'
+swift test -c release --filter 'recoveryQualityAcrossEditorFormats|declarationAndEdgeRepairs|brokenGrammarRuleKeeps|unfinishedMarkdownEmphasis'
 ```
 
 | Interrupted edit | Expected editor behavior |
@@ -197,10 +197,14 @@ swift test -c release --filter 'recoveryQualityAcrossEditorFormats|brokenGrammar
 | Remove a LaTeX environment closer | Problems offers the matching `\end{align}` at EOF. The source retains the preceding paragraph. |
 | Remove both closing delimiters from nested JSON | Problems and the source ghost offer `]}`. Typing `]` leaves only `}` at the new EOF. |
 | Remove a closing parenthesis in a PL/0 assignment | The insertion belongs before `end`. Applying it preserves the rest of the statement. |
+| Remove a CSS or DOT closing brace | Problems offers the brace at EOF. Applying it and undoing preserves the preceding source. |
+| Remove a CSS declaration colon | The repair inserts before the value, preserving the declaration and surrounding rules. |
+| Use a directed edge in a DOT `graph` | The repair replaces `->` with `--` at the edge operator. |
+| Add an unmatched CSS or DOT closer | The repair deletes only that character. |
 | Remove a Grammar definition operator | Problems locates the error on the broken line. The next production keeps its tokens. Typing `::=` clears the diagnostic. |
 | Remove the closing Markdown emphasis delimiter | The preview shows literal markup in that paragraph and keeps the following paragraph's emphasis. Retyping the delimiter restores both spans. |
 
-For the three suggested insertions, the tests invoke the action used by the Problems button, verify the exact resulting source, undo through TextKit, and try the original suggestion against the newer revision. They then finish the edit by typing and check that obsolete diagnostics, suggestions and ghost text clear.
+For the suggested insertions, replacements and deletions, the tests invoke the action used by the Problems button, verify the exact resulting source, undo through TextKit, and try the original suggestion against the newer revision. They then finish the edit by typing and check that obsolete diagnostics, suggestions and ghost text clear.
 
 ### Window editing latency
 

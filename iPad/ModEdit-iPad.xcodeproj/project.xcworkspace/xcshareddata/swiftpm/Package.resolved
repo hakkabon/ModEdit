@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/DOT-LanguageKit.git",
       "state" : {
-        "revision" : "049713e9b11d9a1d09184549795b04731427e225",
-        "version" : "0.2.4"
+        "revision" : "ffb228c5e51663ae387a1bea83570ee44cf78640",
+        "version" : "0.2.5"
       }
     },
     {

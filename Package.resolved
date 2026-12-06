@@ -1,5 +1,5 @@
 {
-  "originHash" : "f31f89daaa5753813457301537211a3e7fb65832fb1aea66bf4d0702442d37cc",
+  "originHash" : "f6f7007530d2a6ea59e6bf40559d87ebbe08b65b4cadb6ca3fc7e87c6fc8d010",
   "pins" : [
     {
       "identity" : "compiler",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/CSS-LanguageKit.git",
       "state" : {
-        "revision" : "cfdd801b203b16e73af371955266b8c0d73f92de",
-        "version" : "0.2.2"
+        "revision" : "3eb41316c69b0898e47ad134147bfd91cde6b75b",
+        "version" : "0.2.3"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/DOT-LanguageKit.git",
       "state" : {
-        "revision" : "049713e9b11d9a1d09184549795b04731427e225",
-        "version" : "0.2.4"
+        "revision" : "ffb228c5e51663ae387a1bea83570ee44cf78640",
+        "version" : "0.2.5"
       }
     },
     {

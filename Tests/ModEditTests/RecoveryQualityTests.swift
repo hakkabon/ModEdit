@@ -10,6 +10,8 @@ extension LivePreviewWindowTests {
     @Test(arguments: [
         (UTType.latex, "Unrelated 😀 paragraph.\n\\begin{align}x\n", "\\end{align}", ""),
         (.json, #"{"note":"😀","items":[1"#, "]}", ""),
+        (.cssText, "/* 😀 */ body { color: red; ", "}", ""),
+        (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
     ])
     func recoveryQualityAcrossEditorFormats(type: UTType, prefix: String, closer: String, suffix: String) async throws {
@@ -62,6 +64,46 @@ extension LivePreviewWindowTests {
             try await waitForRecovery {
                 model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 0
                     && model.suggestedReplacements.isEmpty && editor.recoveryInsertions.isEmpty
+            }
+            #expect(model.textSnapshot() == restored)
+        }
+    }
+
+    @Test(arguments: [
+        (UTType.cssText, "/* 😀 */ body { color red; }", "/* 😀 */ body { color :red; }", ":", "red"),
+        (.dotSource, "graph G { a -> b; }", "graph G { a -- b; }", "--", "->"),
+        (.cssText, "body { color: red; })", "body { color: red; }", "", ")"),
+        (.dotSource, "digraph G { a -> b; }]", "digraph G { a -> b; }", "", "]"),
+    ])
+    func declarationAndEdgeRepairsPreserveSurroundingSource(
+        type: UTType, broken: String, restored: String, replacement: String, marker: String
+    ) async throws {
+        try await withRecoveryWindow(type, restored) { model, editor, _ in
+            editor.insertText(broken, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            let analysis = try #require(model.languageAnalysis)
+            let fix = try #require(model.suggestedReplacements.first { $0.value == replacement }?.key)
+            let location = (broken as NSString).range(of: marker).location
+            #expect(fix.range.location == location)
+            #expect(fix.range.length == (replacement.isEmpty ? 1 : type == .cssText ? 0 : 2))
+            editor.breakUndoCoalescing()
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            try await waitForRecovery {
+                editor.string == restored && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount == 0
+            }
+            let undo = try #require(editor.undoManager)
+            undo.undo()
+            try await waitForRecovery {
+                editor.string == broken && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount > 0
+            }
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            #expect(model.sourceReplacementRequest == nil)
+            editor.insertText(replacement, replacementRange: NSRange(location: location, length: fix.range.length))
+            try await waitForRecovery {
+                model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount == 0 && editor.recoveryInsertions.isEmpty
             }
             #expect(model.textSnapshot() == restored)
         }

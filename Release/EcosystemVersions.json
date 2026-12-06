@@ -57,8 +57,8 @@
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Grammar-LanguageKit","swiftPMIdentity":"grammar-languagekit","tag":"0.3.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"ModEdit-Bundled-Languages","swiftPMIdentity":"modedit-bundled-languages","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"DOT-LanguageKit","swiftPMIdentity":"dot-languagekit","tag":"0.2.4","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"CSS-LanguageKit","swiftPMIdentity":"css-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"DOT-LanguageKit","swiftPMIdentity":"dot-languagekit","tag":"0.2.5","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"CSS-LanguageKit","swiftPMIdentity":"css-languagekit","tag":"0.2.3","layer":3,"role":"language-kit","directDependency":true},
 
     {"name":"ModEdit","swiftPMIdentity":"modedit","tag":"0.41.0","layer":4,"role":"product","directDependency":false},
     {"name":"Grammar-REPL","swiftPMIdentity":"grammar-repl","tag":"0.17.2","layer":4,"role":"product","directDependency":false},

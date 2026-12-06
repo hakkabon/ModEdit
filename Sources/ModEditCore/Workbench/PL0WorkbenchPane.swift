@@ -95,7 +95,8 @@ struct PL0WorkbenchPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(minWidth: 300, idealWidth: 390)
+        .frame(minWidth: selectedView == .trace ? 560 : 300,
+               idealWidth: selectedView == .trace ? 760 : 390)
         .task(id: ParseRequest(revision: revision, engine: selectedEngine)) {
             await refresh()
         }
@@ -463,13 +464,14 @@ struct PL0WorkbenchPane: View {
         case let .lr(artifact):
             GeometryReader { geometry in
                 ScrollView([.horizontal, .vertical]) {
-                    LazyVStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("LR · \(artifact.trace.count) events · reused \(artifact.reusedTokenCount) tokens")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                         ForEach(artifact.trace) { event in
                             Text("\(event.id)  \(event.action.rawValue)  t\(event.tokenIndex) s\(event.state) depth \(event.stackDepth)  \(event.detail)")
                                 .font(.caption.monospaced())
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                     }
                     .fixedSize(horizontal: true, vertical: false)
@@ -482,13 +484,14 @@ struct PL0WorkbenchPane: View {
         case let .earley(artifact):
             GeometryReader { geometry in
                 ScrollView([.horizontal, .vertical]) {
-                    LazyVStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Earley · \(artifact.trace.count) events · reused \(artifact.reusedChartColumnCount) columns · \(artifact.forest?.nodes.count ?? 0) forest nodes · \(artifact.forest?.packedAlternativeCount ?? 0) packed alternatives")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                         ForEach(artifact.trace) { event in
                             Text("\(event.id)  \(event.action.rawValue)  chart[\(event.chartIndex)]  \(event.production)  dot \(event.dot) origin \(event.origin)")
                                 .font(.caption.monospaced())
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                     }
                     .fixedSize(horizontal: true, vertical: false)
