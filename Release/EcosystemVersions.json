@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-04",
+  "snapshotDate": "2026-12-07",
   "repositoryRoot": "https://github.com/hakkabon",
   "note": "Current published tags for the ModEdit ecosystem. This is a tag snapshot, not a compatibility guarantee; Grammar-Workbench/Packaging/EcosystemCompatibility.json remains the downstream compatibility lock.",
   "knownModEditDrift": {
@@ -38,8 +38,8 @@
     {"name":"LL-Parsing","swiftPMIdentity":"ll-parsing","tag":"0.5.2","layer":1,"role":"engine","directDependency":false},
     {"name":"LR-Parsing","swiftPMIdentity":"lr-parsing","tag":"0.8.2","layer":1,"role":"engine","directDependency":false},
     {"name":"Earley-Parser","swiftPMIdentity":"earley-parser","tag":"0.10.2","layer":1,"role":"engine","directDependency":false},
-    {"name":"Earley-TableParser","swiftPMIdentity":"earley-tableparser","tag":"0.3.2","layer":1,"role":"engine","directDependency":false},
-    {"name":"CYK-Parser","swiftPMIdentity":"cyk-parser","tag":"0.3.2","layer":1,"role":"engine","directDependency":false},
+    {"name":"Earley-TableParser","swiftPMIdentity":"earley-tableparser","tag":"0.3.3","layer":1,"role":"engine","directDependency":false},
+    {"name":"CYK-Parser","swiftPMIdentity":"cyk-parser","tag":"0.3.3","layer":1,"role":"engine","directDependency":false},
     {"name":"RNGLR-Parser","swiftPMIdentity":"rnglr-parser","tag":"0.10.1","layer":1,"role":"engine","directDependency":false},
     {"name":"Railroad","swiftPMIdentity":"railroad","tag":"0.1.0","layer":1,"role":"support","directDependency":true},
     {"name":"Swift-Layout","swiftPMIdentity":"swift-layout","tag":"0.0.3","layer":1,"role":"support","directDependency":true},
@@ -51,7 +51,8 @@
     {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.2","layer":2,"role":"tooling","directDependency":true},
 
     {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.2.0","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.4.0","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.3","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.1","layer":3,"role":"language-kit","directDependency":false},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},

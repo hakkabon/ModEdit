@@ -44,9 +44,17 @@ final class EditorModel: ObservableObject {
     }
     /// Whether the experimental parser inspector is visible for PL/0.
     let projectionInspection = ProjectionInspection()
-    var inspectsProjection: Bool { showWorkbench && supportsRenderedEditing && canUseRenderedEditing }
+    // LaTeX section navigation needs the same cached projection even when
+    // the optional Inspector is closed. The existing size limit still applies.
+    var inspectsProjection: Bool { (showWorkbench || format.id == "latex") && supportsRenderedEditing && canUseRenderedEditing }
+    var visibleSourceOffset: Int { projectionInspection.visibleSourceOffset }
+
+    func updateVisibleSourceOffset(_ offset: Int) {
+        let clamped = min(max(0, offset), document.textLength)
+        projectionInspection.updateVisibleSourceOffset(clamped)
+    }
     @Published var showWorkbench = false {
-        didSet { if !showWorkbench { projectionInspection.clear() } }
+        didSet { if !inspectsProjection { projectionInspection.clear() } }
     }
     /// Optional window benchmark observer for revision updates in the visible pane.
     var didPresentProblems: ((UInt64) -> Void)?

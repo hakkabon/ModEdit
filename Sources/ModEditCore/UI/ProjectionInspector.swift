@@ -12,6 +12,14 @@ final class ProjectionInspection: ObservableObject {
         let parsedBlocks: Int
     }
     @Published private(set) var snapshot: Snapshot?
+    @Published private(set) var visibleSourceOffset = 0
+
+    /// Publish scroll state only to projection consumers. Updating EditorModel
+    /// itself would rebuild the preview/editor root on every scroll event.
+    func updateVisibleSourceOffset(_ offset: Int) {
+        if visibleSourceOffset != offset { visibleSourceOffset = offset }
+    }
+
     func receive(_ projection: EditorProjection, format: String, revision: UInt64) {
         guard snapshot?.format != format || snapshot?.revision != revision else { return }
         let range: Range<Int>

@@ -12,7 +12,12 @@ struct EditorRootView: View {
         VStack(spacing: 0) {
             HSplitView {
                 VSplitView {
-                    EditorTextView(model: model).frame(minHeight: 120)
+                    VStack(spacing: 0) {
+                        if model.format.id == "latex", model.canUseRenderedEditing {
+                            LaTeXSectionContextBar(model: model, inspection: model.projectionInspection)
+                        }
+                        EditorTextView(model: model).frame(minHeight: 120)
+                    }
                     if model.showProblems, model.supportsProblems {
                         EditorProblemsPane(model: model)
                             .frame(minHeight: 85, idealHeight: 170)

@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import CoreText
+import Combine
 import PL0Language
 
 /// SwiftUI wrapper around an AppKit `NSTextView`.
@@ -108,6 +109,7 @@ extension EditorTextView {
         private var isSynchronizing = false
         private var isProcessingCharacterEdit = false
         private var displayedVisualization: PL0EditorVisualization?
+        private var viewportObservation: AnyCancellable?
         private var handledRevealID: UInt64 = 0
         private var handledScrollID: UInt64 = 0
         private var handledReplacementID: UInt64 = 0
@@ -192,7 +194,29 @@ extension EditorTextView {
                         in: textView, direction: direction, extending: extending)
                 }
             }
+            if let clip = textView.enclosingScrollView?.contentView {
+                clip.postsBoundsChangedNotifications = true
+                viewportObservation = NotificationCenter.default.publisher(
+                    for: NSView.boundsDidChangeNotification, object: clip)
+                    .sink { [weak self] _ in
+                        Task { @MainActor [weak self] in self?.updateViewportLocation() }
+                    }
+            }
+            Task { @MainActor [weak self] in self?.updateViewportLocation() }
             updateCursorLocation()
+        }
+
+        /// Map the first visible glyph back to the original source. TextKit's
+        /// character indices remain source coordinates in rendered-editing mode.
+        func updateViewportLocation() {
+            guard model.format.id == "latex", model.canUseRenderedEditing, let textView,
+                  let layout = textView.layoutManager, let container = textView.textContainer else { return }
+            let origin = textView.textContainerOrigin
+            let visible = textView.visibleRect.offsetBy(dx: -origin.x, dy: -origin.y)
+            let glyphs = layout.glyphRange(forBoundingRect: visible, in: container)
+            let offset = glyphs.location < layout.numberOfGlyphs
+                ? layout.characterIndexForGlyph(at: glyphs.location) : (textView.textStorage?.length ?? 0)
+            model.updateVisibleSourceOffset(offset)
         }
 
         /// Pulls replacements such as Revert to Saved into the AppKit view.
@@ -262,6 +286,7 @@ extension EditorTextView {
             }
             projection.updateRenderedEditingMode()
             projection.updateInspection()
+            Task { @MainActor [weak self] in self?.updateViewportLocation() }
             guard !model.isRenderedEditingActive else { return }
             guard textView != nil, highlighting.fullPassFormatID != model.format.id else { return }
             highlighting.highlightWholeDocument()

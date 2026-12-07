@@ -50,3 +50,32 @@ struct PL0WorkbenchAdapterTests {
         #expect(full.recognizers.allSatisfy { $0.accepted })
     }
 }
+
+extension PL0WorkbenchAdapterTests {
+    /// Exercise the same comparison service as the inspector, using the kit's
+    /// authoritative grammar and prepared token stream rather than test copies.
+    @Test(arguments: [
+        ".", "begin end.", "var x; begin x := 1 end.",
+        "const n = 2; var x; begin x := n + 1 end.",
+        "var x; begin x := 3; while x > 0 do x := x - 1 end.",
+        "procedure p; begin end; call p.",
+    ])
+    func secondaryEnginesAcceptSimplePL0(source: String) async throws {
+        let comparison = try await PL0WorkbenchAdapter().compare(SourceSnapshot(version: 1, text: source))
+        for engine in [EcosystemParserEngine.earleySL, .earleyEL, .cyk] {
+            let result = try #require(comparison.engines.first { $0.parser == engine })
+            #expect(result.accepted, "\(engine): \(result.unsupportedReason ?? result.status); \(source)")
+            #expect(result.productionIdentified)
+            #expect((result.forestNodes ?? 0) > 0)
+        }
+    }
+
+    @Test(arguments: ["", "begin end", "var ; .", "var x; begin x := end.", ".."])
+    func secondaryEnginesRejectInvalidPL0(source: String) async throws {
+        let comparison = try await PL0WorkbenchAdapter().compare(SourceSnapshot(version: 1, text: source))
+        for engine in [EcosystemParserEngine.earleySL, .earleyEL, .cyk] {
+            let result = try #require(comparison.engines.first { $0.parser == engine })
+            #expect(!result.accepted, "\(engine) incorrectly accepted: \(source)")
+        }
+    }
+}

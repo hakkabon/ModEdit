@@ -166,6 +166,21 @@ The grammar-driven scanner also emits lossless elements (tokens and trivia) in s
 
 With the published Lexer 0.12.2 (`aec609e`) and LaTeX-LanguageKit 0.1.2 (`26dc517`) pinned in ModEdit, the same release benchmark measured median lexer + CST times of 9.6 ms and 2.9 ms for edits at 10% and 90% of the 64 KiB fixture. At 256 KiB, the corresponding medians were 43.0 ms and 13.6 ms. This run used a clean checkout with GitHub dependencies and the LaTeX line-start restart policy.
 
+### LaTeX section context
+
+The bar above a LaTeX editor shows the section, subsection and subsubsection
+containing the top of the visible source. It follows scrolling without moving
+the caret or taking keyboard focus. Click a heading in the path to select its
+source command, or use **Sections** to jump to any heading in document order.
+The Parser Inspector does not need to be open.
+
+This uses the same parsed section nodes as the outline, including starred and
+unfinished headings. Comments and verbatim text do not create headings. The bar
+works in source and rendered-editing modes, within the existing LaTeX projection
+size limit. During an edit, stale navigation ranges are disabled until the new
+revision's projection arrives. Its height stays fixed to avoid moving the source
+viewport when the active section changes.
+
 ### Syntax selection and source folding
 
 In PL/0 and LaTeX source mode, **Edit → Expand Selection** selects the next
