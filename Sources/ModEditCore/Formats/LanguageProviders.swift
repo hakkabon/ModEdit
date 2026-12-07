@@ -8,6 +8,7 @@ import LaTeXLanguage
 import JSONLanguage
 import LanguageTooling
 import PL0Language
+import RenderedText
 
 /// ModEdit adds presentation policy to the shared provider contract. External
 /// language kits and permanent bundled formats occupy the same registry.
@@ -77,6 +78,7 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
         self.documentFormat = format
         var capabilities: Set<LanguageProviderCapability> = [.syntaxHighlighting]
         if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
+        if format is MarkdownFormat { capabilities.formUnion([.diagnostics, .recovery]) }
         if format.supportsPreview { capabilities.insert(.preview) }
         descriptor = .init(
             id: format.id,
@@ -125,6 +127,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     private var currentText: String?
     private var currentRevision: SourceRevision?
     private var latexParser: LaTeXParser?
+    private var markdownTables: MarkdownTableRecoverySession?
     private var currentSpans: [Token] = []
 
     private let documentURI: String
@@ -166,6 +169,29 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         if let syntax, let latexParser {
             labels.update(syntax, source: snapshot.text, parser: latexParser)
             diagnostics += labels.diagnostics
+        }
+        if format is MarkdownFormat {
+            // The kit identifies real tables and owns their source edits. Short
+            // rows are legal, so these are informational consistency suggestions.
+            if let edit, var session = markdownTables {
+                try session.apply(.init(range: edit.range.lowerBound..<edit.range.upperBound,
+                                        replacement: edit.replacement))
+                if session.source.utf8.elementsEqual(snapshot.text.utf8) {
+                    markdownTables = session
+                } else {
+                    markdownTables = try MarkdownTableRecoverySession(source: snapshot.text)
+                }
+            } else {
+                markdownTables = try MarkdownTableRecoverySession(source: snapshot.text)
+            }
+            for fix in markdownTables?.suggestions ?? [] {
+                let id = "markdown.table.cells.\(fix.rowRange.lowerBound)"
+                diagnostics.append(.init(id: id, severity: .information,
+                    message: "Table row has \(fix.expectedCells - fix.missingCells) of \(fix.expectedCells) explicit cells",
+                    range: .init(location: fix.rowRange.lowerBound, length: fix.rowRange.count)))
+                repairs.append(.init(action: .insert(terminal: fix.insertion, atUTF16Offset: fix.insertionOffset),
+                    expected: ["\(fix.expectedCells) cells"], diagnosticID: id))
+            }
         }
         currentText = snapshot.text
         currentRevision = snapshot.revision

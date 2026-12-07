@@ -1211,3 +1211,19 @@ This is source analysis, not a BibTeX/Biber processor: it does not execute macro
 load remote resources, apply bibliography styles or render a formatted reference
 list. Unchanged bibliography files reuse their analysis; edited bibliography
 files currently receive a complete grammar/lexical pass.
+
+### Markdown table suggestions
+
+In Markdown mode, the Problems pane offers informational actions for table rows
+with fewer explicit cells than the header. Short rows are valid Markdown; the
+suggestion simply makes their empty cells explicit. For a three-column table,
+`| value |` can become `| value |  |  |` in one undoable edit.
+
+The inline hint shows the exact insertion without adding characters until you
+accept it. Existing cell contents, escaped pipes, trailing whitespace and line
+endings are preserved. Edits invalidate old actions; undo restores the previous
+row and its current suggestion. Filling the cells manually clears the hint.
+
+This first increment covers recognized top-level tables. Prose, code fences,
+indented code and container-nested tables do not receive speculative fixes.
+Extra cells are not removed and missing separator rows are not guessed.

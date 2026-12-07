@@ -149,6 +149,35 @@ extension LivePreviewWindowTests {
         }
     }
 
+    @Test func markdownTableQuickFixPreservesTextAndSupportsUndo() async throws {
+        let prefix = "😀\r\n\r\n| A | B | C |\r\n| --- | --- | --- |\r\n"
+        let broken = prefix + "| 潮\\|literal |  \r\n"
+        let restored = prefix + "| 潮\\|literal |  |  |  \r\n"
+        try await withRecoveryWindow(.markdownText, restored) { model, editor, _ in
+            editor.insertText(broken, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            let analysis = try #require(model.languageAnalysis)
+            let diagnostic = try #require(analysis.diagnostics.first)
+            #expect(diagnostic.severity == .information)
+            let fix = try #require(model.suggestedReplacements.first { $0.value == "  |  |" }?.key)
+            #expect(fix.diagnosticID == diagnostic.id)
+            #expect(fix.range.length == 0)
+            try await waitForRecovery { editor.recoveryInsertions.map(\.spelling) == ["  |  |"] }
+            #expect(editor.string == broken)
+            editor.breakUndoCoalescing()
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            try await waitForRecovery { editor.string == restored && model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 0 }
+            let undo = try #require(editor.undoManager)
+            undo.undo()
+            try await waitForRecovery { editor.string == broken && model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 1 }
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            #expect(model.sourceReplacementRequest == nil)
+            editor.insertText("  |  |", replacementRange: NSRange(location: fix.range.location, length: 0))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 0 && editor.recoveryInsertions.isEmpty }
+            #expect(editor.string == restored)
+        }
+    }
+
     private func waitForMarkdown(_ web: WKWebView, bold: [String], first: String) async throws {
         let script = "[document.querySelector('p')?.innerText, ...Array.from(document.querySelectorAll('strong'), e => e.innerText)]"
         for _ in 0..<200 {

@@ -218,3 +218,12 @@ struct PL0EditorVisualizationTests {
         let textView: EditorNSTextView
     }
 }
+
+extension PL0EditorVisualizationTests {
+    @Test func literalSpacesInRepairsDoNotPermitCategoriesOrNewlines() {
+        #expect(PL0EditorVisualization.Insertion("  |  |", at: 4)?.spelling == "  |  |")
+        for value in ["identifier", "missing value", "   ", "|\n|", "|\t|"] {
+            #expect(PL0EditorVisualization.Insertion(value, at: 4) == nil)
+        }
+    }
+}

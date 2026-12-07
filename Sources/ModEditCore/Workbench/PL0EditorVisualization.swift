@@ -37,9 +37,14 @@ struct PL0EditorVisualization: Sendable, Equatable {
                                "lessEqual": "<=", "greaterEqual": ">=", "notEqual": "#"]
             let keywords = ["begin", "end", "then", "do", "if", "while", "call", "procedure", "var", "const", "odd"]
             let spelling = punctuation[literal] ?? literal
-            guard offset >= 0, !spelling.isEmpty, !spelling.contains(where: \.isWhitespace),
-                  spelling.allSatisfy({ $0.isPunctuation || $0.isSymbol }) || keywords.contains(spelling)
-                    || (spelling.hasPrefix("\\end{") && spelling.hasSuffix("}")) else { return nil }
+            // Multi-cell Markdown repairs contain spaces between literal
+            // separators. Permit those without exposing category names, blank
+            // hints, tabs or multiline text as inline glyphs.
+            let punctuationOnly = spelling.contains { $0.isPunctuation || $0.isSymbol }
+                && spelling.allSatisfy { $0.isPunctuation || $0.isSymbol || $0 == " " }
+            let namedLiteral = !spelling.contains(where: \.isWhitespace)
+                && (keywords.contains(spelling) || (spelling.hasPrefix("\\end{") && spelling.hasSuffix("}")))
+            guard offset >= 0, !spelling.isEmpty, punctuationOnly || namedLiteral else { return nil }
             self.offset = offset
             self.spelling = spelling
         }
