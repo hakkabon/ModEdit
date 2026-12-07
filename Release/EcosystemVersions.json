@@ -50,7 +50,7 @@
     {"name":"Compiler","swiftPMIdentity":"compiler","tag":"0.10.2","layer":2,"role":"tooling","directDependency":false},
     {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.2","layer":2,"role":"tooling","directDependency":true},
 
-    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.4.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.3","layer":3,"role":"language-kit","directDependency":true},

@@ -1,5 +1,5 @@
 {
-  "originHash" : "2c4022d081863321f89bd4aa137a905091d7bc65f7792f4be67d178700855591",
+  "originHash" : "9b06040be73a36cbf70e5561b35fce84e74eb4ac3f208d066098a69ec1133054",
   "pins" : [
     {
       "identity" : "bibtex-languagekit",
@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "c062278fdae3b3d66a80bf6d1a3a82a0c20841de",
-        "version" : "0.1.0"
+        "revision" : "0180d2fbc9a98f298d245c3e956145598b5695b5",
+        "version" : "0.1.1"
       }
     },
     {
