@@ -434,6 +434,47 @@ struct EditorIntegrationTests {
         #expect(gutter.ruleThickness > initialWidth)
     }
 
+    @Test func markdownForwardReferencesNavigateAndRebindAfterEdits() async throws {
+        let source = "😀 [Guide][manual]\r\n\r\n[manual]: /guide\r\n"
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(MarkdownFormat())
+        let reference = (source as NSString).range(of: "Guide")
+        let declaration = (source as NSString).range(of: "manual", options: .backwards)
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(harness.model.supportsLanguageQueries)
+        #expect(await harness.model.goToDefinition())
+        harness.coordinator.fulfillRevealRequest()
+        #expect(harness.textView.selectedRange() == declaration)
+        harness.textView.insertText("rename", replacementRange: declaration)
+        await harness.model.refreshLanguageDiagnostics()
+        let diagnostic = try #require(harness.model.languageAnalysis?.diagnostics.first)
+        #expect(diagnostic.message == "Unresolved reference ‘manual’")
+        #expect(harness.model.suggestedReplacements.isEmpty)
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(await harness.model.goToDefinition() == false)
+        let use = (harness.textView.string as NSString).range(of: "manual")
+        harness.textView.insertText("rename", replacementRange: use)
+        await harness.model.refreshLanguageDiagnostics()
+        #expect(harness.model.problemCount == 0)
+        harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
+        #expect(await harness.model.goToDefinition())
+        harness.coordinator.fulfillRevealRequest()
+        #expect((harness.textView.string as NSString).substring(with: harness.textView.selectedRange()) == "rename")
+    }
+
+    @Test func markdownDuplicatesNavigateToFirstDefinitionAndIgnoreLiteralExamples() async throws {
+        let source = "[go][key]\n\n[key]: /one\n[KEY]: /two\n\n`[a][missing]` [ordinary]\n"
+        let harness = makeHarness(text: source)
+        harness.model.setFormat(MarkdownFormat())
+        harness.textView.setSelectedRange(NSRange(location: 2, length: 0))
+        #expect(await harness.model.goToDefinition())
+        harness.coordinator.fulfillRevealRequest()
+        let key = (source as NSString).range(of: "[key]:").location + 1
+        #expect(harness.textView.selectedRange() == NSRange(location: key, length: 3))
+        #expect(harness.model.problemCount == 1)
+        #expect(harness.model.languageAnalysis?.diagnostics.first?.severity == .information)
+    }
+
     private func makeHarness(text: String) -> Harness {
         let document = EditorDocument()
         document.setText(text)

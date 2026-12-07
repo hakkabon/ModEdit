@@ -133,7 +133,7 @@ private struct EditorStatusBar: View {
                 .help(model.showProblems ? "Hide Problems" : "Show Problems")
             }
 
-            if model.supportsLanguageQueries, model.format.id != "latex" {
+            if model.supportsLanguageQueries, !["latex", "markdown"].contains(model.format.id) {
                 Button("Complete") {
                     Task {
                         completions = await model.completionSuggestions()

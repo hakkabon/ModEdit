@@ -28,7 +28,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.3")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
-        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.2")),
+        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.3")),
         .package(url: "https://github.com/hakkabon/ModEdit-Bundled-Languages.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/JSON-LanguageKit.git", .upToNextMinor(from: "0.2.2")),
         .package(url: "https://github.com/hakkabon/Grammar-LanguageKit.git", .upToNextMinor(from: "0.3.1")),
@@ -37,7 +37,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/DOT-LanguageKit.git", .upToNextMinor(from: "0.2.5")),
         .package(url: "https://github.com/hakkabon/CSS-LanguageKit.git", .upToNextMinor(from: "0.2.3")),
         .package(url: "https://github.com/hakkabon/Swift-Layout.git", .upToNextMinor(from: "0.0.3")),
-        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
+        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.1.2")),
     ],
     targets: [
         .target(

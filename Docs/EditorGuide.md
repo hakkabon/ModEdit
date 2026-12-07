@@ -1227,3 +1227,21 @@ row and its current suggestion. Filling the cells manually clears the hint.
 This first increment covers recognized top-level tables. Prose, code fences,
 indented code and container-nested tables do not receive speculative fixes.
 Extra cells are not removed and missing separator rows are not guessed.
+
+### Markdown reference navigation
+
+Place the caret in `[caption][key]`, `[key][]`, a resolved shortcut `[key]`, or a
+reference image and choose **Go to Definition** to select the definition label in
+the same document. Forward references work. Problems reports unresolved complete
+explicit references and informational duplicate-definition notices. CommonMark's
+first definition remains the navigation target when duplicates exist.
+
+Renaming, adding or deleting a definition refreshes the bindings, including
+references earlier in the document. Navigation uses the current revision and
+selection; it does not apply stale ranges after typing. Code examples, comments,
+inline link destinations and ordinary unresolved `[bracketed prose]` do not
+produce unresolved-reference warnings.
+
+This initial workflow covers simple single-line reference forms and definitions.
+It does not yet include cross-document references, escaped/entity labels, nested
+bracket captions, multiline definitions, footnotes, reference completion or rename.

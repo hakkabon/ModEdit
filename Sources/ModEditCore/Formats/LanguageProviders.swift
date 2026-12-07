@@ -78,7 +78,7 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
         self.documentFormat = format
         var capabilities: Set<LanguageProviderCapability> = [.syntaxHighlighting]
         if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
-        if format is MarkdownFormat { capabilities.formUnion([.diagnostics, .recovery]) }
+        if format is MarkdownFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
         if format.supportsPreview { capabilities.insert(.preview) }
         descriptor = .init(
             id: format.id,
@@ -119,6 +119,9 @@ struct EmbeddedEditorLanguageProvider: EditorLanguageProvider {
     func makeToolingSession() -> any LanguageToolingSession {
         makeProvider().makeToolingSession()
     }
+    func makeToolingSession(documentURI: String) -> any LanguageToolingSession {
+        makeProvider().makeToolingSession(documentURI: documentURI)
+    }
 }
 
 actor BundledFormatLanguageSession: LanguageToolingSession {
@@ -128,6 +131,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     private var currentRevision: SourceRevision?
     private var latexParser: LaTeXParser?
     private var markdownTables: MarkdownTableRecoverySession?
+    private var markdownReferences = MarkdownReferenceIndex()
     private var currentSpans: [Token] = []
 
     private let documentURI: String
@@ -193,6 +197,18 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
                     expected: ["\(fix.expectedCells) cells"], diagnosticID: id))
             }
         }
+        if format is MarkdownFormat {
+            markdownReferences.update(source: snapshot.text)
+            for issue in markdownReferences.issues {
+                let duplicate = issue.kind == .duplicate
+                diagnostics.append(.init(
+                    id: "markdown.binding.\(duplicate ? "duplicate" : "unresolved").\(issue.range.lowerBound)",
+                    severity: duplicate ? .information : .warning,
+                    message: duplicate ? "Duplicate reference definition ‘\(issue.label)’; the first definition is used"
+                        : "Unresolved reference ‘\(issue.label)’",
+                    range: .init(location: issue.range.lowerBound, length: issue.range.count)))
+            }
+        }
         currentText = snapshot.text
         currentRevision = snapshot.revision
         currentSpans = spans
@@ -218,10 +234,12 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     }
 
     func definition(at position: ToolingPosition) async throws -> ToolingLocation? {
-        guard latexParser != nil else { throw LanguageToolingError.unsupportedOperation("definition") }
+        guard latexParser != nil || format is MarkdownFormat else { throw LanguageToolingError.unsupportedOperation("definition") }
         guard let currentText else { throw LanguageToolingError.documentNotAnalyzed }
         let map = SourceLineMap(currentText)
-        guard let offset = map.offset(of: position), let key = labels.definition(at: offset) else { return nil }
+        guard let offset = map.offset(of: position) else { return nil }
+        let target = format is MarkdownFormat ? markdownReferences.definition(atUTF16Offset: offset) : labels.definition(at: offset)
+        guard let key = target else { return nil }
         return .init(uri: documentURI, range: map.toolingRange(.init(location: key.lowerBound, length: key.count)))
     }
 
