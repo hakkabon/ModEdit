@@ -1245,3 +1245,16 @@ produce unresolved-reference warnings.
 This initial workflow covers simple single-line reference forms and definitions.
 It does not yet include cross-document references, escaped/entity labels, nested
 bracket captions, multiline definitions, footnotes, reference completion or rename.
+
+### Reusing language services through LSP
+
+Markdown reference navigation, binding diagnostics and table suggestions now come
+from `MarkdownProvider` in Markdown-LanguageKit. ModEdit adds its source
+highlighting and revision-checked UI; the standalone `markdown-language-server`
+uses the same provider over stdio. Its definitions, diagnostic ranges and table
+edits therefore share the editor's language policy.
+
+Build and client setup are documented in Markdown-LanguageKit/Docs/LanguageServer.md.
+The server exposes Markdown host services; ModEdit's embedded-language composition
+and rendered editing remain editor capabilities. LaTeX's project server continues
+to handle include/label/citation navigation with the shared framing/stdio driver.

@@ -8,7 +8,7 @@ import LaTeXLanguage
 import JSONLanguage
 import LanguageTooling
 import PL0Language
-import RenderedText
+import MarkdownLanguageTooling
 
 /// ModEdit adds presentation policy to the shared provider contract. External
 /// language kits and permanent bundled formats occupy the same registry.
@@ -130,8 +130,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     private var currentText: String?
     private var currentRevision: SourceRevision?
     private var latexParser: LaTeXParser?
-    private var markdownTables: MarkdownTableRecoverySession?
-    private var markdownReferences = MarkdownReferenceIndex()
+    private let markdownSession: (any LanguageToolingSession)?
     private var currentSpans: [Token] = []
 
     private let documentURI: String
@@ -141,6 +140,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         self.documentURI = documentURI
         self.format = format
         latexParser = format is LaTeXFormat ? try LaTeXParser() : nil
+        markdownSession = format is MarkdownFormat ? MarkdownProvider().makeToolingSession(documentURI: documentURI) : nil
         tokenizer = try Tokenizer(
             rules: format.highlightRules, scanner: format.scanner)
     }
@@ -174,40 +174,10 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
             labels.update(syntax, source: snapshot.text, parser: latexParser)
             diagnostics += labels.diagnostics
         }
-        if format is MarkdownFormat {
-            // The kit identifies real tables and owns their source edits. Short
-            // rows are legal, so these are informational consistency suggestions.
-            if let edit, var session = markdownTables {
-                try session.apply(.init(range: edit.range.lowerBound..<edit.range.upperBound,
-                                        replacement: edit.replacement))
-                if session.source.utf8.elementsEqual(snapshot.text.utf8) {
-                    markdownTables = session
-                } else {
-                    markdownTables = try MarkdownTableRecoverySession(source: snapshot.text)
-                }
-            } else {
-                markdownTables = try MarkdownTableRecoverySession(source: snapshot.text)
-            }
-            for fix in markdownTables?.suggestions ?? [] {
-                let id = "markdown.table.cells.\(fix.rowRange.lowerBound)"
-                diagnostics.append(.init(id: id, severity: .information,
-                    message: "Table row has \(fix.expectedCells - fix.missingCells) of \(fix.expectedCells) explicit cells",
-                    range: .init(location: fix.rowRange.lowerBound, length: fix.rowRange.count)))
-                repairs.append(.init(action: .insert(terminal: fix.insertion, atUTF16Offset: fix.insertionOffset),
-                    expected: ["\(fix.expectedCells) cells"], diagnosticID: id))
-            }
-        }
-        if format is MarkdownFormat {
-            markdownReferences.update(source: snapshot.text)
-            for issue in markdownReferences.issues {
-                let duplicate = issue.kind == .duplicate
-                diagnostics.append(.init(
-                    id: "markdown.binding.\(duplicate ? "duplicate" : "unresolved").\(issue.range.lowerBound)",
-                    severity: duplicate ? .information : .warning,
-                    message: duplicate ? "Duplicate reference definition ‘\(issue.label)’; the first definition is used"
-                        : "Unresolved reference ‘\(issue.label)’",
-                    range: .init(location: issue.range.lowerBound, length: issue.range.count)))
-            }
+        if let markdownSession {
+            let analysis = try await markdownSession.analyze(snapshot, change: change)
+            diagnostics += analysis.diagnostics
+            repairs += analysis.recoveryEdits
         }
         currentText = snapshot.text
         currentRevision = snapshot.revision
@@ -234,11 +204,12 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
     }
 
     func definition(at position: ToolingPosition) async throws -> ToolingLocation? {
-        guard latexParser != nil || format is MarkdownFormat else { throw LanguageToolingError.unsupportedOperation("definition") }
+        if let markdownSession { return try await markdownSession.definition(at: position) }
+        guard latexParser != nil else { throw LanguageToolingError.unsupportedOperation("definition") }
         guard let currentText else { throw LanguageToolingError.documentNotAnalyzed }
         let map = SourceLineMap(currentText)
         guard let offset = map.offset(of: position) else { return nil }
-        let target = format is MarkdownFormat ? markdownReferences.definition(atUTF16Offset: offset) : labels.definition(at: offset)
+        let target = labels.definition(at: offset)
         guard let key = target else { return nil }
         return .init(uri: documentURI, range: map.toolingRange(.init(location: key.lowerBound, length: key.count)))
     }

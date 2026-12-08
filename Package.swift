@@ -24,11 +24,11 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.0")),
+        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.1")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.3")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
-        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.3")),
+        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.4")),
         .package(url: "https://github.com/hakkabon/ModEdit-Bundled-Languages.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/JSON-LanguageKit.git", .upToNextMinor(from: "0.2.2")),
         .package(url: "https://github.com/hakkabon/Grammar-LanguageKit.git", .upToNextMinor(from: "0.3.1")),
@@ -37,7 +37,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/DOT-LanguageKit.git", .upToNextMinor(from: "0.2.5")),
         .package(url: "https://github.com/hakkabon/CSS-LanguageKit.git", .upToNextMinor(from: "0.2.3")),
         .package(url: "https://github.com/hakkabon/Swift-Layout.git", .upToNextMinor(from: "0.0.3")),
-        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.1.2")),
+        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.1.3")),
     ],
     targets: [
         .target(
@@ -56,6 +56,7 @@ let package = Package(
                 .product(name: "PL0FrontendConformance", package: "PL0-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
+                .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
                 .product(
                     name: "ModEditBundledLanguages",
                     package: "ModEdit-Bundled-Languages"),

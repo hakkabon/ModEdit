@@ -1,3 +1,4 @@
+import MarkdownLanguageTooling
 import LaTeXLanguage
 import AppKit
 import Combine
@@ -510,10 +511,7 @@ final class EditorModel: ObservableObject {
         switch action {
         case .insert(let terminal, _):
             if ["latex", "bibtex"].contains(format.id) { return terminal }
-            if format.id == "markdown" {
-                // Table suggestions contain only explicit empty-cell separators.
-                return terminal.contains("|") && terminal.allSatisfy { $0 == " " || $0 == "|" } ? terminal : nil
-            }
+            if format.id == "markdown" { return MarkdownProvider.recoveryReplacement(for: action) }
             if format.id == "pl0", let spelling = [
                 "'period'": ".", "'semicolon'": ";", "'comma'": ",",
                 "'rightParen'": ")", "'assign'": ":=",

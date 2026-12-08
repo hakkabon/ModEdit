@@ -1,5 +1,5 @@
 {
-  "originHash" : "946284f00319fccc56579a8619caff9d3763003f7de631a5b0d316e718e3dc1f",
+  "originHash" : "ed945423a4d13e1df71bf6775e747f3a7136ca83fc1ed78f73f7f0c08bc379e6",
   "pins" : [
     {
       "identity" : "bibtex-languagekit",
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Language-Tooling.git",
       "state" : {
-        "revision" : "f293e710697895963b032b539b9541ec74640ab8",
-        "version" : "0.10.3"
+        "revision" : "9c923720e3f32ceda605f88d063e86279c19d241",
+        "version" : "0.10.4"
       }
     },
     {
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "d4a6db7925d42f2e2b2d4c484ce68b00d2f4059e",
-        "version" : "0.4.0"
+        "revision" : "4539c667c704cc7f60636e1eb9c222c2e470c7b9",
+        "version" : "0.4.1"
       }
     },
     {
@@ -168,8 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LL-Parsing.git",
       "state" : {
-        "revision" : "dae2ce29e27bb3a450b8337d69957d5fcbf408b1",
-        "version" : "0.5.2"
+        "revision" : "cb877e01ab05aa94679d38b71dff90a3ccf86f19",
+        "version" : "0.5.4"
       }
     },
     {
@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "507f036342b83406deb272afbac7fef20502b228",
-        "version" : "0.1.2"
+        "revision" : "fe84d45fd7ce6d3b9811977ddee2b96dc6e2a817",
+        "version" : "0.1.3"
       }
     },
     {
