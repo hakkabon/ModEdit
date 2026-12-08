@@ -2,7 +2,7 @@ import AppKit
 
 /// A lightweight line-number gutter attached to the editor's scroll view.
 /// It asks TextKit for rectangles only for visible lines, and it reads logical
-/// line numbers from the document's shared `LineIndex` rather than keeping a
+/// line numbers from the document's shared line metadata rather than keeping a
 /// second index that could go stale after an edit.
 @MainActor
 final class LineNumberRulerView: NSRulerView {

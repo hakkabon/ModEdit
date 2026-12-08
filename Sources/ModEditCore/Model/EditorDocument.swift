@@ -50,7 +50,10 @@ final class EditorDocument: @unchecked Sendable {
     /// The formats this document may use. Injected so tests (and future
     /// user-defined formats) do not have to mutate a global singleton.
     let registry: FormatRegistry
-    private var textStorage: NSMutableString
+    private var textStorage: UTF16TextBuffer
+    /// Immutable materialization shared by all readers of the current revision.
+    /// Invalidated under the same lock as edits; retained save snapshots stay valid.
+    private var cachedText: String? = ""
     private var encoding: String.Encoding
     private var byteOrderMark: TextIO.ByteOrderMark?
     private var format: any DocumentFormat
@@ -58,18 +61,16 @@ final class EditorDocument: @unchecked Sendable {
     private var savedGeneration: UInt64 = 0
     private var saveObserver: (@Sendable (UInt64) -> Void)?
     private var externalChangeObserver: (@Sendable (UInt64) -> Void)?
-    /// Single source of truth for line starts, shared by the status bar and gutter.
-    private var lineIndex: LineIndex
 
     /// A thread-safe copy of the current content.
     var content: Content {
         lock.withLock {
-            Content(text: String(textStorage), encoding: encoding,
+            Content(text: materializedText(), encoding: encoding,
                     byteOrderMark: byteOrderMark, format: format)
         }
     }
 
-    var text: String { lock.withLock { String(textStorage) } }
+    var text: String { lock.withLock { materializedText() } }
     /// UTF-16 length without materialising the text.
     var textLength: Int { lock.withLock { textStorage.length } }
 
@@ -81,28 +82,42 @@ final class EditorDocument: @unchecked Sendable {
     func textSnapshot(upTo limit: Int) -> String? {
         lock.withLock {
             guard textStorage.length <= limit else { return nil }
-            return String(textStorage)
+            return materializedText()
         }
     }
+    /// Copies a bounded UTF-16 window without flattening the rest of the rope.
+    /// Like replaceText, the caller must supply a range within this revision.
+    func text(in range: NSRange) -> String {
+        lock.withLock { textStorage.string(in: range) }
+    }
+
+    /// Only call while holding lock. Whole-document consumers still pay O(n)
+    /// once after an edit, but preview, saving and analysis share that result.
+    private func materializedText() -> String {
+        if let cachedText { return cachedText }
+        let text = textStorage.string()
+        cachedText = text
+        return text
+    }
+
     var textGeneration: UInt64 { lock.withLock { generation } }
     var isDirty: Bool { lock.withLock { generation != savedGeneration } }
     var currentFormat: any DocumentFormat { lock.withLock { format } }
 
     /// Number of logical lines, at least one.
-    var numberOfLines: Int { lock.withLock { lineIndex.lineCount } }
+    var numberOfLines: Int { lock.withLock { textStorage.lineCount } }
 
     /// One-based line and column for a UTF-16 offset, clamped to the document.
     func lineAndColumn(at location: Int) -> (line: Int, column: Int) {
         lock.withLock {
-            lineIndex.lineAndColumn(at: min(max(location, 0), textStorage.length))
+            textStorage.lineAndColumn(at: location)
         }
     }
 
     /// UTF-16 offset at the start of a one-based line, clamped to the last line.
     func lineStart(atLine line: Int) -> Int {
         lock.withLock {
-            let index = min(max(line - 1, 0), lineIndex.lineCount - 1)
-            return lineIndex.starts[index]
+            textStorage.lineStart(atLine: line)
         }
     }
 
@@ -110,18 +125,17 @@ final class EditorDocument: @unchecked Sendable {
     func isLineStart(at location: Int) -> Bool {
         lock.withLock {
             guard location >= 0, location <= textStorage.length else { return false }
-            return lineIndex.isLineStart(at: location)
+            return textStorage.isLineStart(at: location)
         }
     }
 
     /// A new, empty document using `registry`'s fallback format.
     init(registry: FormatRegistry = .standard) {
         self.registry = registry
-        textStorage = NSMutableString()
+        textStorage = UTF16TextBuffer()
         encoding = .utf8
         byteOrderMark = nil
         format = registry.fallback
-        lineIndex = LineIndex()
     }
 
     /// Atomically captures the text, encoding, BOM and edit generation.
@@ -131,7 +145,7 @@ final class EditorDocument: @unchecked Sendable {
     /// between the two reads to make the snapshot internally inconsistent.
     func snapshot() -> Snapshot {
         lock.withLock {
-            Snapshot(text: String(textStorage),
+            Snapshot(text: materializedText(),
                      encoding: encoding,
                      byteOrderMark: byteOrderMark,
                      generation: generation)
@@ -146,11 +160,11 @@ final class EditorDocument: @unchecked Sendable {
     /// existing text view can pull in the new contents.
     func load(_ decoded: TextIO.Decoded, format newFormat: any DocumentFormat) {
         let result = lock.withLock { () -> (observer: (@Sendable (UInt64) -> Void)?, generation: UInt64) in
-            textStorage.setString(decoded.text)
+            textStorage = UTF16TextBuffer(decoded.text)
+            cachedText = decoded.text
             encoding = decoded.encoding
             byteOrderMark = decoded.byteOrderMark
             format = newFormat
-            lineIndex.rebuild(from: decoded.text)
             generation &+= 1
             savedGeneration = generation
             return (externalChangeObserver, generation)
@@ -161,11 +175,8 @@ final class EditorDocument: @unchecked Sendable {
     @discardableResult
     func replaceText(in range: NSRange, with replacement: String) -> UInt64 {
         lock.withLock {
-            precondition(range.location >= 0 && NSMaxRange(range) <= textStorage.length,
-                         "Edit range is outside the document")
-            textStorage.replaceCharacters(in: range, with: replacement)
-            let delta = (replacement as NSString).length - range.length
-            lineIndex.apply(editIn: range, delta: delta, in: textStorage)
+            textStorage.replace(in: range, with: replacement)
+            cachedText = nil
             generation &+= 1
             return generation
         }
@@ -174,8 +185,8 @@ final class EditorDocument: @unchecked Sendable {
     /// Replaces the whole text programmatically (tests and external reloads).
     func setText(_ text: String) {
         let result = lock.withLock { () -> (observer: (@Sendable (UInt64) -> Void)?, generation: UInt64) in
-            textStorage.setString(text)
-            lineIndex.rebuild(from: text)
+            textStorage = UTF16TextBuffer(text)
+            cachedText = text
             generation &+= 1
             return (externalChangeObserver, generation)
         }

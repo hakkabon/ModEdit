@@ -1,0 +1,56 @@
+{
+  "baseCommit": "bff6276835a578c32a0f6558a02ead6dd9856dc5",
+  "configuration": "release",
+  "implementation": "UTF16 rope with direct ASCII snapshots and revision cache",
+  "operatingSystem": "Version 15.8.3 (Build 24H241)",
+  "processorCount": 4,
+  "recordedDate": "2026-12-08",
+  "rows": [
+    {
+      "editMedianNanoseconds": 9567,
+      "firstSnapshotNanoseconds": 3396753,
+      "iterations": 40,
+      "lineCount": 243855,
+      "loadNanoseconds": 49895937,
+      "megabytes": 10,
+      "percent": 10,
+      "repeatedSnapshotMedianNanoseconds": 440,
+      "utf16Length": 10485722
+    },
+    {
+      "editMedianNanoseconds": 9694,
+      "firstSnapshotNanoseconds": 3047600,
+      "iterations": 40,
+      "lineCount": 243855,
+      "loadNanoseconds": 36716468,
+      "megabytes": 10,
+      "percent": 90,
+      "repeatedSnapshotMedianNanoseconds": 459,
+      "utf16Length": 10485722
+    },
+    {
+      "editMedianNanoseconds": 10732,
+      "firstSnapshotNanoseconds": 16571745,
+      "iterations": 40,
+      "lineCount": 1219275,
+      "loadNanoseconds": 232848158,
+      "megabytes": 50,
+      "percent": 10,
+      "repeatedSnapshotMedianNanoseconds": 431,
+      "utf16Length": 52428782
+    },
+    {
+      "editMedianNanoseconds": 10862,
+      "firstSnapshotNanoseconds": 17893105,
+      "iterations": 40,
+      "lineCount": 1219275,
+      "loadNanoseconds": 202555544,
+      "megabytes": 50,
+      "percent": 90,
+      "repeatedSnapshotMedianNanoseconds": 477,
+      "utf16Length": 52428782
+    }
+  ],
+  "scope": "EditorDocument mutation and snapshots; excludes TextKit, highlighting, language analysis and rendering",
+  "snapshotPolicy": "Retain nine same-revision snapshots; validate text outside the timed boundary"
+}

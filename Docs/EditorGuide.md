@@ -381,7 +381,7 @@ Data flow while typing:
    Markdown/HTML state is resumed from the nearest cached checkpoint and every
    edit invalidates the checkpoints at and after it.
 3. The storage delegate applies only the replacement range to the document's
-   locked `NSMutableString`, increments a cheap published revision, and tells
+   locked UTF-16 rope, increments a cheap published revision, and tells
    `ModEditDocument` about the change so autosave and the edited indicator see it.
 4. SwiftUI re-evaluates `EditorRootView`; after a 250 ms debounce `PreviewPane`
    takes one immutable snapshot on the main actor, renders the HTML on a detached
@@ -1126,9 +1126,12 @@ Tests/ModEditTests/                 Swift Testing suites
 * **Live preview is capped at 5 MB and LaTeX rendered editing at 512 KB.** Larger
   documents remain editable and savable in source mode; the preview pane shows a
   notice instead of copying and rendering them.
-* **Edits still move suffix bytes.** The document uses `NSMutableString`, so it
-  avoids a second full-file model copy but insertion near the beginning of a very
-  large file remains O(n). A piece table or rope is the next scaling step.
+* **TextKit and parser boundaries still scale with document size.** The document
+  model now uses a balanced UTF-16 rope with subtree line counts. Small edits no
+  longer shift its entire suffix or a flat line-offset array. TextKit still owns
+  separate mutable storage, and the first whole-text snapshot after an edit is
+  O(n); later readers share that immutable snapshot. See the
+  [storage measurements](DocumentStorageScaling.md) for scope and tradeoffs.
 * **Checkpoint recovery is bounded, not zero.** A local highlight pass resumes
   from the nearest scanner checkpoint, normally the previous full-pass chunk
   (about 32–50k UTF-16 units). An edit near the top of the document invalidates

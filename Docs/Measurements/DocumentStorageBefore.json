@@ -1,0 +1,56 @@
+{
+  "baseCommit": "bff6276835a578c32a0f6558a02ead6dd9856dc5",
+  "configuration": "release",
+  "implementation": "NSMutableString and flat LineIndex",
+  "operatingSystem": "Version 15.8.3 (Build 24H241)",
+  "processorCount": 4,
+  "recordedDate": "2026-12-08",
+  "rows": [
+    {
+      "editMedianNanoseconds": 894622,
+      "firstSnapshotNanoseconds": 5876295,
+      "iterations": 40,
+      "lineCount": 243855,
+      "loadNanoseconds": 14657535,
+      "megabytes": 10,
+      "percent": 10,
+      "repeatedSnapshotMedianNanoseconds": 6117348,
+      "utf16Length": 10485722
+    },
+    {
+      "editMedianNanoseconds": 39287,
+      "firstSnapshotNanoseconds": 2190329,
+      "iterations": 40,
+      "lineCount": 243855,
+      "loadNanoseconds": 10341361,
+      "megabytes": 10,
+      "percent": 90,
+      "repeatedSnapshotMedianNanoseconds": 2182814,
+      "utf16Length": 10485722
+    },
+    {
+      "editMedianNanoseconds": 4909997,
+      "firstSnapshotNanoseconds": 29599084,
+      "iterations": 40,
+      "lineCount": 1219275,
+      "loadNanoseconds": 78636467,
+      "megabytes": 50,
+      "percent": 10,
+      "repeatedSnapshotMedianNanoseconds": 30285162,
+      "utf16Length": 52428782
+    },
+    {
+      "editMedianNanoseconds": 304958,
+      "firstSnapshotNanoseconds": 10465510,
+      "iterations": 40,
+      "lineCount": 1219275,
+      "loadNanoseconds": 55818839,
+      "megabytes": 50,
+      "percent": 90,
+      "repeatedSnapshotMedianNanoseconds": 10737901,
+      "utf16Length": 52428782
+    }
+  ],
+  "scope": "EditorDocument mutation and snapshots; excludes TextKit, highlighting, language analysis and rendering",
+  "snapshotPolicy": "Retain nine same-revision snapshots; validate text outside the timed boundary"
+}

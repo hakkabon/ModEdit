@@ -1,0 +1,89 @@
+{
+  "configuration": "release",
+  "fixtureSize": "approximately 64 KiB",
+  "recordedDate": "2026-12-08",
+  "rows": [
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 10,
+      "format": "tex",
+      "medianMilliseconds": 22.9,
+      "p95Milliseconds": 25.9,
+      "samples": 60,
+      "stage": "source"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 10,
+      "format": "tex",
+      "medianMilliseconds": 243.5,
+      "p95Milliseconds": 254.5,
+      "samples": 20,
+      "stage": "Problems"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 10,
+      "format": "tex",
+      "medianMilliseconds": 380.1,
+      "p95Milliseconds": 392.4,
+      "samples": 20,
+      "stage": "preview"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 90,
+      "format": "tex",
+      "medianMilliseconds": 23.4,
+      "p95Milliseconds": 33.0,
+      "samples": 60,
+      "stage": "source"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 90,
+      "format": "tex",
+      "medianMilliseconds": 260.6,
+      "p95Milliseconds": 283.1,
+      "samples": 20,
+      "stage": "Problems"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 90,
+      "format": "tex",
+      "medianMilliseconds": 393.1,
+      "p95Milliseconds": 447.4,
+      "samples": 20,
+      "stage": "preview"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 50,
+      "format": "md",
+      "medianMilliseconds": 17.1,
+      "p95Milliseconds": 25.6,
+      "samples": 60,
+      "stage": "source"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 50,
+      "format": "md",
+      "medianMilliseconds": 289.3,
+      "p95Milliseconds": 306.7,
+      "samples": 20,
+      "stage": "Problems"
+    },
+    {
+      "dispatchedKeys": 60,
+      "editPercent": 50,
+      "format": "md",
+      "medianMilliseconds": 430.4,
+      "p95Milliseconds": 459.8,
+      "samples": 20,
+      "stage": "preview"
+    }
+  ],
+  "scope": "Current implementation only; no paired window baseline"
+}

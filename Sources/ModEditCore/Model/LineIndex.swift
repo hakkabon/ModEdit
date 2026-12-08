@@ -2,10 +2,9 @@ import Foundation
 
 /// Cached UTF-16 offsets for logical line starts (LF, CRLF and CR).
 ///
-/// The index is owned by `EditorDocument`, so the status bar and the gutter
-/// query the same data instead of maintaining their own copies. After an edit
-/// only the changed line window is rescanned; all earlier and later line starts
-/// are reused (with the later ones shifted by the edit delta).
+/// Flat reference implementation retained for differential storage tests.
+/// EditorDocument uses UTF16TextBuffer's subtree counts instead: updating this
+/// array shifts every later line offset, which is costly near the file start.
 struct LineIndex {
     private(set) var starts: [Int] = [0]
 
