@@ -8,7 +8,7 @@ struct MarkdownEmbeddedRegionResolver: EmbeddedLanguageRegionResolver {
         let aliases = ["graphviz": "dot", "bnf": "grammar", "ebnf": "grammar", "wsn": "grammar"]
         return MarkdownRenderer().islands(in: snapshot.text).compactMap { island in
             let language = aliases[island.language] ?? island.language
-            guard ["json", "css", "dot", "grammar", "pl0", "latex"].contains(language) else { return nil }
+            guard ["json", "css", "dot", "grammar", "pl0", "latex", "yaml-metadata"].contains(language) else { return nil }
             return .init(id: "md.\(island.body.lowerBound)", languageID: language,
                          range: .init(location: island.body.lowerBound, length: island.body.count))
         }

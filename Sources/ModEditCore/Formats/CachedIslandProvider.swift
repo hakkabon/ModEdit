@@ -36,6 +36,9 @@ private actor CachedIslandSession: LanguageToolingSession {
     func completions(at p: ToolingPosition) async throws -> [ToolingCompletionItem] { try await session.completions(at: p) }
     func definition(at p: ToolingPosition) async throws -> ToolingLocation? { try await session.definition(at: p) }
     func references(at p: ToolingPosition) async throws -> [ToolingLocation] { try await session.references(at: p) }
+    func references(at p: ToolingPosition, includeDeclaration: Bool) async throws -> [ToolingLocation] { try await session.references(at: p, includeDeclaration: includeDeclaration) }
+    func prepareRename(at p: ToolingPosition) async throws -> ToolingRenameTarget? { try await session.prepareRename(at: p) }
+    func rename(at p: ToolingPosition, to newName: String) async throws -> [ToolingTextEdit] { try await session.rename(at: p, to: newName) }
     func hover(at p: ToolingPosition) async throws -> ToolingHover? { try await session.hover(at: p) }
     func semanticTokens() async throws -> ToolingSemanticTokensResult { try await session.semanticTokens() }
     func format(_ snapshot: SourceSnapshot) async throws -> String { try await session.format(snapshot) }

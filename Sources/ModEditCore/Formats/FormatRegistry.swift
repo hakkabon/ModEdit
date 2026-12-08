@@ -1,5 +1,6 @@
 import Foundation
 import LanguageTooling
+import MarkdownLanguageTooling
 import ModEditBundledLanguages
 import UniformTypeIdentifiers
 
@@ -21,6 +22,7 @@ struct FormatRegistry: Sendable {
         let css = CSSEditorLanguageProvider()
         let embedded: [any LanguageToolingProvider] = [
             json, grammar, dot, css, PL0EditorLanguageProvider(),
+            MarkdownProvider.metadataProvider,
             BundledFormatLanguageProvider(format: LaTeXFormat()),
         ]
         let registry = FormatRegistry(

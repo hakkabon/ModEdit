@@ -128,15 +128,6 @@
       }
     },
     {
-      "identity" : "language-tooling",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hakkabon/Language-Tooling.git",
-      "state" : {
-        "revision" : "a247f6a9598758be29a54577ae4836d0e5b33792",
-        "version" : "0.10.5"
-      }
-    },
-    {
       "identity" : "latex-languagekit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
@@ -179,15 +170,6 @@
       "state" : {
         "revision" : "a4371341a9f91b26c527c42e8187221539f2fb32",
         "version" : "0.8.2"
-      }
-    },
-    {
-      "identity" : "markdown-languagekit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
-      "state" : {
-        "revision" : "3d32e7fe3783626f7099508917acd4c108e24910",
-        "version" : "0.1.4"
       }
     },
     {

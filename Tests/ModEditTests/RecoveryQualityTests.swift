@@ -13,6 +13,7 @@ extension LivePreviewWindowTests {
         (.cssText, "/* 😀 */ body { color: red; ", "}", ""),
         (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
+        (.markdownText, "---\ntitle: 😀\ntags: [one", "]", "\n---\n\n# Body\n"),
     ])
     func recoveryQualityAcrossEditorFormats(type: UTType, prefix: String, closer: String, suffix: String) async throws {
         let broken = prefix + suffix

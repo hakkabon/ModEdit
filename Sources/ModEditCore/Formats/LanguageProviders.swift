@@ -140,7 +140,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         self.documentURI = documentURI
         self.format = format
         latexParser = format is LaTeXFormat ? try LaTeXParser() : nil
-        markdownSession = format is MarkdownFormat ? MarkdownProvider().makeToolingSession(documentURI: documentURI) : nil
+        markdownSession = format is MarkdownFormat ? MarkdownHostProvider().makeToolingSession(documentURI: documentURI) : nil
         tokenizer = try Tokenizer(
             rules: format.highlightRules, scanner: format.scanner)
     }
@@ -162,6 +162,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
             replacementLength: edit?.replacementUTF16Count ?? 0)
         var diagnostics: [LanguageProviderDiagnostic] = []
         var repairs: [LanguageProviderRecoveryEdit] = []
+        var serviceTokens: [LanguageProviderToken] = []
         if let syntax {
             let recovery = LaTeXRecoveryTooling(syntax)
             diagnostics += recovery.diagnostics
@@ -175,6 +176,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
             let analysis = try await markdownSession.analyze(snapshot, change: change)
             diagnostics += analysis.diagnostics
             repairs += analysis.recoveryEdits
+            serviceTokens += analysis.tokens
         }
         currentText = snapshot.text
         currentRevision = snapshot.revision
@@ -187,7 +189,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
                     range: .init(
                         location: $0.range.location, length: $0.range.length),
                     classification: String(describing: $0.kind))
-            },
+            } + serviceTokens,
             diagnostics: diagnostics, recoveryEdits: repairs,
             operations: [.init(
                 operation: "highlighting",

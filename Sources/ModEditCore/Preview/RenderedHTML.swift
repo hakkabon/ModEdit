@@ -44,7 +44,7 @@ enum RenderedHTML {
                               enabled: sourceAnchors)
 
         switch block.kind {
-        case .blank:
+        case .blank, .frontMatter:
             return ""
         case .heading:
             let level = block.runs.compactMap(\.attributes.headingLevel).first ?? 1
