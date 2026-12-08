@@ -48,12 +48,12 @@
     {"name":"Grammar-DiagramKit","swiftPMIdentity":"grammar-diagramkit","tag":"0.1.0","layer":1,"role":"support","directDependency":false},
 
     {"name":"Compiler","swiftPMIdentity":"compiler","tag":"0.10.2","layer":2,"role":"tooling","directDependency":false},
-    {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.4","layer":2,"role":"tooling","directDependency":true},
+    {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.5","layer":2,"role":"tooling","directDependency":true},
 
-    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.3","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.4.1","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.4","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.4.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.3","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.4","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.1","layer":3,"role":"language-kit","directDependency":false},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Grammar-LanguageKit","swiftPMIdentity":"grammar-languagekit","tag":"0.3.1","layer":3,"role":"language-kit","directDependency":true},

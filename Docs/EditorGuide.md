@@ -1157,11 +1157,11 @@ Tests/ModEditTests/                 Swift Testing suites
 * **The PL/0 VM is deliberately small.** Values are checked machine integers;
   the controlled grammar has no input/output statement, so execution results
   currently expose final global variables rather than a console stream.
-* **The LSP layer is transport-neutral.** It intentionally does not own stdin,
-  sockets or JSON-RPC framing. `PL0LSPAdapter` can be called directly by
-  ModEdit and wrapped by a small standards-facing server without coupling the
-  language engine to one process model. Semantic analysis continues over a
-  recovered token stream, so useful results remain available while typing.
+* **LSP providers and transport have separate owners.** Language kits own
+  diagnostics, recovery text and binding-safe queries. LanguageToolingLSP owns
+  framing, stdio and generic wire endpoints. The optional PL/0 server exposes
+  definitions, references, rename and quick fixes; completion, hover and semantic
+  tokens are still provider APIs awaiting transport adoption.
 * **Recovery remains normalized.** LR-Parsing supplies the reduction tree and
   Earley-Parser supplies the packed forest. For the existing editor recovery
   view, rejected input still falls back to the compatibility recovery parser.
@@ -1261,3 +1261,12 @@ Build and client setup are documented in Markdown-LanguageKit/Docs/LanguageServe
 The server exposes Markdown host services; ModEdit's embedded-language composition
 and rendered editing remain editor capabilities. LaTeX's project server continues
 to handle include/label/citation navigation with the shared framing/stdio driver.
+
+
+The optional `pl0-language-server` now exposes the PL/0 provider over the same
+stdio transport. The Markdown and PL/0 servers support Find References and
+binding-checked Rename; the LaTeX server supports project-wide label/citation
+references and rename plus recovery code actions. These are language-kit/LSP
+services. ModEdit now also obtains LaTeX recovery diagnostics and PL/0 insertion
+spellings from the kits, keeping native Problems fixes aligned with the servers.
+See each kit's `Docs/LanguageServer.md` for setup and supported syntax boundaries.

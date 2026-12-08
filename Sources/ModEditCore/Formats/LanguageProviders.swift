@@ -162,13 +162,10 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
             replacementLength: edit?.replacementUTF16Count ?? 0)
         var diagnostics: [LanguageProviderDiagnostic] = []
         var repairs: [LanguageProviderRecoveryEdit] = []
-        for event in syntax?.recovery.events ?? [] {
-            guard case let .insert(delimiter, offset) = event.action else { continue }
-            let spelling = delimiter.rawValue
-            diagnostics.append(.init(id: event.id, severity: .warning,
-                message: "Missing \(spelling)", range: .init(location: offset, length: 0), expected: [spelling]))
-            repairs.append(.init(action: .insert(terminal: spelling, atUTF16Offset: offset),
-                                 expected: [spelling], diagnosticID: event.id))
+        if let syntax {
+            let recovery = LaTeXRecoveryTooling(syntax)
+            diagnostics += recovery.diagnostics
+            repairs += recovery.recoveryEdits
         }
         if let syntax, let latexParser {
             labels.update(syntax, source: snapshot.text, parser: latexParser)

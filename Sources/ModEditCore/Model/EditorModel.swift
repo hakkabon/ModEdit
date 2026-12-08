@@ -510,12 +510,10 @@ final class EditorModel: ObservableObject {
     func suggestedReplacement(for action: LanguageProviderRecoveryAction) -> String? {
         switch action {
         case .insert(let terminal, _):
-            if ["latex", "bibtex"].contains(format.id) { return terminal }
+            if format.id == "latex" { return LaTeXRecoveryTooling.recoveryReplacement(for: action) }
+            if format.id == "bibtex" { return terminal }
             if format.id == "markdown" { return MarkdownProvider.recoveryReplacement(for: action) }
-            if format.id == "pl0", let spelling = [
-                "'period'": ".", "'semicolon'": ";", "'comma'": ",",
-                "'rightParen'": ")", "'assign'": ":=",
-            ][terminal] { return spelling }
+            if format.id == "pl0" { return PL0Provider.recoveryReplacement(for: action) }
             let literal = terminal.hasPrefix("'") && terminal.hasSuffix("'")
                 ? String(terminal.dropFirst().dropLast()) : terminal
             // Provider terminal names can describe categories, such as identifier.
