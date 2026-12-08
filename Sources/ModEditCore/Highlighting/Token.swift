@@ -15,6 +15,7 @@ enum TokenKind: Sendable, Hashable, CaseIterable {
     case argument
     case optionalArgument
     case heading
+    case emphasis
     case strong
     case code
     case link

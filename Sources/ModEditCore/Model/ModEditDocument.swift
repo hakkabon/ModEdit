@@ -240,6 +240,15 @@ final class ModEditDocument: NSDocument {
 
     private nonisolated func contentFormat(for typeName: String,
                                            fileExtension: String?) -> any DocumentFormat {
+        // A newly added kit may not yet be registered with Launch Services
+        // (notably in SwiftPM tests and before the app's first launch). The
+        // editor's catalogue is authoritative for its own identifiers/suffixes.
+        if let fileExtension, let known = registry.allFormats.first(where: {
+            $0.fileExtensions.contains { $0.caseInsensitiveCompare(fileExtension) == .orderedSame }
+        }) { return known }
+        if let known = registry.allFormats.first(where: {
+            $0.contentTypes.contains { $0.identifier == typeName }
+        }), fileExtension == nil { return known }
         if let fileExtension,
            let type = UTType(filenameExtension: fileExtension) {
             return registry.format(for: type)

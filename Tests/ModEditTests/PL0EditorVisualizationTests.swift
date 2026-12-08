@@ -1,5 +1,6 @@
 import AppKit
 import PL0Language
+import IncrementalParsing
 import Testing
 @testable import ModEditCore
 
@@ -225,5 +226,17 @@ extension PL0EditorVisualizationTests {
         for value in ["identifier", "missing value", "   ", "|\n|", "|\t|"] {
             #expect(PL0EditorVisualization.Insertion(value, at: 4) == nil)
         }
+    }
+}
+
+
+extension PL0EditorVisualizationTests {
+    @Test func validatedLineDelimiterRepairsUseVisibleReturnGlyphs() {
+        let repair = LanguageProviderRecoveryEdit(action: .insert(terminal: "----\r\n", atUTF16Offset: 4), diagnosticID: "closer")
+        let analysis = LanguageProviderAnalysis(languageID: "asciidoc", revision: .init(1), recoveryEdits: [repair])
+        #expect(PL0EditorVisualization(analysis: analysis).insertions.isEmpty)
+        let projection = PL0EditorVisualization(analysis: analysis, insertionReplacements: [repair: "----\r\n"])
+        #expect(projection.insertions.map(\.spelling) == ["----↵"])
+        #expect(projection.insertions.first?.offset == 4)
     }
 }

@@ -199,6 +199,8 @@ struct EditorTheme {
 
     func attributes(for kind: TokenKind) -> [NSAttributedString.Key: Any] {
         switch kind {
+        case .emphasis:
+            return [.font: font(ofSize: baseFont.pointSize, italic: true)]
         case .strong:
             return [.font: boldFont]
         case .heading:

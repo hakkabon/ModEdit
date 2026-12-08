@@ -63,7 +63,12 @@ struct PL0EditorVisualization: Sendable, Equatable {
             insertions = analysis.recoveryEdits.compactMap { edit in
                 guard case let .insert(_, offset) = edit.action,
                       let spelling = insertionReplacements[edit], seen.insert(edit).inserted else { return nil }
-                return Insertion(spelling, at: offset)
+                // Validated literal repairs may insert line delimiters. Keep
+                // the real edit in Problems, but draw return symbols in the
+                // single-line ghost; never introduce layout/storage newlines.
+                let glyphs = spelling.replacingOccurrences(of: "\r\n", with: "↵")
+                    .replacingOccurrences(of: "\r", with: "↵").replacingOccurrences(of: "\n", with: "↵")
+                return Insertion(glyphs, at: offset)
             }
         } else {
             insertions = analysis.recoveryEdits.compactMap {

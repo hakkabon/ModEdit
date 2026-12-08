@@ -1,6 +1,15 @@
 {
-  "originHash" : "35a45d19c6dbed234d501524079ce17fb324b61c5c48366009c055a09c5e0018",
+  "originHash" : "2b13f67a61b3e72339c7b54792e6f55eac9b44fe96b0fc2a7d1976cab1838dda",
   "pins" : [
+    {
+      "identity" : "asciidoc-languagekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/AsciiDoc-LanguageKit.git",
+      "state" : {
+        "revision" : "384b50235fb59448987b2b48ec573d0d2a0df7be",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "bibtex-languagekit",
       "kind" : "remoteSourceControl",

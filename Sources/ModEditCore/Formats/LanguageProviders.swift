@@ -277,7 +277,7 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         case .attributeName: .field
         case .argument, .optionalArgument: .parameter
         case .tag, .command, .heading: .type
-        case .math, .strong, .link, .quote: .variable
+        case .math, .strong, .emphasis, .link, .quote: .variable
         }
     }
 

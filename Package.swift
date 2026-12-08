@@ -24,6 +24,7 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.2")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.4")),
@@ -50,6 +51,7 @@ let package = Package(
             name: "ModEditCore",
             dependencies: [
                 "RenderedText",
+                .product(name: "AsciiDocLanguage", package: "AsciiDoc-LanguageKit"),
                 .product(name: "BibTeXLanguage", package: "BibTeX-LanguageKit"),
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "PL0Language", package: "PL0-LanguageKit"),

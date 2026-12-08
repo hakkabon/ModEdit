@@ -29,6 +29,7 @@ struct FormatRegistry: Sendable {
             providers: [
                 PL0EditorLanguageProvider(),
                 BibTeXEditorLanguageProvider(),
+                AsciiDocEditorLanguageProvider(),
                 json,
                 grammar,
                 dot,

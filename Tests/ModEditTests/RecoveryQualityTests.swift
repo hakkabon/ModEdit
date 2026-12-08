@@ -14,10 +14,14 @@ extension LivePreviewWindowTests {
         (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
         (.markdownText, "---\ntitle: 😀\ntags: [one", "]", "\n---\n\n# Body\n"),
+        (.asciiDocSource, "= Title 😀\n\nA *broken", "*", "\n"),
+        (.asciiDocSource, "= Title\n\n----\ncode\n", "----\n", ""),
     ])
     func recoveryQualityAcrossEditorFormats(type: UTType, prefix: String, closer: String, suffix: String) async throws {
         let broken = prefix + suffix
         let restored = prefix + closer + suffix
+        let ghost = closer.replacingOccurrences(of: "\r\n", with: "↵")
+            .replacingOccurrences(of: "\r", with: "↵").replacingOccurrences(of: "\n", with: "↵")
         let offset = prefix.utf16.count
         try await withRecoveryWindow(type, restored) { model, editor, _ in
             editor.insertText("", replacementRange: NSRange(location: offset, length: closer.utf16.count))
@@ -28,7 +32,7 @@ extension LivePreviewWindowTests {
             #expect(fix.range.location == offset && fix.range.length == 0)
             #expect(analysis.diagnostics.contains { $0.id == fix.diagnosticID })
             try await waitForRecovery {
-                editor.recoveryInsertions.map(\.spelling) == [closer]
+                editor.recoveryInsertions.map(\.spelling) == [ghost]
                     && editor.recoveryInsertions.allSatisfy { $0.offset == offset }
             }
             #expect(editor.string == broken)
