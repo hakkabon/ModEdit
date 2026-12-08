@@ -16,6 +16,9 @@ extension LivePreviewWindowTests {
         (.markdownText, "---\ntitle: 😀\ntags: [one", "]", "\n---\n\n# Body\n"),
         (.asciiDocSource, "= Title 😀\n\nA *broken", "*", "\n"),
         (.asciiDocSource, "= Title\n\n----\ncode\n", "----\n", ""),
+        (.orgSource, "* TODO Title 😀\n\nA *broken", "*", "\n"),
+        (.orgSource, "* Title\n\n#+begin_src swift\nlet x = 1\n", "#+end_src\n", ""),
+        (.orgSource, "* Title\n:PROPERTIES:\n:ID: one\n", ":END:\n", ""),
     ])
     func recoveryQualityAcrossEditorFormats(type: UTType, prefix: String, closer: String, suffix: String) async throws {
         let broken = prefix + suffix

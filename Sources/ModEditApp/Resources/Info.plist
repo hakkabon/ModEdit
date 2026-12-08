@@ -49,6 +49,7 @@
                 <string>org.tug.tex</string>
                 <string>org.tug.bibtex</string>
                 <string>io.github.hakkabon.asciidoc</string>
+                <string>io.github.hakkabon.org-source</string>
                 <string>io.github.hakkabon.pl0-source</string>
                 <string>public.json</string>
                 <string>io.github.hakkabon.grammar-source</string>
@@ -61,6 +62,13 @@
          earlier systems the app must declare it itself. -->
     <key>UTImportedTypeDeclarations</key>
     <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.hakkabon.org-source</string>
+            <key>UTTypeDescription</key><string>Org source</string>
+            <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>org</string></array></dict>
+        </dict>
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.hakkabon.asciidoc</string>
             <key>UTTypeDescription</key><string>AsciiDoc source</string>

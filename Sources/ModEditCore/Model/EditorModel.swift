@@ -1,3 +1,4 @@
+import OrgLanguage
 import AsciiDocLanguage
 import MarkdownLanguageTooling
 import LaTeXLanguage
@@ -429,7 +430,7 @@ final class EditorModel: ObservableObject {
                       !Task.isCancelled else { return }
                 languageAnalysis = result
                 pl0Visualization = PL0EditorVisualization(analysis: result,
-                    insertionReplacements: ["json", "bibtex", "asciidoc"].contains(format.id) ? suggestedReplacements : nil)
+                    insertionReplacements: ["json", "bibtex", "asciidoc", "org"].contains(format.id) ? suggestedReplacements : nil)
                 return
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
@@ -513,6 +514,7 @@ final class EditorModel: ObservableObject {
         case .insert(let terminal, _):
             if format.id == "latex" { return LaTeXRecoveryTooling.recoveryReplacement(for: action) }
             if format.id == "bibtex" { return terminal }
+            if format.id == "org" { return OrgProvider.recoveryReplacement(for: action) }
             if format.id == "asciidoc" { return AsciiDocProvider.recoveryReplacement(for: action) }
             if format.id == "markdown" { return MarkdownProvider.recoveryReplacement(for: action) }
             if format.id == "pl0" { return PL0Provider.recoveryReplacement(for: action) }

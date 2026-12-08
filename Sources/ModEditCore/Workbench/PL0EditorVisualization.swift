@@ -28,7 +28,7 @@ struct PL0EditorVisualization: Sendable, Equatable {
     struct Insertion: Equatable, Sendable {
         let offset: Int
         let spelling: String
-        init?(_ terminal: String, at offset: Int) {
+        init?(_ terminal: String, at offset: Int, isValidatedLiteral: Bool = false) {
             let literal = terminal.count >= 2 && terminal.first == "'" && terminal.last == "'"
                 ? String(terminal.dropFirst().dropLast()) : terminal
             let punctuation = ["semicolon": ";", "period": ".", "rightParen": ")", "leftParen": "(",
@@ -44,7 +44,11 @@ struct PL0EditorVisualization: Sendable, Equatable {
                 && spelling.allSatisfy { $0.isPunctuation || $0.isSymbol || $0 == " " }
             let namedLiteral = !spelling.contains(where: \.isWhitespace)
                 && (keywords.contains(spelling) || (spelling.hasPrefix("\\end{") && spelling.hasSuffix("}")))
-            guard offset >= 0, !spelling.isEmpty, punctuationOnly || namedLiteral else { return nil }
+            let validated = isValidatedLiteral && spelling.count <= 128
+                && !spelling.trimmingCharacters(in: .whitespaces).isEmpty
+                && spelling.allSatisfy { !$0.isWhitespace || $0 == " " }
+                && !spelling.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+            guard offset >= 0, !spelling.isEmpty, punctuationOnly || namedLiteral || validated else { return nil }
             self.offset = offset
             self.spelling = spelling
         }
@@ -68,7 +72,7 @@ struct PL0EditorVisualization: Sendable, Equatable {
                 // single-line ghost; never introduce layout/storage newlines.
                 let glyphs = spelling.replacingOccurrences(of: "\r\n", with: "↵")
                     .replacingOccurrences(of: "\r", with: "↵").replacingOccurrences(of: "\n", with: "↵")
-                return Insertion(glyphs, at: offset)
+                return Insertion(glyphs, at: offset, isValidatedLiteral: true)
             }
         } else {
             insertions = analysis.recoveryEdits.compactMap {

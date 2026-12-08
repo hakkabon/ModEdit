@@ -24,6 +24,7 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
+        .package(path: "../Org-LanguageKit"), // Development candidate; use public 0.1.0 after publication.
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.2")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
@@ -51,6 +52,7 @@ let package = Package(
             name: "ModEditCore",
             dependencies: [
                 "RenderedText",
+                .product(name: "OrgLanguage", package: "Org-LanguageKit"),
                 .product(name: "AsciiDocLanguage", package: "AsciiDoc-LanguageKit"),
                 .product(name: "BibTeXLanguage", package: "BibTeX-LanguageKit"),
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
