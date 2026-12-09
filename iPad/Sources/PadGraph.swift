@@ -1,3 +1,4 @@
+import ModEditCore
 import IncrementalParsing
 import SwiftLayout
 import SwiftUI

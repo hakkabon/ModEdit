@@ -1,40 +1,40 @@
-#if canImport(UIKit)
-import UIKit
-#else
-import AppKit
-#endif
+import CoreGraphics
+import CoreText
+import Foundation
 import DOTLanguage
 import SwiftLayout
 
-struct DOTPreviewDrawing: Sendable {
-    struct Node: Identifiable, Sendable {
-        let id: UInt64
-        let source: DOTGraph.Node
-        let size: CGSize
-        let center: CGPoint
+public struct DOTPreviewDrawing: Sendable {
+    public struct Node: Identifiable, Sendable {
+        public let id: UInt64
+        public let source: DOTGraph.Node
+        public let size: CGSize
+        public let center: CGPoint
     }
 
-    let nodes: [Node]
-    let routes: [FfiEdgeRoute]
-    let edgeLabels: [UInt64: String]
-    let directed: Bool
-    let bounds: CGRect
+    public let nodes: [Node]
+    public let routes: [FfiEdgeRoute]
+    public let edgeLabels: [UInt64: String]
+    public let directed: Bool
+    public let bounds: CGRect
 }
 
 /// Serializes the synchronous native layout calls off the UI actor.
-actor DOTPreviewLayout {
-    static let maximumNodes = 200
-    static let maximumEdges = 400
+public actor DOTPreviewLayout {
+    public init() {}
 
-    enum Failure: LocalizedError {
+    public static let maximumNodes = 200
+    public static let maximumEdges = 400
+
+    public enum Failure: LocalizedError {
         case tooLarge
 
-        var errorDescription: String? {
+        public var errorDescription: String? {
             "DOT preview supports up to \(DOTPreviewLayout.maximumNodes) nodes and \(DOTPreviewLayout.maximumEdges) edges."
         }
     }
 
-    func draw(_ graph: DOTGraph) throws -> DOTPreviewDrawing {
+    public func draw(_ graph: DOTGraph) throws -> DOTPreviewDrawing {
         try Task.checkCancellation()
         guard graph.nodes.count <= Self.maximumNodes, graph.edges.count <= Self.maximumEdges else {
             throw Failure.tooLarge
@@ -85,25 +85,22 @@ actor DOTPreviewLayout {
                      directed: graph.directed, bounds: bounds)
     }
 
-    static func nodeSize(for label: String) -> CGSize {
+    public static func nodeSize(for label: String) -> CGSize {
         let lines = label.prefix(160).split(separator: "\n", omittingEmptySubsequences: false).prefix(3)
         let width = lines.map { textWidth(String($0), size: 13) }.max() ?? 0
         return CGSize(width: max(54, width + 22), height: CGFloat(max(1, lines.count)) * 17 + 14)
     }
 
     private static func textWidth(_ text: String, size: CGFloat) -> CGFloat {
-        #if canImport(UIKit)
-        let font = UIFont.systemFont(ofSize: size)
-        #else
-        let font = NSFont.systemFont(ofSize: size)
-        #endif
-        let measured = (text as NSString).size(withAttributes: [.font: font])
-        return min(220, measured.width.rounded(.up))
+        let font = CTFontCreateUIFontForLanguage(.system, size, nil)!
+        let value = NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+        let measured = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(value), nil, nil, nil)
+        return min(220, CGFloat(measured).rounded(.up))
     }
 
     /// Shared by the native preview and SVG export so edge-label backgrounds
     /// match the measured layout bounds.
-    static func measuredTextWidth(_ text: String, size: CGFloat) -> CGFloat {
+    public static func measuredTextWidth(_ text: String, size: CGFloat) -> CGFloat {
         textWidth(text, size: size)
     }
 }

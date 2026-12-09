@@ -1,6 +1,7 @@
 import CoreGraphics
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Preview PDF options")
 struct PreviewPDFOptionsTests {

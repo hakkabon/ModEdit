@@ -13,9 +13,9 @@ import RenderedText
 /// Source anchors are optional and one-based. Only this renderer and the
 /// Markdown preview opt into them, so a hand-written HTML document can never
 /// smuggle `data-source-line` attributes into the scroll bridge.
-enum RenderedHTML {
+public enum RenderedHTML {
 
-    static func render(_ document: RenderedDocument,
+    public static func render(_ document: RenderedDocument,
                        sourceAnchors: Bool = false,
                        allowsLocalImages: Bool = false) -> String {
         let lines = LineStarts(source: document.source)
@@ -43,8 +43,9 @@ enum RenderedHTML {
         let anchor = anchored(lines.line(at: block.sourceRange.lowerBound),
                               enabled: sourceAnchors)
 
+        if block.kind.rawValue == "frontMatter" { return "" }
         switch block.kind {
-        case .blank, .frontMatter:
+        case .blank:
             return ""
         case .heading:
             let level = block.runs.compactMap(\.attributes.headingLevel).first ?? 1
@@ -72,7 +73,7 @@ enum RenderedHTML {
                                allowsLocalImages: allowsLocalImages)
         case .thematicBreak:
             return "<hr\(anchor)>"
-        case .htmlBlock, .other:
+        default:
             // Raw HTML is source text, not markup. Rendering it through the
             // inline path keeps every character escaped and visible.
             let content = inlineHTML(block.runs, source: source,

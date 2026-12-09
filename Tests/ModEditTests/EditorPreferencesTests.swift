@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Editor preferences")
 @MainActor

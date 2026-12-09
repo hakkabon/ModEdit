@@ -3,6 +3,7 @@ import Testing
 import UniformTypeIdentifiers
 import WebKit
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 /// Observers and event dispatch share this history on the main actor.
 @MainActor

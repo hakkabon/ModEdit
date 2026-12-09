@@ -8,16 +8,18 @@ import Foundation
 /// and a stale range can also point past the end of a document that has since
 /// shrunk. `DirtyRange` keeps one range that covers every pending edit and
 /// shifts it as later edits insert or delete text before it.
-struct DirtyRange: Equatable {
+public struct DirtyRange: Equatable {
+    public init() {}
+
     /// The pending region in current-document coordinates, if any.
-    private(set) var range: NSRange?
+    public private(set) var range: NSRange?
 
     /// Records an edit as reported by `NSTextStorageDelegate`.
     ///
     /// - Parameters:
     ///   - edited: The edited range **after** the edit.
     ///   - delta: Change in document length caused by the edit.
-    mutating func record(edited: NSRange, delta: Int) {
+    public mutating func record(edited: NSRange, delta: Int) {
         guard let existing = range else {
             range = edited
             return
@@ -42,7 +44,7 @@ struct DirtyRange: Equatable {
     ///
     /// A zero-length result is meaningful (a pure deletion still requires its
     /// line to be re-highlighted), so it is returned rather than dropped.
-    mutating func take(clampedTo length: Int) -> NSRange? {
+    public mutating func take(clampedTo length: Int) -> NSRange? {
         defer { range = nil }
         guard let pending = range, length > 0 else { return nil }
         let start = min(pending.location, length)

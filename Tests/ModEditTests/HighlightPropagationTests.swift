@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 /// A local pass re-colours the dirty lines. When an edit changes multiline
 /// state (opening or closing a Markdown fence, an HTML comment) every line

@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 /// Large-file benchmark, disabled during normal test runs.
 ///

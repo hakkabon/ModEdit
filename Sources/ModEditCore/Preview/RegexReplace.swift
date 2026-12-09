@@ -11,7 +11,7 @@ extension String {
     /// Patterns are compile-time constants in this codebase, so an invalid one
     /// is a programmer error: it trips `assertionFailure` in debug builds and
     /// returns the string unchanged in release builds.
-    func replacingMatches(of pattern: String, with transform: ([String]) -> String) -> String {
+    public func replacingMatches(of pattern: String, with transform: ([String]) -> String) -> String {
         guard let regex = try? NSRegularExpression(pattern: pattern) else {
             assertionFailure("Invalid regular expression: \(pattern)")
             return self

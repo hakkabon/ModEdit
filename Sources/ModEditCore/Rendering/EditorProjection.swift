@@ -2,29 +2,29 @@ import Foundation
 import LaTeXLanguage
 import RenderedText
 
-struct LaTeXSection: Identifiable, Equatable, Sendable {
-    let title: String
-    let level: Int
-    let range: Range<Int>
+public struct LaTeXSection: Identifiable, Equatable, Sendable {
+    public let title: String
+    public let level: Int
+    public let range: Range<Int>
     // Duplicate titles are common. The opening token is unique in this revision.
-    var id: Int { range.lowerBound }
+    public var id: Int { range.lowerBound }
 }
 
-enum EditorProjection: Sendable {
+public enum EditorProjection: Sendable {
     case markdown(MarkdownRenderedText)
     case latex(LaTeXParser, RenderedDocument, sections: [LaTeXSection])
 
-    var document: RenderedDocument {
+    public var document: RenderedDocument {
         switch self { case .markdown(let text): text.document; case .latex(_, let document, _): document }
     }
-    var lastRenderedBlockIDs: Set<BlockID> {
+    public var lastRenderedBlockIDs: Set<BlockID> {
         switch self { case .markdown(let text): text.lastRenderedBlockIDs; case .latex: Set(document.blocks.map(\.id)) }
     }
-    var lastReusedBlockIDs: Set<BlockID> {
+    public var lastReusedBlockIDs: Set<BlockID> {
         if case .markdown(let text) = self { text.lastReusedBlockIDs } else { [] }
     }
 
-    mutating func apply(_ edit: SourceEdit) throws -> Set<BlockID> {
+    public mutating func apply(_ edit: SourceEdit) throws -> Set<BlockID> {
         switch self {
         case .markdown(var text):
             let invalidated = try text.apply(edit)
@@ -41,7 +41,7 @@ enum EditorProjection: Sendable {
         }
     }
 
-    static func latex(source: String) throws -> Self {
+    public static func latex(source: String) throws -> Self {
         var parser = try LaTeXParser()
         let syntax = parser.parse(source)
         return try project(syntax, parser: parser, source: source)

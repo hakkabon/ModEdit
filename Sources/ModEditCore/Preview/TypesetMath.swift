@@ -5,7 +5,7 @@ import RenderedText
 
 /// KaTeX runs in a private JavaScriptCore VM. WebKit and exported files
 /// receive static MathML, including the TeX annotation for accessibility.
-enum TypesetMath {
+public enum TypesetMath {
     private final class Engine: @unchecked Sendable {
         let lock = NSLock()
         /// Results by formula. Typing in prose re-renders every formula of
@@ -47,13 +47,13 @@ enum TypesetMath {
     }
     private static let engine = Engine()
 
-    struct Formula {
-        let range: Range<Int>
-        let html: String
-        let nodes: ClosedRange<Int>
+    public struct Formula {
+        public let range: Range<Int>
+        public let html: String
+        public let nodes: ClosedRange<Int>
     }
 
-    static func formulas(_ nodes: ArraySlice<LaTeXNode>, source: NSString) -> [Formula] {
+    public static func formulas(_ nodes: ArraySlice<LaTeXNode>, source: NSString) -> [Formula] {
         var start: LaTeXNode?
         var openingIndex = 0
         var depth = 0
@@ -91,7 +91,7 @@ enum TypesetMath {
 
     /// Parse contiguous prose from its source spelling so Markdown escapes
     /// and emphasis delimiters inside TeX reach KaTeX intact.
-    static func inline(_ runs: [RenderedRun], source: NSString) -> ([RenderedRun], [Int: String]) {
+    public static func inline(_ runs: [RenderedRun], source: NSString) -> ([RenderedRun], [Int: String]) {
         var output: [RenderedRun] = [], markup: [Int: String] = [:]
         var group: [RenderedRun] = []
         // Created on the first paragraph that contains math and reused for

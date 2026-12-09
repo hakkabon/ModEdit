@@ -5,15 +5,15 @@ import Foundation
 /// Flat reference implementation retained for differential storage tests.
 /// EditorDocument uses UTF16TextBuffer's subtree counts instead: updating this
 /// array shifts every later line offset, which is costly near the file start.
-struct LineIndex {
-    private(set) var starts: [Int] = [0]
+public struct LineIndex {
+    public private(set) var starts: [Int] = [0]
 
     /// Number of logical lines. Always at least one.
-    var lineCount: Int { starts.count }
+    public var lineCount: Int { starts.count }
 
-    init(text: String = "") { rebuild(from: text) }
+    public init(text: String = "") { rebuild(from: text) }
 
-    mutating func rebuild(from source: String) {
+    public mutating func rebuild(from source: String) {
         let text = source as NSString
         let length = text.length
         starts = [0]
@@ -69,7 +69,7 @@ struct LineIndex {
     ///   - oldRange: The replaced range in pre-edit coordinates.
     ///   - delta: Change in UTF-16 length caused by the edit.
     ///   - text: The complete document after the edit.
-    mutating func apply(editIn oldRange: NSRange, delta: Int, in text: NSString) {
+    public mutating func apply(editIn oldRange: NSRange, delta: Int, in text: NSString) {
         guard oldRange.location >= 0, oldRange.location <= text.length else { return }
         guard oldRange.length >= 0 else { return }
         if oldRange.length == 0 && delta == 0 { return }
@@ -109,13 +109,13 @@ struct LineIndex {
         }
     }
 
-    func lineAndColumn(at location: Int) -> (line: Int, column: Int) {
+    public func lineAndColumn(at location: Int) -> (line: Int, column: Int) {
         let index = max(0, firstIndex(after: location) - 1)
         return (index + 1, max(1, location - starts[index] + 1))
     }
 
     /// Whether `location` is the start of a logical line.
-    func isLineStart(at location: Int) -> Bool {
+    public func isLineStart(at location: Int) -> Bool {
         let index = firstIndex(atOrAfter: location)
         return index < starts.count && starts[index] == location
     }

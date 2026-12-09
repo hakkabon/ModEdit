@@ -3,6 +3,7 @@ import Foundation
 import PDFKit
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Preview export formats")
 struct PreviewExportFormatTests {

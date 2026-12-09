@@ -2,19 +2,19 @@ import Foundation
 
 /// Decoding and encoding of text files, preserving the original encoding and
 /// byte-order mark so a file is written back the way it was read.
-enum TextIO {
+public enum TextIO {
 
     /// A byte-order mark that was present in the source file.
     ///
     /// The encoding is kept separate from the BOM: UTF-16 is written with the
     /// source's byte order, and a file that had no BOM does not gain one on
     /// save.
-    enum ByteOrderMark: Equatable, Sendable {
+    public enum ByteOrderMark: Equatable, Sendable {
         case utf8
         case utf16LittleEndian
         case utf16BigEndian
 
-        var bytes: [UInt8] {
+        public var bytes: [UInt8] {
             switch self {
             case .utf8: return [0xEF, 0xBB, 0xBF]
             case .utf16LittleEndian: return [0xFF, 0xFE]
@@ -22,7 +22,7 @@ enum TextIO {
             }
         }
 
-        var encoding: String.Encoding {
+        public var encoding: String.Encoding {
             switch self {
             case .utf8: return .utf8
             case .utf16LittleEndian: return .utf16LittleEndian
@@ -32,13 +32,13 @@ enum TextIO {
     }
 
     /// The result of decoding a file.
-    struct Decoded: Equatable, Sendable {
-        var text: String
-        var encoding: String.Encoding
-        var byteOrderMark: ByteOrderMark?
+    public struct Decoded: Equatable, Sendable {
+        public var text: String
+        public var encoding: String.Encoding
+        public var byteOrderMark: ByteOrderMark?
 
         /// Convenience for callers that only care about UTF-8.
-        var hasUTF8BOM: Bool { byteOrderMark == .utf8 }
+        public var hasUTF8BOM: Bool { byteOrderMark == .utf8 }
     }
 
     /// Decodes `data`, detecting the encoding.
@@ -51,7 +51,7 @@ enum TextIO {
     ///
     /// - Throws: `CocoaError(.fileReadInapplicableStringEncoding)` rather than
     ///   returning replacement characters, which would corrupt the file on save.
-    static func decode(_ data: Data) throws -> Decoded {
+    public static func decode(_ data: Data) throws -> Decoded {
         if data.isEmpty {
             return Decoded(text: "", encoding: .utf8, byteOrderMark: nil)
         }
@@ -95,7 +95,7 @@ enum TextIO {
     ///
     /// When `byteOrderMark` is present its encoding takes precedence, so a
     /// UTF-16LE document is never silently rewritten as native-endian UTF-16.
-    static func encode(_ text: String,
+    public static func encode(_ text: String,
                        as encoding: String.Encoding,
                        byteOrderMark: ByteOrderMark? = nil) throws -> Data {
         let effectiveEncoding = byteOrderMark?.encoding ?? encoding
@@ -110,7 +110,7 @@ enum TextIO {
     }
 
     /// Compatibility helper for callers that only use a UTF-8 BOM.
-    static func encode(_ text: String,
+    public static func encode(_ text: String,
                        as encoding: String.Encoding,
                        withUTF8BOM: Bool) throws -> Data {
         try encode(text, as: encoding, byteOrderMark: withUTF8BOM ? .utf8 : nil)

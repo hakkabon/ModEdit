@@ -21,6 +21,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 
 scripts/version.sh check
+python3 scripts/verify-core-boundary.py
 
 INFO_PLIST="Sources/ModEditApp/Resources/Info.plist"
 plutil -lint "$INFO_PLIST" >/dev/null

@@ -3,6 +3,7 @@ import Testing
 import UniformTypeIdentifiers
 import WebKit
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 /// Exercises the same revision-bound action as a Problems button, then lets
 /// SwiftUI deliver the replacement to TextKit and its real undo manager.

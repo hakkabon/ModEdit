@@ -2,6 +2,7 @@ import Foundation
 import LaTeXLanguage
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 struct LaTeXPreviewSessionTests {
     // MARK: SourceDiff

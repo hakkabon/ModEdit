@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("HTML resource embedding")
 struct HTMLResourceEmbedderTests {

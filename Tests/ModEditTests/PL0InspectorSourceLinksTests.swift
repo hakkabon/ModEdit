@@ -3,6 +3,7 @@ import Foundation
 import PL0Language
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Test func inspectorLinksSourceTokensAndRecoveredTerminals() throws {
     let source = "var x; begin x := 1 end"

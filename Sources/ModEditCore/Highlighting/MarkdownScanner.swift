@@ -6,25 +6,27 @@ import Foundation
 /// every following line opaque until a matching fence closes it. Code tokens
 /// are appended after the inline regex rules, so a heading-like line inside a
 /// fence stays code-coloured.
-struct MarkdownScanner: StatefulScanner {
-    struct State: ScannerState, Equatable {
+public struct MarkdownScanner: StatefulScanner {
+    public init() {}
+
+    public struct State: ScannerState, Equatable {
         /// Start of the line containing the open fence, or `nil` when outside a
         /// fence. Keeping the start lets a chunk emit the part of an
         /// unterminated fence that falls inside its own lines.
-        var fenceStart: Int?
+        public var fenceStart: Int?
 
         /// Where the fence opened only affects the part of a chunk that
         /// contains the opening line, so for resumption only "inside or
         /// outside a fence" matters.
-        func isEquivalentForResumption(to other: any ScannerState) -> Bool {
+        public func isEquivalentForResumption(to other: any ScannerState) -> Bool {
             guard let other = other as? State else { return false }
             return (fenceStart == nil) == (other.fenceStart == nil)
         }
     }
 
-    func initialState() -> State { State() }
+    public func initialState() -> State { State() }
 
-    func tokens(in text: NSString,
+    public func tokens(in text: NSString,
                 from scanStart: Int,
                 clippedTo requested: NSRange,
                 state: inout State) -> ScannedTokens {

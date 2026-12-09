@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Test func grammarPreviewRendersRailroadAndReportsInvalidDraft() async throws {
     let renderer = try #require(GrammarFormat().makePreviewRenderer())

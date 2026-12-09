@@ -4,20 +4,24 @@ import Foundation
 ///
 /// The identifier makes repeated requests for the same line distinguishable,
 /// so clicking on a line that is already current still re-centres the preview.
-struct PreviewScrollRequest: Equatable, Sendable {
-    let id: UInt64
+public struct PreviewScrollRequest: Equatable, Sendable {
+    public init(id: UInt64, line: Int) { self.id = id; self.line = line }
+
+    public let id: UInt64
     /// One-based source line, matching the status bar and gutter.
-    let line: Int
+    public let line: Int
 }
 
 /// A request from the preview to scroll the source editor to a source line.
 ///
 /// Scrolling must not move the caret: the user is browsing the preview, not
 /// editing the document. The editor only reveals the line.
-struct EditorScrollRequest: Equatable, Sendable {
-    let id: UInt64
+public struct EditorScrollRequest: Equatable, Sendable {
+    public init(id: UInt64, line: Int) { self.id = id; self.line = line }
+
+    public let id: UInt64
     /// One-based source line, matching the status bar and gutter.
-    let line: Int
+    public let line: Int
 }
 
 /// The JavaScript bridge shared by the preview page and the native pane.
@@ -26,15 +30,15 @@ struct EditorScrollRequest: Equatable, Sendable {
 /// preview already uses `evaluateJavaScript` to restore its scroll position).
 /// The bridge therefore installs one scroll listener after each load and
 /// posts debounced line numbers through a `WKScriptMessageHandler`.
-enum PreviewScrollBridge {
-    static let messageHandlerName = "modEditPreviewScroll"
+public enum PreviewScrollBridge {
+    public static let messageHandlerName = "modEditPreviewScroll"
 
     /// Installs `window.modEditScrollToLine(line)` and reports user scrolling.
     ///
     /// Programmatic scrolls are suppressed so following the caret cannot feed
     /// back into an editor scroll request. The reported line is the last anchor
     /// at or above the viewport top, which is the block currently being read.
-    static let installScript = """
+    public static let installScript = """
         (function() {
             if (window.__modEditScrollBridge) { return; }
             window.__modEditScrollBridge = true;
@@ -105,12 +109,12 @@ enum PreviewScrollBridge {
 
     /// Moves the preview to the anchor at or above `line`, or leaves it alone
     /// when the page has no anchors (an HTML or LaTeX preview, for example).
-    static func scrollScript(toLine line: Int) -> String {
+    public static func scrollScript(toLine line: Int) -> String {
         "window.modEditScrollToLine ? window.modEditScrollToLine(\(max(1, line))) : 0;"
     }
 
     /// Extracts the line number from a message body posted by `installScript`.
-    static func line(fromMessageBody body: Any) -> Int? {
+    public static func line(fromMessageBody body: Any) -> Int? {
         guard let dictionary = body as? [String: Any] else { return nil }
         if let line = dictionary["line"] as? Int { return line }
         if let number = dictionary["line"] as? NSNumber { return number.intValue }

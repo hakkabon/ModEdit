@@ -4,6 +4,7 @@ import IncrementalParsing
 import LanguageTooling
 import UniformTypeIdentifiers
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("FormatRegistry")
 struct FormatRegistryTests {

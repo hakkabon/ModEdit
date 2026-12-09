@@ -3,6 +3,7 @@ import LaTeXLanguage
 import RenderedText
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite struct LaTeXProjectionTests {
     @Test func nestedGroupsAndFractionsShareThePreviewProjection() throws {

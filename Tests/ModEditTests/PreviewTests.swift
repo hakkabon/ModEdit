@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("HTMLEscaping")
 struct HTMLEscapingTests {

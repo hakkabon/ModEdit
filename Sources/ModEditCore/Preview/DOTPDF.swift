@@ -13,13 +13,13 @@ import SwiftLayout
 ///
 /// The graph is scaled down to fit the printable area and centered. A graph
 /// that already fits is not enlarged, so a small graph keeps its preview size.
-enum DOTPDFRenderer {
-    static let padding: CGFloat = 28
+public enum DOTPDFRenderer {
+    public static let padding: CGFloat = 28
 
     /// A page large enough for the graph or an error when there is nothing to
     /// draw. Page geometry is validated because a hand-edited setting could
     /// otherwise create a zero-sized or negative content rectangle.
-    static func pdfData(for drawing: DOTPreviewDrawing,
+    public static func pdfData(for drawing: DOTPreviewDrawing,
                         pageSize: CGSize = CGSize(width: 612, height: 792),
                         margin: CGFloat = 54) throws -> Data {
         guard !drawing.nodes.isEmpty else {
@@ -241,12 +241,12 @@ enum DOTPDFRenderer {
     }
 }
 
-enum DOTPDFError: LocalizedError {
+public enum DOTPDFError: LocalizedError {
     case emptyGraph
     case invalidPage
     case pdfCompositionFailed
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .emptyGraph:
             return "This graph has no nodes to export."

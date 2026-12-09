@@ -5,7 +5,7 @@ import Foundation
 /// Formats classify text into kinds; `EditorTheme` decides fonts and colours.
 /// Keeping the two apart makes rules testable without AppKit and makes
 /// re-theming trivial.
-enum TokenKind: Sendable, Hashable, CaseIterable {
+public enum TokenKind: Sendable, Hashable, CaseIterable {
     case comment
     case tag
     case attributeName
@@ -31,20 +31,22 @@ enum TokenKind: Sendable, Hashable, CaseIterable {
 /// Holds only a pattern string so it is `Sendable`; compilation happens in
 /// `Tokenizer`, which reports invalid patterns by throwing (and the test suite
 /// compiles every shipped rule, so a typo cannot silently disable highlighting).
-struct HighlightRule: Sendable {
-    let pattern: String
-    let kind: TokenKind
+public struct HighlightRule: Sendable {
+    public let pattern: String
+    public let kind: TokenKind
 
-    init(_ pattern: String, _ kind: TokenKind) {
+    public init(_ pattern: String, _ kind: TokenKind) {
         self.pattern = pattern
         self.kind = kind
     }
 }
 
 /// A classified range. Ranges are UTF-16 offsets (`NSRange`).
-struct Token: Equatable, Sendable {
-    let range: NSRange
-    let kind: TokenKind
+public struct Token: Equatable, Sendable {
+    public init(range: NSRange, kind: TokenKind) { self.range = range; self.kind = kind }
+
+    public let range: NSRange
+    public let kind: TokenKind
 }
 
 /// Finds tokens by running a format's rules over (part of) a string.
@@ -55,7 +57,7 @@ struct Token: Equatable, Sendable {
 ///
 /// Local syntax uses ordered regular expressions. Formats can additionally
 /// supply a `StatefulScanner` for constructs that cross line boundaries.
-struct Tokenizer {
+public struct Tokenizer {
     private struct CompiledRule {
         let regex: NSRegularExpression
         let kind: TokenKind
@@ -68,16 +70,16 @@ struct Tokenizer {
     /// the prefix for each chunk. A local dirty-line pass instead starts from
     /// the nearest entry in `Checkpoints`, so it only replays the text between
     /// that snapshot and the dirty lines.
-    struct State: Equatable, Sendable {
+    public struct State: Equatable, Sendable {
         /// UTF-16 offset up to which the state machine has consumed text.
-        fileprivate(set) var scanLocation = 0
+        public fileprivate(set) var scanLocation = 0
         /// Scanner-specific state. `nil` until a scanner has run (or for a
         /// format whose scanner is `nil`).
         fileprivate var scannerState: (any ScannerState)?
 
-        init() {}
+        public init() {}
 
-        static func == (lhs: State, rhs: State) -> Bool {
+        public static func == (lhs: State, rhs: State) -> Bool {
             guard lhs.scanLocation == rhs.scanLocation else { return false }
             switch (lhs.scannerState, rhs.scannerState) {
             case (nil, nil):
@@ -92,7 +94,7 @@ struct Tokenizer {
         /// Whether text after this boundary is scanned identically from both
         /// states. Offsets are deliberately ignored; see
         /// `ScannerState.isEquivalentForResumption(to:)`.
-        func isEquivalentForResumption(to other: State) -> Bool {
+        public func isEquivalentForResumption(to other: State) -> Bool {
             switch (scannerState, other.scannerState) {
             case (nil, nil):
                 return true
@@ -115,18 +117,20 @@ struct Tokenizer {
     /// can alter the interpretation of every offset at or after it. Callers
     /// must call `invalidate(from:)` for each edit; `StorageHighlighter` does
     /// that from the text-storage delegate.
-    struct Checkpoints: Sendable {
-        struct Entry: Sendable, Equatable {
-            let offset: Int
-            let state: State
+    public struct Checkpoints: Sendable {
+        public init() {}
+
+        public struct Entry: Sendable, Equatable {
+            public let offset: Int
+            public let state: State
         }
 
         /// Minimum UTF-16 distance between snapshots. This keeps the cache
         /// proportional to document size; in normal editing the nearest
         /// snapshot before a dirty line is one full-pass chunk away.
-        static let spacing = 32 * 1_024
+        public static let spacing = 32 * 1_024
 
-        private(set) var entries: [Entry] = []
+        public private(set) var entries: [Entry] = []
 
         /// States from before an edit, moved to where their text now is.
         ///
@@ -141,17 +145,17 @@ struct Tokenizer {
         /// carried forward. An anchor's state holds stale offsets, so it is
         /// only ever compared with `isEquivalentForResumption(to:)` and never
         /// resumed from.
-        private(set) var anchors: [Entry] = []
+        public private(set) var anchors: [Entry] = []
 
-        var count: Int { entries.count }
+        public var count: Int { entries.count }
 
-        var anchorOffsets: [Int] { anchors.map(\.offset) }
+        public var anchorOffsets: [Int] { anchors.map(\.offset) }
 
-        var offsets: [Int] { entries.map(\.offset) }
+        public var offsets: [Int] { entries.map(\.offset) }
 
         /// The snapshot with the greatest offset at or before `location`, or
         /// `nil` when the caller has to start at the document start.
-        func state(atOrBefore location: Int) -> State? {
+        public func state(atOrBefore location: Int) -> State? {
             // Upper-bound search: first entry whose offset is greater than
             // `location`; the entry before it is the one to reuse.
             var low = 0
@@ -179,7 +183,7 @@ struct Tokenizer {
         /// the end of the document: that one is the last stop for detecting
         /// that an edit's effect stopped propagating, so it must exist even
         /// for a document smaller than `spacing`.
-        mutating func record(_ state: State, at offset: Int, force: Bool = false) {
+        public mutating func record(_ state: State, at offset: Int, force: Bool = false) {
             guard offset >= 0 else { return }
 
             let index = insertionIndex(for: offset)
@@ -204,7 +208,7 @@ struct Tokenizer {
         /// Entries before the edit stay valid. Entries inside the replaced
         /// text have no counterpart in the new text and are dropped. Entries
         /// after it become anchors at their shifted offsets.
-        mutating func noteEdit(location: Int, oldLength: Int, newLength: Int) {
+        public mutating func noteEdit(location: Int, oldLength: Int, newLength: Int) {
             let oldEnd = location + oldLength
             let delta = newLength - oldLength
 
@@ -236,7 +240,7 @@ struct Tokenizer {
 
         /// The first anchor after `offset` that sits on a line boundary of
         /// `text`. Anchors that no longer do are discarded.
-        mutating func nextAnchor(after offset: Int, in text: NSString) -> Entry? {
+        public mutating func nextAnchor(after offset: Int, in text: NSString) -> Entry? {
             while let index = anchors.firstIndex(where: { $0.offset > offset }) {
                 let anchor = anchors[index]
                 if Self.isLineBoundary(anchor.offset, in: text) { return anchor }
@@ -247,13 +251,13 @@ struct Tokenizer {
 
         /// Forgets every anchor. Used when the whole document is about to be
         /// re-highlighted, so nothing remains to compare against.
-        mutating func removeAnchors() {
+        public mutating func removeAnchors() {
             anchors.removeAll(keepingCapacity: true)
         }
 
         /// Forgets anchors at or before `offset`: the text up to there has
         /// been re-scanned and its anchors are superseded.
-        mutating func discardAnchors(through offset: Int) {
+        public mutating func discardAnchors(through offset: Int) {
             anchors.removeAll { $0.offset <= offset }
         }
 
@@ -273,7 +277,7 @@ struct Tokenizer {
         ///
         /// This variant does not know how the text moved, so anchors at or
         /// after `location` are dropped too. Use `noteEdit` to keep them.
-        mutating func invalidate(from location: Int) {
+        public mutating func invalidate(from location: Int) {
             let index = insertionIndex(for: location)
             if index < entries.count {
                 entries.removeSubrange(index...)
@@ -281,7 +285,7 @@ struct Tokenizer {
             anchors.removeAll { $0.offset >= location }
         }
 
-        mutating func removeAll() {
+        public mutating func removeAll() {
             entries.removeAll(keepingCapacity: true)
             anchors.removeAll(keepingCapacity: true)
         }
@@ -310,7 +314,7 @@ struct Tokenizer {
     ///   - rules: Local regex rules, lowest priority first.
     ///   - scanner: State machine for constructs that cross line boundaries.
     /// - Throws: if any rule's pattern is not a valid regular expression.
-    init(rules: [HighlightRule], scanner: (any StatefulScanner)? = nil) throws {
+    public init(rules: [HighlightRule], scanner: (any StatefulScanner)? = nil) throws {
         self.scanner = scanner?.erased()
         self.rules = try rules.map {
             CompiledRule(
@@ -322,13 +326,13 @@ struct Tokenizer {
     /// Tokens whose matches lie within `range` of `text`.
     ///
     /// `range` should start and end on line boundaries so `^` and `$` behave.
-    func tokens(in text: String, range: NSRange) -> [Token] {
+    public func tokens(in text: String, range: NSRange) -> [Token] {
         tokens(in: text as NSString, range: range)
     }
 
     /// NSString overload used by the editor. `NSTextStorage.mutableString` can
     /// be passed directly, so a highlight pass never copies the whole document.
-    func tokens(in text: NSString, range: NSRange) -> [Token] {
+    public func tokens(in text: NSString, range: NSRange) -> [Token] {
         var state = State()
         return tokens(in: text, range: range, state: &state)
     }
@@ -338,7 +342,7 @@ struct Tokenizer {
     /// `state` must describe the text immediately before `range` and is
     /// advanced to its end. Pass a fresh `State()` for the first chunk, or for
     /// a local pass that recovers state from the document start.
-    func tokens(in text: NSString, range: NSRange, state: inout State) -> [Token] {
+    public func tokens(in text: NSString, range: NSRange, state: inout State) -> [Token] {
         let documentRange = NSRange(location: 0, length: text.length)
         let requested = NSIntersectionRange(range, documentRange)
         guard requested.location != NSNotFound else { return [] }
@@ -390,7 +394,7 @@ struct Tokenizer {
     /// `state` normally comes from `checkpoints.state(atOrBefore:)`, or is a
     /// fresh `State()` when no snapshot exists. The resulting state is recorded
     /// so a later pass after these lines does not have to replay the prefix.
-    func tokens(in text: NSString,
+    public func tokens(in text: NSString,
                 range: NSRange,
                 state: inout State,
                 checkpoints: inout Checkpoints) -> [Token] {
@@ -405,13 +409,13 @@ struct Tokenizer {
 extension Tokenizer {
     /// Whether this tokenizer has multiline state. Without a scanner an edit
     /// can only change the lines it touches.
-    var isStateful: Bool { scanner != nil }
+    public var isStateful: Bool { scanner != nil }
 
     /// How far a single propagation step may re-scan before it hands control
     /// back, in UTF-16 units. Keeps one step to a few milliseconds.
-    static let propagationChunk = 32 * 1_024
+    public static let propagationChunk = 32 * 1_024
 
-    enum PropagationOutcome: Sendable, Equatable {
+    public enum PropagationOutcome: Sendable, Equatable {
         /// The state at an anchor matched the pre-edit state: nothing after
         /// that point changed.
         case converged
@@ -426,7 +430,7 @@ extension Tokenizer {
     /// No regular expressions run and no tokens are produced, which makes this
     /// cheap enough to answer "would the state at this line boundary change?"
     /// before deciding whether anything has to be re-highlighted.
-    func advance(in text: NSString, to end: Int, state: inout State) {
+    public func advance(in text: NSString, to end: Int, state: inout State) {
         let end = min(end, text.length)
         guard end > state.scanLocation else { return }
         if let scanner {
@@ -456,7 +460,7 @@ extension Tokenizer {
     ///     itself not yet known to be current.
     ///   - budget: Maximum UTF-16 units to re-highlight in this call.
     ///   - emit: Receives the tokens of each re-scanned, line-aligned range.
-    func propagate(in text: NSString,
+    public func propagate(in text: NSString,
                    state: inout State,
                    anchorsAfter: Int,
                    checkpoints: inout Checkpoints,

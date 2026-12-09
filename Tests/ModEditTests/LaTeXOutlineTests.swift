@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 struct LaTeXOutlineTests {
     @Test func outlineUsesSectionNodesAndUTF16Ranges() throws {

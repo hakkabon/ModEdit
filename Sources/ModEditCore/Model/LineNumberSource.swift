@@ -1,7 +1,7 @@
 /// Supplies logical line information to views without letting each view keep a
 /// second line index of its own.
 @MainActor
-protocol LineNumberSource: AnyObject {
+public protocol LineNumberSource: AnyObject {
     /// Number of logical lines, at least one.
     var lineCount: Int { get }
 

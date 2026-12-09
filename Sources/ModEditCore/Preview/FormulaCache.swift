@@ -7,10 +7,10 @@ import Foundation
 /// approximate byte budget so that a long session cannot grow it without
 /// limit. Not thread-safe: the owner serializes access (`TypesetMath.Engine`
 /// holds its lock around it).
-struct FormulaCache {
-    struct Key: Hashable {
-        let tex: String
-        let display: Bool
+public struct FormulaCache {
+    public struct Key: Hashable {
+        public let tex: String
+        public let display: Bool
     }
 
     private struct Entry {
@@ -26,17 +26,17 @@ struct FormulaCache {
     private let capacity: Int
     private let byteBudget: Int
 
-    init(capacity: Int, byteBudget: Int = 8 * 1_024 * 1_024) {
+    public init(capacity: Int, byteBudget: Int = 8 * 1_024 * 1_024) {
         precondition(capacity > 0 && byteBudget > 0)
         self.capacity = capacity
         self.byteBudget = byteBudget
     }
 
-    var count: Int { entries.count }
+    public var count: Int { entries.count }
 
     /// `nil` when the formula is not cached; `.some(nil)` when it is cached as
     /// a failure.
-    mutating func value(for key: Key) -> String?? {
+    public mutating func value(for key: Key) -> String?? {
         guard var entry = entries[key] else { return nil }
         tick += 1
         entry.tick = tick
@@ -44,7 +44,7 @@ struct FormulaCache {
         return .some(entry.html)
     }
 
-    mutating func insert(_ html: String?, for key: Key) {
+    public mutating func insert(_ html: String?, for key: Key) {
         let cost = (key.tex.utf16.count + (html?.utf16.count ?? 0)) * 2
         guard cost <= byteBudget else { return }
         if let old = entries[key] { bytes -= old.cost }

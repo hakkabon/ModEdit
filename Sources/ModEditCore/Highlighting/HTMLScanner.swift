@@ -6,16 +6,18 @@ import Foundation
 /// attribute values. Tags are emitted before the regex rules so attribute-name
 /// and string rules can be scoped to them; comments are emitted after them so
 /// they stay opaque.
-struct HTMLScanner: StatefulScanner {
-    struct State: ScannerState, Equatable {
-        var commentStart: Int?
-        var tagStart: Int?
-        var tagQuote: unichar?
+public struct HTMLScanner: StatefulScanner {
+    public init() {}
+
+    public struct State: ScannerState, Equatable {
+        public var commentStart: Int?
+        public var tagStart: Int?
+        public var tagQuote: unichar?
 
         /// Start offsets only position the tokens of the chunk that contains
         /// the opening, so for resumption only which construct is open (and
         /// the open quote) matters.
-        func isEquivalentForResumption(to other: any ScannerState) -> Bool {
+        public func isEquivalentForResumption(to other: any ScannerState) -> Bool {
             guard let other = other as? State else { return false }
             return (commentStart == nil) == (other.commentStart == nil)
                 && (tagStart == nil) == (other.tagStart == nil)
@@ -23,9 +25,9 @@ struct HTMLScanner: StatefulScanner {
         }
     }
 
-    func initialState() -> State { State() }
+    public func initialState() -> State { State() }
 
-    func tokens(in text: NSString,
+    public func tokens(in text: NSString,
                 from scanStart: Int,
                 clippedTo requested: NSRange,
                 state: inout State) -> ScannedTokens {

@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Format persistence", .serialized)
 @MainActor

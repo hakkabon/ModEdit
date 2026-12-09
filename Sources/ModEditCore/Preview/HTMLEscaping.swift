@@ -1,10 +1,10 @@
 import Foundation
 
 /// Escaping for text that is inserted into HTML.
-enum HTMLEscaping {
+public enum HTMLEscaping {
     /// Escapes `& < > " '` so `text` is inert in element content *and* in
     /// quoted attribute values.
-    static func escape(_ text: String) -> String {
+    public static func escape(_ text: String) -> String {
         var out = ""
         out.reserveCapacity(text.count)
         for character in text {
@@ -22,7 +22,7 @@ enum HTMLEscaping {
 }
 
 /// The HTML page that wraps rendered preview bodies.
-enum PreviewPage {
+public enum PreviewPage {
     /// The policy shared by generated and user-supplied HTML.
     ///
     /// It forbids scripts, remote loads, frames and form submissions. Inline
@@ -31,7 +31,7 @@ enum PreviewPage {
     /// resources relative to the document directory load through the preview's
     /// base URL. `base-uri` prevents a `<base>` tag from redirecting links
     /// elsewhere.
-    static let contentSecurityPolicy = """
+    public static let contentSecurityPolicy = """
         default-src 'none'; script-src 'none'; style-src 'unsafe-inline' file:; \
         img-src data: file:; font-src data: file:; media-src data: file:; \
         connect-src 'none'; frame-src 'none'; object-src 'none'; \
@@ -43,7 +43,7 @@ enum PreviewPage {
     /// The Content-Security-Policy forbids scripts, remote loads and frames, so
     /// even if an escaping bug let markup through it could not execute code.
     /// `color-scheme` makes the preview follow light/dark mode.
-    static func wrap(body: String) -> String {
+    public static func wrap(body: String) -> String {
         """
         <!DOCTYPE html>
         <html>
@@ -76,7 +76,7 @@ enum PreviewPage {
     /// HTML files are shown as written, so they cannot use `wrap(body:)`
     /// without breaking full documents. Injecting the policy as early as
     /// possible keeps subsequent subresource loads and inline scripts inert.
-    static func hardenHTMLDocument(_ source: String) -> String {
+    public static func hardenHTMLDocument(_ source: String) -> String {
         let meta = policyMeta + colorSchemeStyle
 
         if let head = source.range(of: #"(?i)<head\b[^>]*>"#,

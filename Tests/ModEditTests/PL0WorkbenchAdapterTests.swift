@@ -2,6 +2,7 @@ import Foundation
 import PL0Language
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("PL/0 workbench adapter", .serialized)
 struct PL0WorkbenchAdapterTests {

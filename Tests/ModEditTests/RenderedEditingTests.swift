@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import CoreText
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Rendered editing", .serialized)
 @MainActor

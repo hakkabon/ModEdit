@@ -3,9 +3,9 @@ import LaTeXLanguage
 
 /// The smallest single replacement that turns one string into another, in
 /// UTF-16 units (the unit the incremental parsers use).
-struct SourceDiff: Equatable {
-    let range: Range<Int>
-    let replacementLength: Int
+public struct SourceDiff: Equatable {
+    public let range: Range<Int>
+    public let replacementLength: Int
 
     /// `nil` when the strings are equal.
     ///
@@ -14,7 +14,7 @@ struct SourceDiff: Equatable {
     /// scan with no allocation, far cheaper than lexing, and for a typing edit
     /// it yields exactly the typed change. Boundaries never split a surrogate
     /// pair.
-    static func between(_ old: String, _ new: String) -> SourceDiff? {
+    public static func between(_ old: String, _ new: String) -> SourceDiff? {
         let a = old.utf16, b = new.utf16
         var prefix = 0
         var ai = a.startIndex, bi = b.startIndex
@@ -58,12 +58,14 @@ struct SourceDiff: Equatable {
 /// previous snapshot, so the lexer and parser reuse everything before the edit
 /// (and the converged suffix). Rendering the resulting nodes to HTML is still
 /// a whole-document step.
-actor LaTeXPreviewSession {
+public actor LaTeXPreviewSession {
+    public init() {}
+
     private var parser: LaTeXParser?
     private var previous: String?
 
     /// The parse of `source`, incremental when a previous snapshot exists.
-    func syntax(for source: String) throws -> LaTeXSyntax {
+    public func syntax(for source: String) throws -> LaTeXSyntax {
         var current = try parser ?? LaTeXParser()
         let syntax: LaTeXSyntax
         if let old = previous, let diff = SourceDiff.between(old, source) {

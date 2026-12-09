@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("DirtyRange")
 struct DirtyRangeTests {

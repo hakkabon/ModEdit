@@ -4,6 +4,7 @@ import IncrementalParsing
 import PDFKit
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Test func dotPreviewLaysOutLabelsAndRetainsTheLastDrawableRevision() async throws {
     let source = #"""

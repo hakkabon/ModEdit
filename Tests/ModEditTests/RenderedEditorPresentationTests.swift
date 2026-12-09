@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import RenderedText
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Rendered editor presentation")
 struct RenderedEditorPresentationTests {

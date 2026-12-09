@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import IncrementalParsing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 struct FrontMatterIntegrationTests {
     @Test func metadataUsesTheEmbeddedProviderAndStaysOutOfPreview() async throws {

@@ -4,9 +4,9 @@ import Foundation
 /// edits copy only split leaves and tree paths, never the untouched suffix.
 /// Immutable nodes keep rebalancing and metadata updates local and auditable.
 /// EditorDocument owns synchronization; TextKit retains its separate storage.
-struct UTF16TextBuffer {
+public struct UTF16TextBuffer: Sendable {
     private static let chunkSize = 4096
-    private final class Node {
+    private final class Node: Sendable {
         let units: [UInt16]?
         let breakEnds: [Int]
         let left: Node?
@@ -55,11 +55,11 @@ struct UTF16TextBuffer {
         }
     }
     private var root: Node?
-    init(_ source: String = "") { root = Self.build(Self.units(from: source)) }
-    var length: Int { root?.length ?? 0 }
-    var lineCount: Int { (root?.breaks ?? 0) + 1 }
+    public init(_ source: String = "") { root = Self.build(Self.units(from: source)) }
+    public var length: Int { root?.length ?? 0 }
+    public var lineCount: Int { (root?.breaks ?? 0) + 1 }
 
-    mutating func replace(in range: NSRange, with text: String) {
+    public mutating func replace(in range: NSRange, with text: String) {
         precondition(range.location >= 0 && range.length >= 0 && range.location <= length && range.length <= length - range.location)
         let (before, tail) = Self.split(root, at: range.location)
         let (_, after) = Self.split(tail, at: range.length)
@@ -68,7 +68,7 @@ struct UTF16TextBuffer {
 
     /// Materialize only the requested source window. Callers that still require
     /// String snapshots pay O(n) explicitly; ordinary mutation does not do so.
-    func string(in range: NSRange? = nil) -> String {
+    public func string(in range: NSRange? = nil) -> String {
         let range = range ?? NSRange(location: 0, length: length)
         precondition(range.location >= 0 && range.length >= 0 && range.location <= length && range.length <= length - range.location)
         guard range.length > 0 else { return "" }
@@ -92,12 +92,12 @@ struct UTF16TextBuffer {
         }
     }
 
-    func lineStart(atLine line: Int) -> Int {
+    public func lineStart(atLine line: Int) -> Int {
         let rank = line <= 1 ? 0 : min(line - 1, lineCount - 1)
         guard rank > 0, let root else { return 0 }
         return Self.breakEnd(root, rank: rank)
     }
-    func lineAndColumn(at requested: Int) -> (line: Int, column: Int) {
+    public func lineAndColumn(at requested: Int) -> (line: Int, column: Int) {
         let offset = min(max(requested, 0), length)
         guard let root else { return (1, 1) }
         var count = Self.prefixBreaks(root, length: offset)
@@ -106,7 +106,7 @@ struct UTF16TextBuffer {
         let start = count == 0 ? 0 : Self.breakEnd(root, rank: count)
         return (count + 1, offset - start + 1)
     }
-    func isLineStart(at offset: Int) -> Bool {
+    public func isLineStart(at offset: Int) -> Bool {
         guard offset >= 0 && offset <= length else { return false }
         if offset == 0 { return true }
         return unit(at: offset - 1) == 10 || (unit(at: offset - 1) == 13 && (offset == length || unit(at: offset) != 10))
@@ -240,7 +240,7 @@ struct UTF16TextBuffer {
     }
 
     /// Structural checks for randomized tests; never called on the edit path.
-    func validateInvariants() -> Bool {
+    public func validateInvariants() -> Bool {
         func check(_ node: Node) -> Bool {
             if let units = node.units { return !units.isEmpty && units.count <= Self.chunkSize && node.height == 1 }
             guard let left = node.left, let right = node.right else { return false }

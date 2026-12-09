@@ -16,15 +16,19 @@ import UniformTypeIdentifiers
 /// It understands quoted attributes, comments, raw `<style>`/`<script>`
 /// bodies, CSS `url(...)` references and simple `@import` chains. It never
 /// evaluates document content.
-struct HTMLResourceEmbedder: Sendable {
-    static let defaultMaximumResourceBytes = 8 * 1_024 * 1_024
-    static let defaultMaximumTotalBytes = 24 * 1_024 * 1_024
+public struct HTMLResourceEmbedder: Sendable {
+    public init(baseURL: URL?, maximumResourceBytes: Int = Self.defaultMaximumResourceBytes, maximumTotalBytes: Int = Self.defaultMaximumTotalBytes) {
+        self.baseURL = baseURL; self.maximumResourceBytes = maximumResourceBytes; self.maximumTotalBytes = maximumTotalBytes
+    }
 
-    let baseURL: URL?
-    var maximumResourceBytes = HTMLResourceEmbedder.defaultMaximumResourceBytes
-    var maximumTotalBytes = HTMLResourceEmbedder.defaultMaximumTotalBytes
+    public static let defaultMaximumResourceBytes = 8 * 1_024 * 1_024
+    public static let defaultMaximumTotalBytes = 24 * 1_024 * 1_024
 
-    func embedResources(in html: String) -> String {
+    public let baseURL: URL?
+    public var maximumResourceBytes = HTMLResourceEmbedder.defaultMaximumResourceBytes
+    public var maximumTotalBytes = HTMLResourceEmbedder.defaultMaximumTotalBytes
+
+    public func embedResources(in html: String) -> String {
         guard let baseURL else { return html }
         var budget = Budget(remaining: maximumTotalBytes)
         return Self.rewrite(html,
@@ -380,22 +384,22 @@ struct HTMLResourceEmbedder: Sendable {
 
 // MARK: - Scanner
 
-struct HTMLAttribute {
-    let name: String
-    let value: String?
-    let range: Range<String.Index>
-    let valueRange: Range<String.Index>?
-    let quote: Character?
+public struct HTMLAttribute {
+    public let name: String
+    public let value: String?
+    public let range: Range<String.Index>
+    public let valueRange: Range<String.Index>?
+    public let quote: Character?
 }
 
-struct HTMLTag {
-    let name: String
-    let range: Range<String.Index>
-    let attributes: [HTMLAttribute]
-    let isClosing: Bool
-    let contentRange: Range<String.Index>?
+public struct HTMLTag {
+    public let name: String
+    public let range: Range<String.Index>
+    public let attributes: [HTMLAttribute]
+    public let isClosing: Bool
+    public let contentRange: Range<String.Index>?
 
-    func value(of name: String) -> String? {
+    public func value(of name: String) -> String? {
         attributes.first { $0.name == name }?.value
     }
 }
@@ -405,7 +409,7 @@ struct HTMLTag {
 /// It intentionally does not build a DOM. It only needs tag names, attribute
 /// ranges and the raw body range of text-only elements so edits can be applied
 /// to the original string without reserializing the document.
-enum HTMLTagScanner {
+public enum HTMLTagScanner {
     /// Elements whose content the HTML parser treats as text rather than
     /// markup. Their bodies must not be scanned for resource attributes.
     private static let rawTextElements: Set<String> = [
@@ -413,7 +417,7 @@ enum HTMLTagScanner {
         "noembed", "noframes", "plaintext"
     ]
 
-    static func tags(in html: String) -> [HTMLTag] {
+    public static func tags(in html: String) -> [HTMLTag] {
         var tags: [HTMLTag] = []
         var index = html.startIndex
 

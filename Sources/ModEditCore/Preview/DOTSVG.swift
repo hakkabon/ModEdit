@@ -10,14 +10,14 @@ import SwiftLayout
 /// SVG projection of the same `DOTPreviewDrawing`, so node positions, routed
 /// edges, labels and arrowheads match the native pane without taking a
 /// screenshot. Text is escaped before it is placed in SVG content.
-enum DOTSVG {
-    static let padding: CGFloat = 28
+public enum DOTSVG {
+    public static let padding: CGFloat = 28
 
-    static func page(for drawing: DOTPreviewDrawing) -> String {
+    public static func page(for drawing: DOTPreviewDrawing) -> String {
         PreviewPage.wrap(body: body(for: drawing))
     }
 
-    static func body(for drawing: DOTPreviewDrawing) -> String {
+    public static func body(for drawing: DOTPreviewDrawing) -> String {
         guard !drawing.nodes.isEmpty else {
             return "<p>This graph has no nodes.</p>"
         }

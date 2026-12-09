@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 struct LaTeXProjectNavigationTests {
     @Test @MainActor func editorRevealsTheIncludedLabel() async throws {

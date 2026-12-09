@@ -3,6 +3,7 @@ import Testing
 import UniformTypeIdentifiers
 import WebKit
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Live preview window", .serialized)
 @MainActor

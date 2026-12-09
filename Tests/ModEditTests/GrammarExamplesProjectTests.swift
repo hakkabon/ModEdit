@@ -2,6 +2,7 @@ import Foundation
 import GrammarLanguage
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @MainActor
 @Test func grammarExamplesRoundTripAndProtectExternalEdits() throws {

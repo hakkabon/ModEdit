@@ -1,3 +1,4 @@
+import ModEditCore
 import DOTLanguage
 import IncrementalParsing
 import LanguageTooling
@@ -21,7 +22,9 @@ final class PadAnalysis: ObservableObject {
             try Task.checkCancellation()
             revision += 1
             let snapshot = SourceSnapshot(text: text, revision: .init(revision))
-            let result = try await document.update(snapshot)
+            let previous = await document.snapshot
+            let change = try EditorSourceTransition.change(from: previous, to: snapshot)
+            let result = try await document.update(snapshot, change: change)
             try Task.checkCancellation()
             sourceText = text
             analysis = result

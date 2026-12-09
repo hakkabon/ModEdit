@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Document storage scaling", .serialized,
        .enabled(if: ProcessInfo.processInfo.environment["MODEDIT_STORAGE_BENCHMARK"] == "1"))

@@ -6,26 +6,26 @@ import RenderedText
 /// Unlike `RenderedRun`, this records how the run should be presented in the
 /// editor: visible text, collapsed syntax, or the raw source of the line that
 /// currently contains the caret.
-struct RenderedEditorSpan: Hashable, Sendable {
+public struct RenderedEditorSpan: Hashable, Sendable {
     /// UTF-16 source range. Spans tile the source exactly like their runs.
-    let sourceRange: Range<Int>
+    public let sourceRange: Range<Int>
     /// Collapsed syntax outside the active line. These characters remain in
     /// storage so offsets, undo and saving are unchanged.
-    let isHidden: Bool
+    public let isHidden: Bool
     /// Part of the line under the caret. The editor shows the literal source
     /// here so markup can be edited without switching modes.
-    let isRaw: Bool
+    public let isRaw: Bool
     /// The text the projection wants displayed. It may differ from the source
     /// spelling for entities, escapes, list markers, thematic breaks and
     /// inline code.
-    let displayText: String
+    public let displayText: String
     /// Whether the host should substitute `displayText` for the source
     /// spelling. Raw and hidden spans never substitute.
-    let isSubstitution: Bool
-    let role: RenderedRunRole
-    let attributes: RenderedAttributes
+    public let isSubstitution: Bool
+    public let role: RenderedRunRole
+    public let attributes: RenderedAttributes
 
-    var displayLength: Int {
+    public var displayLength: Int {
         if isHidden { return 0 }
         return isSubstitution ? displayText.utf16.count : sourceRange.count
     }
@@ -33,12 +33,12 @@ struct RenderedEditorSpan: Hashable, Sendable {
 
 /// One source range whose visible spelling differs from its rendered display
 /// text. The host replaces glyphs without touching `NSTextStorage`.
-struct RenderedEditorSubstitution: Hashable, Sendable {
-    let sourceRange: Range<Int>
-    let displayText: String
-    let role: RenderedRunRole
+public struct RenderedEditorSubstitution: Hashable, Sendable {
+    public let sourceRange: Range<Int>
+    public let displayText: String
+    public let role: RenderedRunRole
 
-    var displayLength: Int { displayText.utf16.count }
+    public var displayLength: Int { displayText.utf16.count }
 }
 
 /// A Markdown image whose destination the editor may draw as a real attachment.
@@ -47,11 +47,11 @@ struct RenderedEditorSubstitution: Hashable, Sendable {
 /// alt-text run the projection exposes. `isStandalone` is true when the image
 /// is the only content on its line, which is the case the editor can lay out at
 /// its natural aspect ratio without disturbing surrounding text.
-struct RenderedEditorImage: Hashable, Sendable {
-    let sourceRange: Range<Int>
-    let destination: String
-    let altText: String
-    let isStandalone: Bool
+public struct RenderedEditorImage: Hashable, Sendable {
+    public let sourceRange: Range<Int>
+    public let destination: String
+    public let altText: String
+    public let isStandalone: Bool
 }
 
 /// The Markdown projection used by live rendered editing.
@@ -65,28 +65,28 @@ struct RenderedEditorImage: Hashable, Sendable {
 /// therefore walks display offsets outside the caret's line, while movement
 /// inside the caret's line is plain source movement because that line shows
 /// its markup.
-struct RenderedEditorPresentation: Sendable {
-    private(set) var text: EditorProjection
+public struct RenderedEditorPresentation: Sendable {
+    public private(set) var text: EditorProjection
     /// Display-only substitutions outside the raw caret line. Sorted by source
     /// range, matching the runs of `text.document`.
-    private(set) var substitutions: [RenderedEditorSubstitution]
+    public private(set) var substitutions: [RenderedEditorSubstitution]
     /// Images the editor may draw, sorted by source range.
-    private(set) var images: [RenderedEditorImage]
+    public private(set) var images: [RenderedEditorImage]
 
-    init(source: String, renderer: MarkdownRenderer = MarkdownRenderer(), latex: Bool = false) throws {
+    public init(source: String, renderer: MarkdownRenderer = MarkdownRenderer(), latex: Bool = false) throws {
         self.text = try latex ? .latex(source: source) : .markdown(MarkdownRenderedText(source: source, renderer: renderer))
         self.substitutions = Self.makeSubstitutions(in: text.document)
         self.images = Self.makeImages(in: text.document)
     }
 
-    var source: String { text.document.source }
-    var sourceLength: Int { text.document.sourceLength }
-    var displayLength: Int { text.document.displayLength }
+    public var source: String { text.document.source }
+    public var sourceLength: Int { text.document.sourceLength }
+    public var displayLength: Int { text.document.displayLength }
 
     /// Applies one UTF-16 source edit and incrementally reuses unchanged
     /// blocks.
     @discardableResult
-    mutating func apply(_ edit: SourceEdit) throws -> Set<BlockID> {
+    public mutating func apply(_ edit: SourceEdit) throws -> Set<BlockID> {
         let invalidated = try text.apply(edit)
         substitutions = Self.makeSubstitutions(in: text.document)
         images = Self.makeImages(in: text.document)
@@ -94,7 +94,7 @@ struct RenderedEditorPresentation: Sendable {
     }
 
     /// The substitution covering `offset`, if any.
-    func substitution(at offset: Int) -> RenderedEditorSubstitution? {
+    public func substitution(at offset: Int) -> RenderedEditorSubstitution? {
         var low = 0
         var high = substitutions.count - 1
         while low <= high {
@@ -117,7 +117,7 @@ struct RenderedEditorPresentation: Sendable {
     /// cross the line boundary. Runs are line-scoped for the Markdown renderer,
     /// so this keeps the whole caret line literal without splitting display
     /// substitutions.
-    func spans(intersecting range: Range<Int>,
+    public func spans(intersecting range: Range<Int>,
                activeLine: Range<Int>?) -> [RenderedEditorSpan] {
         guard range.lowerBound < range.upperBound else { return [] }
         let query = max(0, range.lowerBound)..<min(sourceLength, range.upperBound)
@@ -168,14 +168,14 @@ struct RenderedEditorPresentation: Sendable {
     }
 
     /// Every span in the document.
-    func spans(activeLine: Range<Int>?) -> [RenderedEditorSpan] {
+    public func spans(activeLine: Range<Int>?) -> [RenderedEditorSpan] {
         spans(intersecting: 0..<max(1, sourceLength), activeLine: activeLine)
     }
 
     /// The source line containing `offset`, including its newline.
     ///
     /// At an offset after a trailing newline this returns the empty final line.
-    func lineRange(containing offset: Int) -> Range<Int> {
+    public func lineRange(containing offset: Int) -> Range<Int> {
         let text = source as NSString
         let location = max(0, min(offset, text.length))
         let range = text.lineRange(for: NSRange(location: location, length: 0))
@@ -185,18 +185,18 @@ struct RenderedEditorPresentation: Sendable {
     // MARK: Caret movement
 
     /// Maps a source offset to the closest display offset.
-    func displayOffset(forSource offset: Int,
+    public func displayOffset(forSource offset: Int,
                        affinity: TextAffinity = .trailing) -> Int? {
         text.document.map.displayOffset(for: offset, affinity: affinity)
     }
 
     /// Maps a display offset back to a source offset.
-    func sourceOffset(forDisplay offset: Int,
+    public func sourceOffset(forDisplay offset: Int,
                       affinity: TextAffinity = .leading) -> Int {
         text.document.map.sourceOffset(for: offset, affinity: affinity)
     }
 
-    func isHiddenSourceOffset(_ offset: Int) -> Bool {
+    public func isHiddenSourceOffset(_ offset: Int) -> Bool {
         text.document.map.isHiddenSourceOffset(offset)
     }
 
@@ -206,7 +206,7 @@ struct RenderedEditorPresentation: Sendable {
     /// unit at a time. Outside it the caret moves through display positions,
     /// so collapsed markers are skipped and the caret never lands inside
     /// syntax that is not currently shown.
-    func nextSourceOffset(from offset: Int,
+    public func nextSourceOffset(from offset: Int,
                           direction: Int,
                           activeLine: Range<Int>?) -> Int {
         guard direction != 0 else { return clamp(offset) }

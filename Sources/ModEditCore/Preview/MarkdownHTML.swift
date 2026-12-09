@@ -15,7 +15,7 @@ import RenderedText
 /// All visible text is HTML-escaped before tags are added. Link targets are
 /// restricted to `http`, `https` and `mailto`. Raw HTML from the source is
 /// treated as literal text, never markup.
-enum MarkdownHTML {
+public enum MarkdownHTML {
 
     /// Converts Markdown to HTML.
     ///
@@ -27,7 +27,7 @@ enum MarkdownHTML {
     ///   local images become `<img>` elements so the preview's document base
     ///   URL can resolve them. Without it they remain alt text. Remote images
     ///   always remain alt text; `data:image` sources work either way.
-    static func render(_ source: String,
+    public static func render(_ source: String,
                        sourceAnchors: Bool = false,
                        baseURL: URL? = nil) -> String {
         do {

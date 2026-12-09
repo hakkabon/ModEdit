@@ -9,12 +9,13 @@ import PackageDescription
 let package = Package(
     name: "ModEdit",
     platforms: [
-        .macOS(.v13)
+        .macOS(.v13), .iOS(.v16)
     ],
     products: [
         .library(
             name: "ModEditCore",
             targets: ["ModEditCore"]),
+        .library(name: "ModEditAppKit", targets: ["ModEditAppKit"]),
         .executable(
             name: "ModEdit",
             targets: ["ModEditApp"]),
@@ -52,6 +53,17 @@ let package = Package(
             name: "ModEditCore",
             dependencies: [
                 "RenderedText",
+                .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
+                .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
+                .product(name: "SwiftLayout", package: "Swift-Layout"),
+                .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
+                .product(name: "LanguageTooling", package: "Language-Tooling"),
+            ], resources: [.copy("Resources/KaTeX")]),
+        .target(
+            name: "ModEditAppKit",
+            dependencies: [
+                "ModEditCore",
+                "RenderedText",
                 .product(name: "OrgLanguage", package: "Org-LanguageKit"),
                 .product(name: "AsciiDocLanguage", package: "AsciiDoc-LanguageKit"),
                 .product(name: "BibTeXLanguage", package: "BibTeX-LanguageKit"),
@@ -73,24 +85,25 @@ let package = Package(
                 .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
                 .product(name: "SwiftLayout", package: "Swift-Layout"),
                 .product(name: "CSSLanguage", package: "CSS-LanguageKit"),
-            ], resources: [.copy("Resources/KaTeX")]),
+            ]),
         .executableTarget(
             name: "ModEditApp",
-            dependencies: ["ModEditCore"],
+            dependencies: ["ModEditAppKit"],
             // Info.plist is consumed by scripts/make-app.sh when assembling the
             // .app bundle; SwiftPM must not treat it as a target resource.
             exclude: ["Resources/Info.plist"]),
         .executableTarget(
             name: "ModEditExperimentCLI",
             dependencies: [
-                "ModEditCore",
+                "ModEditAppKit",
                 .product(name: "PL0FrontendConformance", package: "PL0-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
             ]),
+        .testTarget(name: "ModEditCoreTests", dependencies: ["ModEditCore"]),
         .testTarget(
             name: "ModEditTests",
             dependencies: [
-                "ModEditCore",
+                "ModEditCore", "ModEditAppKit",
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),

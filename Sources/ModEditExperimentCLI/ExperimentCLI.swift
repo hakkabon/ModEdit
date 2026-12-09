@@ -1,6 +1,6 @@
 import Foundation
 import Darwin
-import ModEditCore
+import ModEditAppKit
 import PL0FrontendConformance
 
 @main

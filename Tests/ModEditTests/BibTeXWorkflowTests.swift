@@ -3,6 +3,7 @@ import Foundation
 import IncrementalParsing
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite(.serialized)
 struct BibTeXWorkflowTests {

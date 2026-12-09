@@ -1,6 +1,7 @@
 import Testing
 import AppKit
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("Preview scroll synchronisation", .serialized)
 @MainActor

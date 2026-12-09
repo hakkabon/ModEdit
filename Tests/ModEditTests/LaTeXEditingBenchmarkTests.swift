@@ -2,6 +2,7 @@ import AppKit
 import LaTeXLanguage
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 /// Run in release mode with MODEDIT_BENCHMARK=1. These stages use the
 /// production components independently so a slow layout cannot be mistaken

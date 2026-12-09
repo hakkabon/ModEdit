@@ -3,6 +3,7 @@ import PL0Language
 import IncrementalParsing
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 @Suite("PL/0 editor visualization", .serialized)
 @MainActor

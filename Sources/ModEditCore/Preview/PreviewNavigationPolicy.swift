@@ -7,8 +7,8 @@ import Foundation
 /// navigation (meta refresh, form submission, frame, scripted redirect) is
 /// cancelled. Clicked links never replace the preview: safe links are opened
 /// externally instead.
-enum PreviewNavigationPolicy {
-    enum Action: Equatable {
+public enum PreviewNavigationPolicy {
+    public enum Action: Equatable {
         /// Let the initial in-memory document load proceed.
         case allow
         /// Keep the current preview in place.
@@ -17,7 +17,7 @@ enum PreviewNavigationPolicy {
         case openExternally(URL)
     }
 
-    static func action(for url: URL?, isLinkActivated: Bool) -> Action {
+    public static func action(for url: URL?, isLinkActivated: Bool) -> Action {
         if isLinkActivated {
             guard let url,
                   let scheme = url.scheme?.lowercased(),

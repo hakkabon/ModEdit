@@ -1,3 +1,4 @@
+import ModEditCore
 import SwiftUI
 import UniformTypeIdentifiers
 

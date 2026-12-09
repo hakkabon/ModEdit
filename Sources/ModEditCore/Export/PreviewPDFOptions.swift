@@ -6,14 +6,14 @@ import Foundation
 /// Sizes are in PostScript points (72 per inch), matching WebKit's PDF
 /// coordinate space. The enum is `Codable` so the choice can live in the
 /// app-wide editor settings.
-enum PreviewPDFPageSize: String, CaseIterable, Codable, Identifiable, Sendable {
+public enum PreviewPDFPageSize: String, CaseIterable, Codable, Identifiable, Sendable {
     case letter
     case a4
     case legal
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .letter: return "US Letter"
         case .a4: return "A4"
@@ -21,7 +21,7 @@ enum PreviewPDFPageSize: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    var pointSize: CGSize {
+    public var pointSize: CGSize {
         switch self {
         case .letter: return CGSize(width: 612, height: 792)
         case .a4: return CGSize(width: 595.28, height: 841.89)
@@ -31,15 +31,15 @@ enum PreviewPDFPageSize: String, CaseIterable, Codable, Identifiable, Sendable {
 }
 
 /// Printable margin presets for preview PDF export.
-enum PreviewPDFMargin: String, CaseIterable, Codable, Identifiable, Sendable {
+public enum PreviewPDFMargin: String, CaseIterable, Codable, Identifiable, Sendable {
     case none
     case narrow
     case standard
     case wide
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .none: return "None"
         case .narrow: return "Narrow"
@@ -48,7 +48,7 @@ enum PreviewPDFMargin: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    var points: CGFloat {
+    public var points: CGFloat {
         switch self {
         case .none: return 0
         case .narrow: return 36
@@ -59,19 +59,21 @@ enum PreviewPDFMargin: String, CaseIterable, Codable, Identifiable, Sendable {
 }
 
 /// Page geometry and margins for one PDF export.
-struct PreviewPDFOptions: Equatable, Sendable {
-    var pageSize: PreviewPDFPageSize = .letter
-    var margin: PreviewPDFMargin = .standard
+public struct PreviewPDFOptions: Equatable, Sendable {
+    public init(pageSize: PreviewPDFPageSize = .letter, margin: PreviewPDFMargin = .standard) { self.pageSize = pageSize; self.margin = margin }
 
-    var pageRect: CGRect {
+    public var pageSize: PreviewPDFPageSize = .letter
+    public var margin: PreviewPDFMargin = .standard
+
+    public var pageRect: CGRect {
         CGRect(origin: .zero, size: pageSize.pointSize)
     }
 
-    var contentWidth: CGFloat {
+    public var contentWidth: CGFloat {
         max(1, pageRect.width - margin.points * 2)
     }
 
-    var contentHeight: CGFloat {
+    public var contentHeight: CGFloat {
         max(1, pageRect.height - margin.points * 2)
     }
 }
@@ -80,27 +82,29 @@ struct PreviewPDFOptions: Equatable, Sendable {
 ///
 /// `ClosedRange<CGFloat>` would carry the same values, but a named type keeps
 /// the pagination API readable and makes the finite-number validation obvious.
-struct PreviewPDFContentSpan: Equatable, Sendable {
-    let top: CGFloat
-    let bottom: CGFloat
+public struct PreviewPDFContentSpan: Equatable, Sendable {
+    public let top: CGFloat
+    public let bottom: CGFloat
 
-    init(top: CGFloat, bottom: CGFloat) {
+    public init(top: CGFloat, bottom: CGFloat) {
         self.top = top
         self.bottom = bottom
     }
 
-    var height: CGFloat { bottom - top }
-    var range: ClosedRange<CGFloat> { top...bottom }
+    public var height: CGFloat { bottom - top }
+    public var range: ClosedRange<CGFloat> { top...bottom }
 }
 
 /// The geometry reported by the offscreen web view before PDF capture.
-struct PreviewPDFContentMetrics: Equatable, Sendable {
+public struct PreviewPDFContentMetrics: Equatable, Sendable {
+    public init(height: CGFloat, spans: [PreviewPDFContentSpan]) { self.height = height; self.spans = spans }
+
     /// The full rendered height in CSS pixels, which WebKit maps 1:1 to points.
-    let height: CGFloat
+    public let height: CGFloat
 
     /// Line boxes and replaced elements that must not be split by a page break
     /// when a nearby gap exists.
-    let spans: [PreviewPDFContentSpan]
+    public let spans: [PreviewPDFContentSpan]
 }
 
 /// Chooses page boundaries for a continuously rendered preview.
@@ -111,12 +115,12 @@ struct PreviewPDFContentMetrics: Equatable, Sendable {
 /// break to the top of the first box that would cross the available content
 /// height. If the crossing box is taller than a page (for example a long table
 /// or image), the break stays at the regular interval and the box is split.
-enum PreviewPDFPagination {
+public enum PreviewPDFPagination {
     /// A page that is almost entirely blank is worse than splitting a line;
     /// only move a break backwards when it preserves most of the page.
     private static let minimumFillRatio: CGFloat = 0.2
 
-    static func pageRanges(contentHeight: CGFloat,
+    public static func pageRanges(contentHeight: CGFloat,
                            contentSpans: [PreviewPDFContentSpan],
                            pageContentHeight: CGFloat) -> [ClosedRange<CGFloat>] {
         guard contentHeight.isFinite, contentHeight > 0,

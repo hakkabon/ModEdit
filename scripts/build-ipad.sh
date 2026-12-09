@@ -11,6 +11,7 @@ esac
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 scripts/version.sh check
+python3 scripts/verify-core-boundary.py
 
 set -- -project "$root/iPad/ModEdit-iPad.xcodeproj" \
     -scheme ModEdit-iPad -destination "$destination" \

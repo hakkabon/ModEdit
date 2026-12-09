@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Testing
 @testable import ModEditCore
+@testable import ModEditAppKit
 
 struct LaTeXSectionContextTests {
     @Test func contextFollowsHierarchyAndEndsAtSiblingSections() throws {
