@@ -1,5 +1,5 @@
 {
-  "originHash" : "6d096f17e5bbb6782ca947233356fa502b7b9f86a4e8f6e3bf813748d58db73d",
+  "originHash" : "f99952b4a301751b1131b811c2438a7926ddcb6488ccbe7df5a60724945849bf",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -295,6 +295,15 @@
       "location" : "https://github.com/hakkabon/TerminalColors.git",
       "state" : {
         "revision" : "7e2d921425320e72822cbf5b8d17126b73655908",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "yaml-languagekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/YAML-LanguageKit.git",
+      "state" : {
+        "revision" : "eb0b3ddf83e8c3f6d787abf0ad55dc2b982f2c3e",
         "version" : "0.1.0"
       }
     }

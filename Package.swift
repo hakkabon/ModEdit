@@ -25,13 +25,13 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
-        .package(path: "../Org-LanguageKit"), // Development candidate; use public 0.1.0 after publication.
+        .package(url: "https://github.com/hakkabon/Org-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.2")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.4")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
-        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.5")),
+        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.6")),
         .package(url: "https://github.com/hakkabon/ModEdit-Bundled-Languages.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/JSON-LanguageKit.git", .upToNextMinor(from: "0.2.2")),
         .package(url: "https://github.com/hakkabon/Grammar-LanguageKit.git", .upToNextMinor(from: "0.3.1")),
@@ -40,7 +40,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/DOT-LanguageKit.git", .upToNextMinor(from: "0.2.5")),
         .package(url: "https://github.com/hakkabon/CSS-LanguageKit.git", .upToNextMinor(from: "0.2.3")),
         .package(url: "https://github.com/hakkabon/Swift-Layout.git", .upToNextMinor(from: "0.0.3")),
-        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.1.4")),
+        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.2.0")),
     ],
     targets: [
         .target(
