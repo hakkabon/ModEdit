@@ -47,6 +47,8 @@ open "$(swift build --show-bin-path)/ModEdit.app"
 
 The [build guide](Docs/EditorGuide.md#build-run-test) covers release packaging and benchmarks. The [iPad prototype](iPad/README.md) has its own app target.
 
+Markdown documents can begin with YAML front matter. Its fields receive grammar-based diagnostics and coloring, remain editable in source, and are omitted from preview/export. See [the supported metadata profile](Docs/MarkdownMetadata.md).
+
 ## Architecture
 
 `ModEditCore` contains the shared document/storage, highlighting and preview models for macOS and iOS. `ModEditAppKit` contains the native desktop shell and presentation. The iPad prototype links the core as a Swift package product. See [module boundaries and migration](Docs/CoreSplit.md).

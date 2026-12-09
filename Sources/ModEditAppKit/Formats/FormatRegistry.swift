@@ -21,15 +21,11 @@ struct FormatRegistry: Sendable {
         let grammar = GrammarEditorLanguageProvider()
         let dot = DOTEditorLanguageProvider()
         let css = CSSEditorLanguageProvider()
-        #if MODEDIT_STAGED_MARKDOWN
-        let metadataProviders: [any LanguageToolingProvider] = [MarkdownProvider.metadataProvider]
-        #else
-        let metadataProviders: [any LanguageToolingProvider] = []
-        #endif
         let embedded: [any LanguageToolingProvider] = [
             json, grammar, dot, css, PL0EditorLanguageProvider(),
+            MarkdownProvider.metadataProvider,
             BundledFormatLanguageProvider(format: LaTeXFormat()),
-        ] + metadataProviders
+        ]
         let registry = FormatRegistry(
             providers: [
                 PL0EditorLanguageProvider(),

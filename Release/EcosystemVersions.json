@@ -48,10 +48,10 @@
     {"name":"Grammar-DiagramKit","swiftPMIdentity":"grammar-diagramkit","tag":"0.1.0","layer":1,"role":"support","directDependency":false},
 
     {"name":"Compiler","swiftPMIdentity":"compiler","tag":"0.10.2","layer":2,"role":"tooling","directDependency":false},
-    {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.5","layer":2,"role":"tooling","directDependency":true},
+    {"name":"Language-Tooling","swiftPMIdentity":"language-tooling","tag":"0.10.6","layer":2,"role":"tooling","directDependency":true},
 
     {"name":"YAML-LanguageKit","swiftPMIdentity":"yaml-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":false},
-    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.1.4","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"Markdown-LanguageKit","swiftPMIdentity":"markdown-languagekit","tag":"0.2.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"LaTeX-LanguageKit","swiftPMIdentity":"latex-languagekit","tag":"0.4.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Org-LanguageKit","swiftPMIdentity":"org-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"AsciiDoc-LanguageKit","swiftPMIdentity":"asciidoc-languagekit","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},

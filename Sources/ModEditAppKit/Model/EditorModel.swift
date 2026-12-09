@@ -431,7 +431,7 @@ final class EditorModel: ObservableObject {
                       !Task.isCancelled else { return }
                 languageAnalysis = result
                 pl0Visualization = PL0EditorVisualization(analysis: result,
-                    insertionReplacements: ["json", "bibtex", "asciidoc", "org"].contains(format.id) ? suggestedReplacements : nil)
+                    insertionReplacements: ["json", "bibtex", "asciidoc", "org", "markdown"].contains(format.id) ? suggestedReplacements : nil)
                 return
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }

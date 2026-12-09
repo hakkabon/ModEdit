@@ -28,20 +28,67 @@ final class EditorHighlightScheduler {
     }
 
     private var providerHighlightRevision: UInt64?
+    private var metadataHighlightRevision: UInt64?
+    private var metadataColorExtent: Int?
+
+    /// Child colors are display-only. Clearing this bounded prefix restores
+    /// the host's checkpointed styling without re-highlighting the document.
+    private func clearMetadataColors() {
+        guard let textView, !textView.hasMarkedText(), let layout = textView.layoutManager,
+              let extent = metadataColorExtent else { return }
+        let length = min(extent, textView.textStorage?.length ?? 0)
+        if length > 0 { layout.removeTemporaryAttribute(.foregroundColor, forCharacterRange: NSRange(location: 0, length: length)) }
+        metadataColorExtent = nil
+    }
+
+    private func applyMetadataColors() {
+        guard let textView, !textView.hasMarkedText(), let storage = textView.textStorage,
+              let layout = textView.layoutManager else { return }
+        guard model.format.id == "markdown", let analysis = model.languageAnalysis,
+              analysis.languageID == "markdown", analysis.revision.rawValue == model.textRevision,
+              analysis.revision.rawValue == model.documentTextGeneration else {
+            clearMetadataColors(); metadataHighlightRevision = nil; return
+        }
+        guard metadataHighlightRevision != model.textRevision else { return }
+        clearMetadataColors()
+        let colors = Dictionary(uniqueKeysWithValues: TokenKind.allCases.map {
+            (String(describing: $0), model.preferences.theme.color(for: $0))
+        })
+        for token in analysis.tokens where token.modifiers.contains("embedded.yaml-metadata") {
+            guard token.range.location >= 0, token.range.length > 0,
+                  token.range.upperBound <= storage.length, let color = colors[token.classification] else { continue }
+            layout.addTemporaryAttribute(.foregroundColor, value: color,
+                forCharacterRange: NSRange(location: token.range.location, length: token.range.length))
+            metadataColorExtent = max(metadataColorExtent ?? 0, token.range.upperBound)
+        }
+        metadataHighlightRevision = model.textRevision
+    }
 
     func invalidateTheme() {
         providerHighlightRevision = nil
+        metadataHighlightRevision = nil
+        clearMetadataColors()
         highlighter = nil
         highlighterFormatID = nil
     }
 
     func invalidateText() {
         providerHighlightRevision = nil
+        metadataHighlightRevision = nil
+        clearMetadataColors()
         dirty = DirtyRange()
         highlighter?.invalidateCheckpoints()
     }
 
     func noteEdit(_ range: NSRange, delta: Int) {
+        if let extent = metadataColorExtent { metadataColorExtent = max(extent, extent + delta) }
+        metadataHighlightRevision = nil
+        // didProcessEditing runs before NSLayoutManager has consumed the edit.
+        // Touching its temporary attributes here can address the old glyph
+        // ranges against the new, shorter storage. Let TextKit finish first.
+        if model.format.id == "markdown" || metadataColorExtent != nil {
+            Task { @MainActor [weak self] in self?.applyProviderHighlighting() }
+        }
         highlighter?.noteEdit(editedRange: range, changeInLength: delta)
     }
 
@@ -141,6 +188,9 @@ final class EditorHighlightScheduler {
     /// Provider colors are applied only to the matching source revision and
     /// never during marked-text composition. No grammar is copied into the UI.
     func applyProviderHighlighting() {
+        if !model.format.usesProviderHighlighting { applyMetadataColors(); return }
+        clearMetadataColors()
+        metadataHighlightRevision = nil
         guard model.format.usesProviderHighlighting,
               let textView, !textView.hasMarkedText(), let storage = textView.textStorage,
               let analysis = model.languageAnalysis,

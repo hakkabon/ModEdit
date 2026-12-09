@@ -8,12 +8,18 @@ The language kit owns its executable Grammar lexical/BNF definition, using Lexer
 
 Metadata is opaque to Markdown links, tables, math and code-fence discovery. Markdown references and rename continue to operate in the body. Embedded source ranges are UTF-16 offsets into the original document; metadata never becomes a separately copied user document.
 
-Development candidates: YAML-LanguageKit 0.1.0, Language-Tooling 0.10.6 and Markdown-LanguageKit 0.2.0. Public publication and final standalone pins are pending approval. Temporary package edits are used only for integration testing.
+## Availability
 
-## Published-package builds
+Enabled in ordinary builds through published Markdown-LanguageKit **0.2.0**, Language-Tooling **0.10.6** and YAML-LanguageKit **0.1.0**. No environment flag or SwiftPM edit override is required. ModEdit's manifest and resolved lock require the public APIs that provide the integration.
 
-The default build uses the published Markdown-LanguageKit 0.1.4 and Language-Tooling 0.10.5 APIs. The front-matter integration remains staged while Markdown 0.2.0 and Tooling 0.10.6 await publication. Ordinary builds do not require those unpublished tags or local package edits. Consequently the default build retains the published Markdown behavior; YAML front-matter analysis and preview omission are development-only until that release handoff.
+Markdown 0.2.0 is published at `1fb9f7450d7afddf631377fb8b39ed7e76920a96`; Tooling 0.10.6 is published at `a1b120214628409781d86f327c09b93310e3a269`. YAML 0.1.0 remains unchanged.
 
-Maintainers can test the staged sibling checkouts explicitly: first edit `language-tooling` and `markdown-languagekit` to their sibling paths using SwiftPM, then run `MODEDIT_STAGED_MARKDOWN=1 swift test`. The option selects the candidate API requirements and enables the metadata integration tests. Unedit both packages afterward. Keep this option unset for normal public builds.
+## Editing behavior
 
-The public-default regression run passes 397 tests. Metadata-specific tests compile only in staged mode. The dependency audit passes with no edited dependencies; its previously documented Incremental-Parsing version drift is unchanged.
+The kit's revision-checked YAML tokens color the metadata body through display-only layout attributes. Markdown retains its checkpointed host highlighting. Editing clears the old metadata colors; deleting a header cannot leave YAML styles on the following prose. Marked-text composition is left untouched.
+
+Problems repairs include missing inline YAML delimiters and missing header closers. Multiline fixes display `↵` in their inline ghost, insert actual document line endings when accepted, and support ordinary undo. Metadata stays editable in source while preview and export omit it.
+
+## Validation
+
+The public release handoff passes 100 Markdown kit tests, 37 Language-Tooling tests and 401 editor tests, plus the Markdown stdio smoke test. Editor window tests cover metadata coloring, header deletion, linked repairs, undo, stale-action rejection and keeping the body visible after an unfinished header. The generic iPad Simulator build and shared-core boundary check pass with the same published dependencies.

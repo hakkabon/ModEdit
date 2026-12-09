@@ -1,5 +1,5 @@
 {
-  "originHash" : "3bec541dc09eca2a13cb819d79b5f7d1178d64a8603836832e13791162e21686",
+  "originHash" : "efdc08f8a95290720f309cd8e646c097ffe4ad0cbba594577db814196d96fecd",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Language-Tooling.git",
       "state" : {
-        "revision" : "a247f6a9598758be29a54577ae4836d0e5b33792",
-        "version" : "0.10.5"
+        "revision" : "a1b120214628409781d86f327c09b93310e3a269",
+        "version" : "0.10.6"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "3d32e7fe3783626f7099508917acd4c108e24910",
-        "version" : "0.1.4"
+        "revision" : "1fb9f7450d7afddf631377fb8b39ed7e76920a96",
+        "version" : "0.2.0"
       }
     },
     {
@@ -322,6 +322,15 @@
       "location" : "https://github.com/hakkabon/TerminalColors.git",
       "state" : {
         "revision" : "7e2d921425320e72822cbf5b8d17126b73655908",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "yaml-languagekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/YAML-LanguageKit.git",
+      "state" : {
+        "revision" : "eb0b3ddf83e8c3f6d787abf0ad55dc2b982f2c3e",
         "version" : "0.1.0"
       }
     }

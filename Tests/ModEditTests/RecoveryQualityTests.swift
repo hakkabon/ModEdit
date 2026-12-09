@@ -8,12 +8,32 @@ import WebKit
 /// Exercises the same revision-bound action as a Problems button, then lets
 /// SwiftUI deliver the replacement to TextKit and its real undo manager.
 extension LivePreviewWindowTests {
-    #if MODEDIT_STAGED_MARKDOWN
-    @Test func stagedMetadataRecoverySupportsUndo() async throws {
+    @Test func markdownMetadataColorsTrackRevisionWithoutChangingSource() async throws {
+        let source = "---\ncount: 123\n---\n\nBody 456\n"
+        try await withRecoveryWindow(.markdownText, source) { model, editor, _ in
+            let layout = try #require(editor.layoutManager)
+            let offset = (source as NSString).range(of: "123").location
+            try await waitForRecovery {
+                (layout.temporaryAttribute(.foregroundColor, atCharacterIndex: offset, effectiveRange: nil) as? NSColor)?.usingColorSpace(.deviceRGB)
+                    == model.preferences.theme.color(for: .number).usingColorSpace(.deviceRGB)
+            }
+            #expect(editor.string == source)
+            editor.insertText("Body 456\n", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            #expect(layout.temporaryAttribute(.foregroundColor, atCharacterIndex: 0, effectiveRange: nil) == nil)
+            #expect(editor.string == "Body 456\n")
+        }
+    }
+
+    @Test func markdownHeaderClosingRepairKeepsTheBodyVisible() async throws {
+        try await recoveryQualityAcrossEditorFormats(type: .markdownText,
+            prefix: "---\ntitle: 😀\n", closer: "---\n", suffix: "\n# Body\n")
+    }
+
+    @Test func markdownMetadataRecoverySupportsUndo() async throws {
         try await recoveryQualityAcrossEditorFormats(type: .markdownText,
             prefix: "---\ntitle: 😀\ntags: [one", closer: "]", suffix: "\n---\n\n# Body\n")
     }
-    #endif
 
     @Test(arguments: [
         (UTType.latex, "Unrelated 😀 paragraph.\n\\begin{align}x\n", "\\end{align}", ""),

@@ -43,9 +43,8 @@ public enum RenderedHTML {
         let anchor = anchored(lines.line(at: block.sourceRange.lowerBound),
                               enabled: sourceAnchors)
 
-        if block.kind.rawValue == "frontMatter" { return "" }
         switch block.kind {
-        case .blank:
+        case .blank, .frontMatter:
             return ""
         case .heading:
             let level = block.runs.compactMap(\.attributes.headingLevel).first ?? 1
@@ -73,7 +72,7 @@ public enum RenderedHTML {
                                allowsLocalImages: allowsLocalImages)
         case .thematicBreak:
             return "<hr\(anchor)>"
-        default:
+        case .htmlBlock, .other:
             // Raw HTML is source text, not markup. Rendering it through the
             // inline path keeps every character escaped and visible.
             let content = inlineHTML(block.runs, source: source,

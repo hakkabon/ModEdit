@@ -5,13 +5,6 @@
 // ecosystem tag snapshot in Release/EcosystemVersions.json. See
 // Docs/Versioning.md.
 import PackageDescription
-import Foundation
-
-// The metadata integration is still a development candidate. A normal build
-// must resolve published APIs without relying on untracked package edits.
-let stagedMarkdown = ProcessInfo.processInfo.environment["MODEDIT_STAGED_MARKDOWN"] == "1"
-let metadataSettings: [SwiftSetting] = stagedMarkdown ? [.define("MODEDIT_STAGED_MARKDOWN")] : []
-
 let package = Package(
     name: "ModEdit",
     platforms: [
@@ -37,7 +30,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.4")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
-        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: stagedMarkdown ? "0.10.6" : "0.10.5")),
+        .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.6")),
         .package(url: "https://github.com/hakkabon/ModEdit-Bundled-Languages.git", .upToNextMinor(from: "0.1.0")),
         .package(url: "https://github.com/hakkabon/JSON-LanguageKit.git", .upToNextMinor(from: "0.2.2")),
         .package(url: "https://github.com/hakkabon/Grammar-LanguageKit.git", .upToNextMinor(from: "0.3.1")),
@@ -46,7 +39,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/DOT-LanguageKit.git", .upToNextMinor(from: "0.2.5")),
         .package(url: "https://github.com/hakkabon/CSS-LanguageKit.git", .upToNextMinor(from: "0.2.3")),
         .package(url: "https://github.com/hakkabon/Swift-Layout.git", .upToNextMinor(from: "0.0.3")),
-        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: stagedMarkdown ? "0.2.0" : "0.1.4")),
+        .package(url: "https://github.com/hakkabon/Markdown-LanguageKit.git", .upToNextMinor(from: "0.2.0")),
     ],
     targets: [
         .target(
@@ -91,7 +84,7 @@ let package = Package(
                 .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
                 .product(name: "SwiftLayout", package: "Swift-Layout"),
                 .product(name: "CSSLanguage", package: "CSS-LanguageKit"),
-            ], swiftSettings: metadataSettings),
+            ]),
         .executableTarget(
             name: "ModEditApp",
             dependencies: ["ModEditAppKit"],
@@ -113,6 +106,6 @@ let package = Package(
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
-            ], swiftSettings: metadataSettings),
+            ]),
     ]
 )
