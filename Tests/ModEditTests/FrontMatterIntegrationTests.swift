@@ -1,3 +1,4 @@
+#if MODEDIT_STAGED_MARKDOWN
 import Foundation
 import Testing
 import IncrementalParsing
@@ -19,3 +20,5 @@ struct FrontMatterIntegrationTests {
         #expect(html.contains("Visible body"))
     }
 }
+
+#endif

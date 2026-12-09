@@ -22,7 +22,7 @@ struct OrgIntegrationTests {
     @MainActor @Test func openingByDeclaredIdentifierAndExtensionWorksBeforeSystemRegistration() throws {
         let document = ModEditDocument()
         try document.read(from: Data("* Title\n".utf8), ofType: "io.github.hakkabon.org-source")
-        #expect(document.buffer.currentFormat.id == "org")
+        #expect(document.buffer.currentFormat.id == "org", "UTI: \(OrgFormat().contentTypes.map(\.identifier)); URL: \(String(describing: document.fileURL))")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".ORG")
         defer { try? FileManager.default.removeItem(at: url) }
         try Data("* Title\n".utf8).write(to: url)

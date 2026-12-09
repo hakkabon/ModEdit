@@ -8,13 +8,19 @@ import WebKit
 /// Exercises the same revision-bound action as a Problems button, then lets
 /// SwiftUI deliver the replacement to TextKit and its real undo manager.
 extension LivePreviewWindowTests {
+    #if MODEDIT_STAGED_MARKDOWN
+    @Test func stagedMetadataRecoverySupportsUndo() async throws {
+        try await recoveryQualityAcrossEditorFormats(type: .markdownText,
+            prefix: "---\ntitle: 😀\ntags: [one", closer: "]", suffix: "\n---\n\n# Body\n")
+    }
+    #endif
+
     @Test(arguments: [
         (UTType.latex, "Unrelated 😀 paragraph.\n\\begin{align}x\n", "\\end{align}", ""),
         (.json, #"{"note":"😀","items":[1"#, "]}", ""),
         (.cssText, "/* 😀 */ body { color: red; ", "}", ""),
         (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
-        (.markdownText, "---\ntitle: 😀\ntags: [one", "]", "\n---\n\n# Body\n"),
         (.asciiDocSource, "= Title 😀\n\nA *broken", "*", "\n"),
         (.asciiDocSource, "= Title\n\n----\ncode\n", "----\n", ""),
         (.orgSource, "* TODO Title 😀\n\nA *broken", "*", "\n"),

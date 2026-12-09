@@ -21,6 +21,9 @@ protocol DocumentFormat: Sendable {
     var displayName: String { get }
     /// Uniform type identifiers this format handles.
     var contentTypes: [UTType] { get }
+    /// Declared identifiers plus any system aliases accepted when reading.
+    /// UTType can canonicalize an imported identifier to another app's alias.
+    var contentTypeIdentifiers: [String] { get }
     /// File extensions typically used by this format.
     var fileExtensions: [String] { get }
 
@@ -57,6 +60,7 @@ protocol DocumentFormat: Sendable {
 }
 
 extension DocumentFormat {
+    var contentTypeIdentifiers: [String] { contentTypes.map(\.identifier) }
     var usesProviderHighlighting: Bool { false }
     var supportsPreview: Bool { makePreviewRenderer() != nil }
     var supportsRenderedEditing: Bool { false }

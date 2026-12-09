@@ -4,8 +4,10 @@ import IncrementalParsing
 import LanguageTooling
 import UniformTypeIdentifiers
 
+private let asciiDocTypeIdentifier = "io.github.hakkabon.asciidoc"
+
 extension UTType {
-    static let asciiDocSource = UTType(importedAs: "io.github.hakkabon.asciidoc", conformingTo: .plainText)
+    static let asciiDocSource = UTType(importedAs: asciiDocTypeIdentifier, conformingTo: .plainText)
 }
 
 /// All lexical rules and syntax projection live in the language kit.
@@ -13,6 +15,7 @@ struct AsciiDocFormat: DocumentFormat {
     let id = "asciidoc"
     let displayName = "AsciiDoc"
     let contentTypes: [UTType] = [.asciiDocSource]
+    var contentTypeIdentifiers: [String] { [asciiDocTypeIdentifier] + contentTypes.map(\.identifier) }
     let fileExtensions = ["adoc", "asciidoc", "asc"]
     let usesProviderHighlighting = true
     // Capability queries must not construct a parser/preview session.

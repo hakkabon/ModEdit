@@ -141,7 +141,11 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
         self.documentURI = documentURI
         self.format = format
         latexParser = format is LaTeXFormat ? try LaTeXParser() : nil
+        #if MODEDIT_STAGED_MARKDOWN
         markdownSession = format is MarkdownFormat ? MarkdownHostProvider().makeToolingSession(documentURI: documentURI) : nil
+        #else
+        markdownSession = format is MarkdownFormat ? MarkdownProvider().makeToolingSession(documentURI: documentURI) : nil
+        #endif
         tokenizer = try Tokenizer(
             rules: format.highlightRules, scanner: format.scanner)
     }

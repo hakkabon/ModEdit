@@ -248,7 +248,7 @@ final class ModEditDocument: NSDocument {
             $0.fileExtensions.contains { $0.caseInsensitiveCompare(fileExtension) == .orderedSame }
         }) { return known }
         if let known = registry.allFormats.first(where: {
-            $0.contentTypes.contains { $0.identifier == typeName }
+            $0.contentTypeIdentifiers.contains { $0.caseInsensitiveCompare(typeName) == .orderedSame }
         }), fileExtension == nil { return known }
         if let fileExtension,
            let type = UTType(filenameExtension: fileExtension) {

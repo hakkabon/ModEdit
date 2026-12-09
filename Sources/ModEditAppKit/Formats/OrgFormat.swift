@@ -4,8 +4,10 @@ import IncrementalParsing
 import LanguageTooling
 import UniformTypeIdentifiers
 
+private let orgTypeIdentifier = "io.github.hakkabon.org-source"
+
 extension UTType {
-    static let orgSource = UTType(importedAs: "io.github.hakkabon.org-source", conformingTo: .plainText)
+    static let orgSource = UTType(importedAs: orgTypeIdentifier, conformingTo: .plainText)
 }
 
 /// All lexical rules and syntax projection live in the language kit.
@@ -13,6 +15,7 @@ struct OrgFormat: DocumentFormat {
     let id = "org"
     let displayName = "Org"
     let contentTypes: [UTType] = [.orgSource]
+    var contentTypeIdentifiers: [String] { [orgTypeIdentifier] + contentTypes.map(\.identifier) }
     let fileExtensions = ["org"]
     let usesProviderHighlighting = true
     // Capability queries must not construct a parser/preview session.

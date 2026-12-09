@@ -1,5 +1,5 @@
 {
-  "originHash" : "f99952b4a301751b1131b811c2438a7926ddcb6488ccbe7df5a60724945849bf",
+  "originHash" : "3bec541dc09eca2a13cb819d79b5f7d1178d64a8603836832e13791162e21686",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -137,6 +137,15 @@
       }
     },
     {
+      "identity" : "language-tooling",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/Language-Tooling.git",
+      "state" : {
+        "revision" : "a247f6a9598758be29a54577ae4836d0e5b33792",
+        "version" : "0.10.5"
+      }
+    },
+    {
       "identity" : "latex-languagekit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
@@ -182,11 +191,29 @@
       }
     },
     {
+      "identity" : "markdown-languagekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
+      "state" : {
+        "revision" : "3d32e7fe3783626f7099508917acd4c108e24910",
+        "version" : "0.1.4"
+      }
+    },
+    {
       "identity" : "modedit-bundled-languages",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/ModEdit-Bundled-Languages.git",
       "state" : {
         "revision" : "18458ebc53fc0f7bc5fcc38a3495732b1ca1cd57",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "org-languagekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hakkabon/Org-LanguageKit.git",
+      "state" : {
+        "revision" : "447f901d73aa4f57056c10a70bdc7ae53dc888c9",
         "version" : "0.1.0"
       }
     },
@@ -295,15 +322,6 @@
       "location" : "https://github.com/hakkabon/TerminalColors.git",
       "state" : {
         "revision" : "7e2d921425320e72822cbf5b8d17126b73655908",
-        "version" : "0.1.0"
-      }
-    },
-    {
-      "identity" : "yaml-languagekit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hakkabon/YAML-LanguageKit.git",
-      "state" : {
-        "revision" : "eb0b3ddf83e8c3f6d787abf0ad55dc2b982f2c3e",
         "version" : "0.1.0"
       }
     }

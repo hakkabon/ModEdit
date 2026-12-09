@@ -27,7 +27,7 @@ extension AsciiDocIntegrationTests {
     @MainActor @Test func openingByDeclaredIdentifierOrExtensionNeedsNoSystemRegistration() throws {
         let document = ModEditDocument()
         try document.read(from: Data("= Title\n".utf8), ofType: "io.github.hakkabon.asciidoc")
-        #expect(document.buffer.currentFormat.id == "asciidoc")
+        #expect(document.buffer.currentFormat.id == "asciidoc", "UTI: \(AsciiDocFormat().contentTypes.map(\.identifier)); URL: \(String(describing: document.fileURL))")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".ADOC")
         defer { try? FileManager.default.removeItem(at: url) }
         try Data("= Title\n".utf8).write(to: url)

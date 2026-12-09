@@ -25,7 +25,7 @@ Code that starts the macOS shell must import/link `ModEditAppKit`. Shared model/
 
 The iPad UI remains the existing DOT-focused prototype. This split provides the shared substrate for adopting the other language providers and richer native editing features; it does not claim desktop feature parity. Signing and physical-device provisioning remain in the existing iPad build workflow.
 
-The previously staged Org and Markdown/YAML package release handoffs remain separate from this refactoring. The portable Markdown projection accepts the published baseline while retaining front-matter omission when the staged provider supplies that block kind.
+Org and YAML 0.1.0 are published and the Org path dependency has been replaced with its public URL. The unreleased Markdown metadata integration is explicitly opt-in; normal builds use published Markdown 0.1.4 and Tooling 0.10.5 with no edit overrides. See the Markdown metadata guide for staged development. The portable projection also accepts newer front-matter block kinds when supplied by the staged provider.
 
 ## Checks
 
