@@ -57,6 +57,7 @@ let package = Package(
                 .product(name: "SwiftLayout", package: "Swift-Layout"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
+                .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
             ], resources: [.copy("Resources/KaTeX")]),
         .target(
             name: "ModEditAppKit",

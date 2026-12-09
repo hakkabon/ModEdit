@@ -84,10 +84,11 @@
 
 ## iPad prototype
 
-A native DOT editor for iPadOS 17 is available in [iPad](../iPad/README.md).
-It uses the existing language services and Swift-Layout graph preview with
-a SwiftUI document browser and UIKit source editor. Its toolbar exports the
-current graph as a self-contained HTML page or a Letter-size vector PDF.
+A native Markdown and DOT editor for iPadOS 17 is available in [iPad](../iPad/README.md).
+It uses a UIKit document browser/source editor with shared language services,
+Markdown diagnostics and repair undo/redo, a rendered Markdown preview, and
+Swift-Layout graph output. DOT can be exported as HTML or vector PDF.
+See [Markdown adoption](iPadMarkdown.md) for the supported profile.
 
 ## Requirements
 
@@ -1148,7 +1149,7 @@ Tests/ModEditTests/                 Swift Testing suites
   accounting, but a grapheme such as a composed emoji can occupy several columns.
 * **Desktop and iPad have different scope.** The macOS client uses ModEditAppKit.
   ModEditCore supports macOS/iOS without UI-framework imports; the native iPadOS
-  17 client currently provides the DOT workflow, not desktop feature parity.
+  17 client provides Markdown and DOT workflows, not desktop feature parity.
   See [the core split](CoreSplit.md) and [iPad setup](../iPad/README.md).
 * **Parser reuse is conservative and region-based.** The reference LL parser
   memoizes clean and recovered grammar regions, including recovery evidence.

@@ -1,81 +1,95 @@
-# Native iPad prototype
+# Native iPad editor
 
-This DOT editor uses SwiftUI's document browser and a UIKit source editor.
-Open a `.dot` or `.gv` text file from Files, edit it, inspect Problems,
-apply a proposed repair, and save through the native document interface.
-The document browser also creates a new graph. New files use UTF-8; opened files retain their detected encoding and byte-order mark.
-The browser allows existing files regardless of their registered file type;
-opening uses the shared TextIO decoder before treating the text as DOT.
+The iPadOS 17 client supports **Markdown and DOT**. In the native document
+browser, choose Create Document and then **Markdown document** or **DOT graph**.
+Open existing `.md`, `.markdown`, `.mdown`, `.dot` and `.gv` files from Files.
+Unknown text extensions retain the original DOT fallback. TextIO detects the
+encoding and byte-order mark; saves preserve them. New documents use UTF-8.
 
-The toolbar's Export menu writes the current graph as a self-contained HTML
-page or a Letter-size vector PDF. Export is enabled only while the graph
-matches the current source revision, so a stale preview cannot be exported by
-accident. HTML uses the same `DOTSVG` projection as the macOS DOT export. PDF
-uses `DOTPDFRenderer`, which draws the shared `DOTPreviewDrawing` with Core
-Graphics and Core Text and scales large graphs to fit the printable area.
+## Markdown authoring
 
-Diagnostics and highlighting use `LanguageToolingDocument` with
-`DOTProvider`. Graph projection uses `DOTProviderSession`. The app links the local ModEdit package's `ModEditCore` product. Graph layout, SVG/PDF export, text storage and encoding are compiled once in that core; the Xcode project no longer compiles individual macOS source files. The preview calls Swift-Layout's native layout engine through the core.
-The app shows the source and graph side by side at regular widths and stacks
-them in narrow windows. Preview and Problems can each be hidden.
+Type in the UIKit source editor, see diagnostics in **Problems**, and apply a
+language-owned repair. The rendered preview follows accepted source revisions.
+Leading YAML metadata remains editable and colored in source and is omitted
+from preview. Markdown table, metadata-delimiter and header-closing repairs use
+the same published provider as the desktop language services. Click a diagnostic
+to select its source range. **Undo** and **Redo** include applied repairs.
 
-## Build
+For example, enter:
 
-The prototype requires iPadOS 17 or newer and Xcode 16.3 or newer.
+```markdown
+---
+title: Hidden metadata
+tags: [one
+---
+
+# iPad authoring
+
+Body with **strong** text.
+```
+
+Problems offers **Insert “]”**. Apply it, undo and redo it, then choose
+**Documents** to save and close. Reopen the `.md` file: the repaired source,
+heading preview and metadata remain intact. See [architecture and scope](../Docs/iPadMarkdown.md).
+
+## DOT authoring
+
+The existing graph preview, linked source ranges, diagnostics and delimiter
+repairs remain available. Export writes a self-contained HTML graph or Letter-size
+vector PDF. Export is enabled only when its graph matches the source generation.
+During an invalid edit, the previous graph can remain visible, but its source
+links and export are disabled. DOT retains the desktop graph/source limits.
+
+## Shared services and native responsibilities
+
+`ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced
+source transitions, incremental Markdown authoring session, safe HTML/math
+rendering, and DOT geometry/export. The app imports that package product rather
+than compiling copies of core source files.
+
+The native `UIDocumentBrowserViewController` offers the explicit creation choice.
+`UIDocument` owns file coordination and saving. Its background writes use the
+core's atomic text/encoding snapshot. A document stays open if closing/saving
+fails. Scoped file access lasts until the document closes. The source view
+protects marked-text composition; revision-bound repairs use UITextView's native
+undo manager. Source and preview sit side by side at regular widths and stack
+in narrow windows. Preview and Problems can each be hidden.
+
+## Build and test
+
+Xcode 16.3 or newer and iPadOS 17 or newer are required. The local ModEdit package
+resolves published GitHub dependencies; no package edits or deployment overrides
+are needed.
 
 ```sh
 scripts/build-ipad.sh
-```
-
-DOT-LanguageKit 0.2.5 and Language-Tooling 0.10.5 declare iOS 14 support.
-The app targets iPadOS 17. Xcode and the build script now build the package
-graph using its declared deployment minima.
-
-The UI test creates a document, types a graph, verifies the preview and the
-enabled Export menu, removes a closing brace, applies the suggested repair, and
-reopens the saved file. Run it on an installed iPad simulator with its device
-identifier.
-
-```sh
+xcrun simctl list devices available
 scripts/build-ipad.sh 'platform=iOS Simulator,id=YOUR-IPAD-SIMULATOR-ID' test
 ```
 
-The Xcode project is `iPad/ModEdit-iPad.xcodeproj`. Dependencies resolve
-from the local ModEdit package and its GitHub dependencies. Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.1 are published; no local edit overrides are required. The script builds an ad-hoc-signed Simulator app at
+The UI suite exercises DOT creation/repair/save/reopen and Markdown creation,
+metadata diagnostics, preview, repair, undo/redo, save and reopen. Core tests also
+cover Unicode/CRLF ranges, canonically equivalent source spellings, incremental
+versus fresh preview, unchanged revisions, and atomic rejection of stale edits.
+
+The Xcode project is `iPad/ModEdit-iPad.xcodeproj`. Simulator output is
 `iPad/DerivedData/Build/Products/Debug-iphonesimulator/ModEdit-iPad.app`.
-For a physical iPad, use your development team identifier and the device
-identifier shown by Xcode. The script selects the device SDK and automatic
-development signing.
+Set `MODEDIT_DERIVED_DATA` to select another build directory.
+
+For a paired device, configure your Apple development team and enable Developer
+Mode, then run:
 
 ```sh
 MODEDIT_SIGNING_TEAM=YOUR_TEAM_ID scripts/build-ipad.sh \
     'platform=iOS,id=YOUR_IPAD_DEVICE_ID' test
 ```
 
-Use `build` as the second argument to build without running the test.
-The device must be paired with Xcode, unlocked, and have Developer Mode
-enabled. Automatic signing requires an Apple development account configured
-in Xcode. In Xcode's Signing & Capabilities pane, select the same team when
-building directly from the project.
+Use `build` instead of `test` to build without running the suite. Xcode Run installs and launches on a paired device.
+Physical-device and input-method checks should complement Simulator automation.
 
-Set `MODEDIT_DERIVED_DATA` to reuse a build directory at a different path.
+## Current verification
 
-The preview supports the same DOT subset and graph limits as the macOS editor.
-During invalid edits the previous graph remains visible. Source links and
-suggested fixes apply only to the source revision they describe.
-
-## Verification
-
-The app built with the iOS 18.5 SDK using published dependency tags and their
-declared platform minima. No deployment-target override is required.
-
-The complete create, edit, preview, repair, save, and reopen UI test passed on
-an iPad Air (4th generation) running iPadOS 27.0.1 and an iPad Pro 11-inch
-simulator running iPadOS 17. The test handles both document launch screens.
-
-Language-Tooling's 19 tests, DOT-LanguageKit's 4 tests, and ModEdit's macOS DOT
-layout regression passed with the compatibility patches.
-
-### Shared-core adoption
-
-The core-split increment passed the create/edit/preview/repair/save/reopen UI test on the iPad Pro 11-inch (4th generation), iPadOS 17.0 simulator using Xcode 16.4. The shared core also passed its macOS regression suite. See [module ownership and current scope](../Docs/CoreSplit.md). The iPad UI remains DOT-focused; the shared core now supplies the substrate for adopting additional providers without copying desktop source files.
+The Markdown/DOT UI suite passed on the iPad Pro 11-inch (4th generation),
+iPadOS 17.0 Simulator. Markdown repair undo/redo also passed after rotation.
+The shared/macOS regression suite passed 408 tests. CI runs the native workflows
+on an available iPadOS 17-or-newer Simulator; device testing remains separate.

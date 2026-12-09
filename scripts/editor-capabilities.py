@@ -42,9 +42,9 @@ lines += ['', '## Scope and evidence', '',
     'These cover actual source ranges, preview content, repair application, stale actions and undo.', '',
     '## Platforms', '',
     'The shared core supports macOS 13/iOS 16 and has a UI-import boundary check.',
-    'The native iPadOS 17 client currently exposes the DOT create/edit/preview/repair/save workflow.',
+    'The native iPadOS 17 client exposes Markdown and DOT create/edit/preview/repair/save workflows.',
     'A generic Simulator build checks compilation; the documented destination-specific UI test',
-    'checks interaction. This table does not advertise the desktop formats as iPad features.',
+    'checks interaction, including Markdown repair undo/redo. Hybrid editing and other desktop formats are not yet iPad features.',
     'See [core boundaries](CoreSplit.md), [iPad testing](../iPad/README.md),',
     'and [release validation](ReleaseConsolidation.md).', '']
 expected = '\n'.join(lines)

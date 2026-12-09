@@ -94,11 +94,24 @@ jobs:
           if-no-files-found: error
 
   ipad:
-    name: Native iPad Simulator build
+    name: Native iPad build and authoring workflows
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: scripts/build-ipad.sh
+      - name: Choose an available iPad Simulator
+        id: simulator
+        run: |
+          python3 - <<'PYCODE' >> "$GITHUB_OUTPUT"
+          import json, subprocess
+          devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
+          candidates = [device for runtime, group in devices.items() if ".iOS-" in runtime and int(runtime.split(".iOS-")[-1].split("-")[0]) >= 17 for device in group if device.get("isAvailable") and device["name"].startswith("iPad")]
+          if not candidates:
+              raise SystemExit("No available iPad Simulator runtime")
+          print("destination=platform=iOS Simulator,id=" + candidates[0]["udid"])
+          PYCODE
+      - name: Markdown and DOT native workflows
+        run: scripts/build-ipad.sh "${{ steps.simulator.outputs.destination }}" test
       - name: iPad dependency lock remains unchanged
         run: git diff --exit-code -- iPad/ModEdit-iPad.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

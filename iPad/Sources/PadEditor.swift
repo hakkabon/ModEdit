@@ -4,58 +4,16 @@ import IncrementalParsing
 import LanguageTooling
 import SwiftUI
 
-@MainActor
-final class PadAnalysis: ObservableObject {
-    @Published private(set) var sourceText: String?
-    @Published private(set) var analysis: LanguageProviderAnalysis?
-    @Published private(set) var drawing: DOTPreviewDrawing?
-    @Published private(set) var message: String?
-    @Published private(set) var drawingText: String?
-    private let document = LanguageToolingDocument(provider: DOTProvider())
-    private let graphSession = DOTProviderSession()
-    private let layout = DOTPreviewLayout()
-    private var revision: UInt64 = 0
-
-    func refresh(_ text: String) async {
-        do {
-            try await Task.sleep(for: .milliseconds(250))
-            try Task.checkCancellation()
-            revision += 1
-            let snapshot = SourceSnapshot(text: text, revision: .init(revision))
-            let previous = await document.snapshot
-            let change = try EditorSourceTransition.change(from: previous, to: snapshot)
-            let result = try await document.update(snapshot, change: change)
-            try Task.checkCancellation()
-            sourceText = text
-            analysis = result
-            guard text.utf16.count <= 65_536 else {
-                message = "Preview is limited to 65,536 UTF-16 units."
-                return
-            }
-            switch try await graphSession.analyzeGraph(snapshot) {
-            case .graph(let graph):
-                let next = try await layout.draw(graph)
-                try Task.checkCancellation()
-                drawing = next
-                drawingText = text
-                message = next.nodes.isEmpty ? "This graph has no nodes." : nil
-            case .invalid:
-                message = "Check Problems for the current DOT errors."
-            case .unsupported(let description):
-                message = description
-            }
-        } catch is CancellationError {
-        } catch {
-            if !Task.isCancelled { message = error.localizedDescription }
-        }
-    }
-}
-
 struct PadEditor: View {
-    @Binding var document: DOTDocument
+    @Binding var text: String
+    let format: PadFormat
+    let snapshot: SourceSnapshot
+    let currentGeneration: () -> UInt64
+    private var generation: UInt64 { snapshot.revision.rawValue }
     let documentName: String
     @StateObject private var services = PadAnalysis()
     @StateObject private var exporter = PadExporter()
+    @StateObject private var textActions = PadTextActions()
     @State private var selection = NSRange(location: 0, length: 0)
     @State private var showPreview = true
     @State private var showProblems = true
@@ -63,23 +21,17 @@ struct PadEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if sizeClass == .regular {
-                HStack(spacing: 0) {
-                    source
-                    if showPreview {
-                        Divider()
-                        preview.frame(maxWidth: .infinity)
-                    }
+            // AnyLayout preserves the UITextView (and its undo manager) when
+            // a multitasking window changes between regular and narrow widths.
+            editorLayout {
+                source
+                if showPreview {
+                    Color.secondary.opacity(0.25)
+                        .frame(width: sizeClass == .regular ? 1 : nil,
+                               height: sizeClass == .regular ? nil : 1)
+                    preview.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            } else {
-                VStack(spacing: 0) {
-                    source
-                    if showPreview {
-                        Divider()
-                        preview.frame(maxHeight: .infinity)
-                    }
-                }
-            }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
             if showProblems {
                 Divider()
                 problems.frame(height: 170)
@@ -87,7 +39,11 @@ struct PadEditor: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                exportMenu
+                if format == .dot { exportMenu }
+                Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
+                    .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
+                Button("Redo", systemImage: "arrow.uturn.forward") { textActions.redo() }
+                    .disabled(!textActions.canRedo).accessibilityIdentifier("RedoEdit")
                 Button { showProblems.toggle() } label: {
                     Label("Problems", systemImage: "exclamationmark.bubble")
                 }
@@ -109,7 +65,13 @@ struct PadEditor: View {
         } message: {
             Text(exporter.errorMessage ?? "")
         }
-        .task(id: document.text) { await services.refresh(document.text) }
+        // Source generations also change for canonically equivalent Unicode
+        // spellings, unlike a String task ID. They bind repairs to exact input.
+        .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
+    }
+
+    private var editorLayout: AnyLayout {
+        sizeClass == .regular ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
     }
 
     @ViewBuilder
@@ -121,7 +83,7 @@ struct PadEditor: View {
             Label("Export", systemImage: "square.and.arrow.up")
         }
         .accessibilityIdentifier("Export")
-        .disabled(services.drawing == nil || services.drawingText != document.text)
+        .disabled(services.drawing == nil || services.drawingGeneration != currentGeneration())
     }
 
     private var exportErrorPresented: Binding<Bool> {
@@ -132,33 +94,43 @@ struct PadEditor: View {
 
     private func export(_ format: PadExportFormat) {
         guard let drawing = services.drawing,
-              services.drawingText == document.text
+              services.drawingGeneration == currentGeneration()
         else { return }
         exporter.export(format, drawing: drawing, documentName: documentName)
     }
 
     private var source: some View {
-        PadTextView(text: $document.text, selection: $selection,
-                    tokens: services.sourceText == document.text ? services.analysis?.tokens ?? [] : [])
+        PadTextView(text: $text, selection: $selection,
+                    tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
+            .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
     }
 
     private var preview: some View {
         VStack {
-            if let message = services.message {
-                Text(services.drawing != nil && services.drawingText != document.text
-                     ? "Showing the previous graph. " + message : message)
-                    .font(.callout).foregroundStyle(.secondary).padding()
-            }
-            if let drawing = services.drawing {
-                PadGraph(drawing: drawing) { range in
-                    guard services.drawingText == document.text else { return }
-                    selection = NSRange(location: range.location, length: range.length)
+            if format == .markdown {
+                if services.sourceGeneration == currentGeneration(), let html = services.html {
+                    PadMarkdownPreview(html: html)
+                } else {
+                    Text(services.message ?? "Updating preview…")
+                        .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                Text("Graph preview").foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let message = services.message {
+                    Text(services.drawing != nil && services.drawingGeneration != currentGeneration()
+                         ? "Showing the previous graph. " + message : message)
+                        .font(.callout).foregroundStyle(.secondary).padding()
+                }
+                if let drawing = services.drawing {
+                    PadGraph(drawing: drawing) { range in
+                        guard services.drawingGeneration == currentGeneration() else { return }
+                        selection = NSRange(location: range.location, length: range.length)
+                    }
+                } else {
+                    Text("Graph preview").foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
     }
@@ -166,7 +138,7 @@ struct PadEditor: View {
     private var problems: some View {
         VStack(alignment: .leading) {
             Text("Problems").font(.headline)
-            if services.sourceText == document.text, let analysis = services.analysis {
+            if services.sourceGeneration == currentGeneration(), let analysis = services.analysis {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(analysis.diagnostics) { diagnostic in
@@ -176,7 +148,10 @@ struct PadEditor: View {
                             .buttonStyle(.plain)
                         }
                         ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
-                            Button(repairTitle(edit)) { apply(edit) }
+                            if format == .dot || MarkdownAuthoringSession.replacement(for: edit) != nil {
+                                Button(repairTitle(edit)) { apply(edit) }
+                                    .disabled(textActions.isComposing)
+                            }
                         }
                         if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -204,12 +179,15 @@ struct PadEditor: View {
     }
 
     private func apply(_ edit: LanguageProviderRecoveryEdit) {
-        guard services.sourceText == document.text,
+        guard services.sourceGeneration == currentGeneration(),
               services.analysis?.recoveryEdits.contains(edit) == true else { return }
         let range = NSRange(location: edit.range.location, length: edit.range.length)
-        guard NSMaxRange(range) <= (document.text as NSString).length else { return }
-        let value = replacement(edit)
-        document.text = (document.text as NSString).replacingCharacters(in: range, with: value)
-        selection = NSRange(location: range.location + value.utf16.count, length: 0)
+        guard NSMaxRange(range) <= (text as NSString).length else { return }
+        let value: String
+        if format == .markdown {
+            guard let spelling = MarkdownAuthoringSession.replacement(for: edit) else { return }
+            value = spelling
+        } else { value = replacement(edit) }
+        textActions.replace(range, with: value, expectedSource: snapshot.text)
     }
 }

@@ -3,10 +3,54 @@ import IncrementalParsing
 import SwiftUI
 import UIKit
 
+/// Commands enter through UITextView so fixes, typing, undo and redo all use
+/// one native edit path. The expected source prevents stale repairs from racing
+/// a newer edit; active input-method composition is never replaced.
+@MainActor
+final class PadTextActions: ObservableObject {
+    weak var view: UITextView?
+    @Published private(set) var canUndo = false
+    @Published private(set) var canRedo = false
+    @Published private(set) var isComposing = false
+    func update() {
+        canUndo = view?.undoManager?.canUndo == true
+        canRedo = view?.undoManager?.canRedo == true
+        isComposing = view?.markedTextRange != nil
+    }
+    func undo() {
+        guard let view, view.markedTextRange == nil else { return }
+        view.undoManager?.undo()
+        view.delegate?.textViewDidChange?(view)
+        update()
+    }
+    func redo() {
+        guard let view, view.markedTextRange == nil else { return }
+        view.undoManager?.redo()
+        view.delegate?.textViewDidChange?(view)
+        update()
+    }
+    func replace(_ range: NSRange, with text: String, expectedSource: String) {
+        guard let view, view.markedTextRange == nil, view.text.utf8.elementsEqual(expectedSource.utf8),
+              range.location >= 0, range.length >= 0, NSMaxRange(range) <= view.textStorage.length,
+              let start = view.position(from: view.beginningOfDocument, offset: range.location),
+              let end = view.position(from: start, offset: range.length),
+              let selected = view.textRange(from: start, to: end) else { return }
+        view.becomeFirstResponder()
+        view.undoManager?.beginUndoGrouping()
+        view.replace(selected, withText: text)
+        view.undoManager?.endUndoGrouping()
+        view.undoManager?.setActionName("Apply repair")
+        view.selectedRange = NSRange(location: range.location + text.utf16.count, length: 0)
+        view.delegate?.textViewDidChange?(view)
+        update()
+    }
+}
+
 struct PadTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var selection: NSRange
     let tokens: [LanguageProviderToken]
+    let actions: PadTextActions
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -22,6 +66,8 @@ struct PadTextView: UIViewRepresentable {
         view.alwaysBounceVertical = true
         view.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 12, right: 8)
         view.delegate = context.coordinator
+        view.accessibilityIdentifier = "SourceEditor"
+        actions.view = view
         return view
     }
 
@@ -29,8 +75,11 @@ struct PadTextView: UIViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.updating = true
         defer { context.coordinator.updating = false }
-        let textChanged = view.text != text
-        if textChanged { view.text = text }
+        // Check composition before touching characters or selection, not only
+        // before styling. SwiftUI may deliver older model values mid-composition.
+        guard view.markedTextRange == nil else { return }
+        let textChanged = !view.text.utf8.elementsEqual(text.utf8)
+        if textChanged { view.text = text; view.undoManager?.removeAllActions() }
         let range = NSRange(location: min(selection.location, view.textStorage.length),
                             length: min(selection.length, max(0, view.textStorage.length - selection.location)))
         if view.selectedRange != range {
@@ -40,6 +89,9 @@ struct PadTextView: UIViewRepresentable {
         guard view.markedTextRange == nil else { return }
         guard textChanged || context.coordinator.tokens != tokens else { return }
         context.coordinator.tokens = tokens
+        let undo = view.undoManager
+        undo?.disableUndoRegistration()
+        defer { undo?.enableUndoRegistration() }
         let storage = view.textStorage
         storage.beginEditing()
         storage.setAttributes([.font: UIFont.monospacedSystemFont(ofSize: 15, weight: .regular),
@@ -53,7 +105,9 @@ struct PadTextView: UIViewRepresentable {
             case "keyword": color = .systemPurple
             case "string": color = .systemRed
             case "comment": color = .systemGreen
-            case "number": color = .systemBlue
+            case "number", "heading": color = .systemBlue
+            case "strong", "emphasis", "link": color = .systemIndigo
+            case "code": color = .systemOrange
             default: color = .label
             }
             storage.addAttribute(.foregroundColor, value: color, range: range)
@@ -71,13 +125,15 @@ struct PadTextView: UIViewRepresentable {
 
         func textViewDidChange(_ view: UITextView) {
             guard !updating else { return }
-            parent.text = view.text
+            if !parent.text.utf8.elementsEqual(view.text.utf8) { parent.text = view.text }
             parent.selection = view.selectedRange
+            Task { @MainActor [weak self] in self?.parent.actions.update() }
         }
 
         func textViewDidChangeSelection(_ view: UITextView) {
             guard !updating else { return }
             parent.selection = view.selectedRange
+            Task { @MainActor [weak self] in self?.parent.actions.update() }
         }
     }
 }

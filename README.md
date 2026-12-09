@@ -45,7 +45,7 @@ scripts/make-app.sh
 open "$(swift build --show-bin-path)/ModEdit.app"
 ```
 
-The [build guide](Docs/EditorGuide.md#build-run-test) covers release packaging and benchmarks. The [iPad prototype](iPad/README.md) has its own app target.
+The [build guide](Docs/EditorGuide.md#build-run-test) covers release packaging and benchmarks. The [native iPad client](iPad/README.md) supports Markdown and DOT authoring through its own app target.
 
 Markdown documents can begin with YAML front matter. Its fields receive grammar-based diagnostics and coloring, remain editable in source, and are omitted from preview/export. See [the supported metadata profile](Docs/MarkdownMetadata.md).
 

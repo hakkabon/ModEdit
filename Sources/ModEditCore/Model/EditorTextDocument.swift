@@ -184,6 +184,19 @@ public final class EditorTextDocument<Format: Sendable, Catalog: Sendable>: @unc
         }
     }
 
+    /// Compare-and-edit for native clients that can receive an external reload
+    /// while a UI edit is queued. A stale range must never touch newer storage.
+    public func replaceText(in range: NSRange, with replacement: String,
+                            ifGeneration expected: UInt64) -> UInt64? {
+        lock.withLock {
+            guard generation == expected else { return nil }
+            textStorage.replace(in: range, with: replacement)
+            cachedText = nil
+            generation &+= 1
+            return generation
+        }
+    }
+
     /// Replaces the whole text programmatically (tests and external reloads).
     public func setText(_ text: String) {
         let result = lock.withLock { () -> (observer: (@Sendable (UInt64) -> Void)?, generation: UInt64) in

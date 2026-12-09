@@ -33,7 +33,7 @@ When changing a provider or format:
 3. Run the capability test and the affected behavioral tests.
 
 Provider capabilities describe supported profiles, not complete language
-standards or universal LSP support. The native iPad client remains DOT-focused.
+standards or universal LSP support. The native iPad client now supports Markdown and DOT authoring; see [the adoption guide](iPadMarkdown.md).
 Neither a shared core nor a successful Simulator build implies feature parity.
 
 ## Validation commands
@@ -57,8 +57,8 @@ may still be used; this is an isolated source/build check, not an offline test.
 
 CI runs version, dependency, core-boundary and capability-document checks, the
 isolated debug build/tests, optimized tests and packaging, and a generic iPad
-Simulator build with lockfile-drift detection. A destination-specific iPad UI test
-and physical-device testing remain separate checks documented in the
+Simulator build and native Markdown/DOT workflow tests with lockfile-drift
+detection. Physical-device testing remains separate, as documented in the
 [iPad guide](../iPad/README.md).
 
 ## Self-contained app resources

@@ -6,14 +6,14 @@
 | --- | --- |
 | ModEditCore | Atomic document state with injected format/catalogue policy, UTF-16 rope, line indexing, text encoding/BOM preservation, syntax token/scanner models, source transitions, rendered-text projections, safe HTML/math previews, DOT layout/SVG/vector PDF, pagination data and resource embedding |
 | ModEditAppKit | NSDocument, editor scheduling and storage styling, IME handling, AppKit preferences/themes, SwiftUI desktop panes, platform preview adapters and WebKit PDF capture |
-| iPad native app | FileDocument/document browser, UITextView, SwiftUI canvas/panes and Files export; consumes core storage, transitions and graph output |
+| iPad native app | UIDocument/native document browser, UITextView, SwiftUI canvas/panes and Files export; consumes core storage, transitions and graph output |
 | Language kits and Language-Tooling | Grammar, lexing, parsing/recovery, reuse evidence and language-service contracts; never depend on an editor UI |
 
 The dependency direction is `ModEditAppKit → ModEditCore → language services`. Core has no AppKit, UIKit, SwiftUI, WebKit or PDFKit imports. It uses portable Apple frameworks such as Core Graphics, Core Text and JavaScriptCore, so “portable” means macOS/iOS, not a Linux renderer promise. Core supports iOS 16; the current native iPad client targets iPadOS 17.
 
 ## Shared editing behavior
 
-The lock-protected `EditorTextDocument<Format, Catalog>` owns atomic content, encoding, save generations and observers without depending on UI format types. The desktop supplies its format/catalogue through a small type alias and convenience initializer. The macOS document model and iPad FileDocument use the same immutable-node UTF-16 rope. Both retain their own native text view storage. The iPad document now shares the TextIO encoding/BOM round trip rather than reimplementing UTF-8-only decoding.
+The lock-protected `EditorTextDocument<Format, Catalog>` owns atomic content, encoding, save generations and observers without depending on UI format types. The desktop supplies its format/catalogue through a small type alias and convenience initializer. The macOS document model and iPad UIDocument use the same immutable-node UTF-16 rope. Both retain their own native text view storage. The iPad document now shares the TextIO encoding/BOM round trip rather than reimplementing UTF-8-only decoding.
 
 `EditorSourceTransition` computes an exact edit between accepted snapshots, including revision hops when UI updates coalesce. It preserves UTF-16 coordinates while respecting the source-edit contract's Character boundaries (including emoji, combining sequences and CRLF). The Mac client retains its direct single-edit fast path and uses this shared calculation when edits coalesce; the iPad client uses it before updating LanguageToolingDocument.
 
@@ -23,7 +23,7 @@ DOT measurement uses Core Text rather than UI-specific fonts. Geometry, SVG and 
 
 Code that starts the macOS shell must import/link `ModEditAppKit`. Shared model/rendering code imports `ModEditCore`. Tests intentionally import each module they exercise. The AppKit product re-exports the core for its clients; Core never imports the AppKit product.
 
-The iPad UI remains the existing DOT-focused prototype. This split provides the shared substrate for adopting the other language providers and richer native editing features; it does not claim desktop feature parity. Signing and physical-device provisioning remain in the existing iPad build workflow.
+The iPad UI now supports Markdown authoring alongside DOT. Its shared MarkdownAuthoringSession retains language analysis and incremental preview; the native browser offers an explicit creation choice. The client does not claim desktop feature parity. See [Markdown adoption](iPadMarkdown.md). Signing and physical-device provisioning remain in the existing iPad build workflow.
 
 The front-matter release handoff is complete: Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.1 are published. Both the portable core and desktop client use that public baseline, without development flags or edited dependencies. The shared renderer handles the public front-matter block kind directly.
 

@@ -1,0 +1,82 @@
+import ModEditCore
+import DOTLanguage
+import IncrementalParsing
+import LanguageTooling
+import SwiftUI
+
+/// Presentation state belongs to the native client. Every request has its own
+/// identity, so an older task cannot publish after another edit, even if the
+/// user returns to the same spelling (edit, undo, edit).
+@MainActor
+final class PadAnalysis: ObservableObject {
+    @Published private(set) var sourceGeneration: UInt64?
+    @Published private(set) var analysis: LanguageProviderAnalysis?
+    @Published private(set) var tokens: [LanguageProviderToken] = []
+    @Published private(set) var drawing: DOTPreviewDrawing?
+    @Published private(set) var message: String?
+    @Published private(set) var drawingGeneration: UInt64?
+    @Published private(set) var html: String?
+    private let document = LanguageToolingDocument(provider: DOTProvider())
+    private let markdown = MarkdownAuthoringSession()
+    private let graphSession = DOTProviderSession()
+    private let layout = DOTPreviewLayout()
+    private var request = UUID()
+
+    func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
+        guard !Task.isCancelled else { return }
+        let id = UUID()
+        request = id
+        do {
+            try await Task.sleep(for: .milliseconds(250))
+            try Task.checkCancellation()
+            let snapshot = SourceSnapshot(text: text, revision: .init(generation))
+            // Cancellation cannot preempt a provider's synchronous parse. A new
+            // request waits for its retained session rather than opening a fresh
+            // parser or dropping an edit on documentUpdateInProgress.
+            while !Task.isCancelled {
+                do {
+                    if format == .markdown {
+                        let result = try await markdown.update(snapshot)
+                        try Task.checkCancellation()
+                        guard request == id else { return }
+                        analysis = result.analysis
+                        tokens = result.tokens
+                        html = result.previewHTML
+                        message = html == nil ? "Preview exceeds the source-length limit." : nil
+                        sourceGeneration = generation
+                    } else {
+                        let previous = await document.snapshot
+                        let change = try EditorSourceTransition.change(from: previous, to: snapshot)
+                        let result = try await document.update(snapshot, change: change)
+                        try Task.checkCancellation()
+                        guard request == id else { return }
+                        analysis = result
+                        tokens = result.tokens
+                        sourceGeneration = generation
+                        guard text.utf16.count <= 65_536 else {
+                            message = "Preview is limited to 65,536 UTF-16 units."
+                            return
+                        }
+                        switch try await graphSession.analyzeGraph(snapshot) {
+                        case .graph(let graph):
+                            let next = try await layout.draw(graph)
+                            try Task.checkCancellation()
+                            guard request == id else { return }
+                            drawing = next
+                            drawingGeneration = generation
+                            message = next.nodes.isEmpty ? "This graph has no nodes." : nil
+                        case .invalid: message = "Check Problems for the current DOT errors."
+                        case .unsupported(let description): message = description
+                        }
+                    }
+                    return
+                } catch LanguageToolingError.documentUpdateInProgress {
+                    try await Task.sleep(for: .milliseconds(15))
+                }
+            }
+        } catch is CancellationError {
+        } catch {
+            if !Task.isCancelled, request == id { message = error.localizedDescription }
+        }
+    }
+}

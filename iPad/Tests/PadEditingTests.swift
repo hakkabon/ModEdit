@@ -5,18 +5,7 @@ final class PadEditingTests: XCTestCase {
     func testCreateEditRepairAndReopenDocument() throws {
         let app = XCUIApplication()
         app.launch()
-        let landingCreate = app.buttons["Create Document"]
-        if landingCreate.waitForExistence(timeout: 5) {
-            landingCreate.tap()
-        } else {
-            let sidebar = app.buttons["ToggleSidebar"]
-            if sidebar.waitForExistence(timeout: 15) { sidebar.tap() }
-            let local = app.cells["DOC.sidebar.item.On My iPad"]
-            if local.waitForExistence(timeout: 3) { local.tap() }
-            let create = app.buttons["FullDocumentManagerViewControllerNavigationBarCreateButtonIdentifier"]
-            XCTAssertTrue(create.waitForExistence(timeout: 30), app.debugDescription)
-            create.tap()
-        }
+        createDocument(in: app, named: "DOT graph")
 
         let editor = app.textViews.firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
@@ -35,12 +24,70 @@ final class PadEditingTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "digraph { a -> b}")
 
         let title = (app.navigationBars.firstMatch.identifier as NSString).deletingPathExtension
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["CloseDocument"].tap()
         let saved = app.cells[title + ", dot"]
         XCTAssertTrue(saved.waitForExistence(timeout: 15), app.debugDescription)
         saved.tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 15))
         XCTAssertEqual(editor.value as? String, "digraph { a -> b}")
+    }
+
+    @MainActor
+    func testMarkdownMetadataRepairUndoPreviewAndReopen() throws {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Markdown document")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "---\ntitle: Hidden metadata\ntags: [one\n---\n\n# iPad authoring\n\nBody with **strong**.\n"
+        replaceText(in: editor, app: app, with: broken)
+        let preview = app.webViews.firstMatch
+        XCTAssertTrue(preview.staticTexts["iPad authoring"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(preview.staticTexts["Hidden metadata"].exists)
+        let repair = app.buttons["Insert “]”"]
+        XCTAssertTrue(repair.waitForExistence(timeout: 15), app.debugDescription)
+        repair.tap()
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        let repaired = try XCTUnwrap(editor.value as? String)
+        XCTAssertTrue(repaired.contains("tags: [one]"))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(preview.staticTexts["iPad authoring"].waitForExistence(timeout: 15))
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertTrue(repair.waitForExistence(timeout: 15))
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15))
+        let title = (app.navigationBars.firstMatch.identifier as NSString).deletingPathExtension
+        app.buttons["CloseDocument"].tap()
+        let saved = app.cells[title + ", md"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 20), app.debugDescription)
+        saved.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 20))
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(preview.staticTexts["iPad authoring"].waitForExistence(timeout: 20))
+    }
+
+    @MainActor
+    private func createDocument(in app: XCUIApplication, named type: String) {
+        // A prior test or normal launch may restore an open document.
+        if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
+        let landingCreate = app.buttons["Create Document"]
+        if landingCreate.waitForExistence(timeout: 5) {
+            landingCreate.tap()
+        } else {
+            let sidebar = app.buttons["ToggleSidebar"]
+            if sidebar.waitForExistence(timeout: 15) { sidebar.tap() }
+            let local = app.cells["DOC.sidebar.item.On My iPad"]
+            if local.waitForExistence(timeout: 3) { local.tap() }
+            let create = app.buttons["FullDocumentManagerViewControllerNavigationBarCreateButtonIdentifier"]
+            XCTAssertTrue(create.waitForExistence(timeout: 30), app.debugDescription)
+            create.tap()
+        }
+        let choice = app.buttons[type]
+        if choice.waitForExistence(timeout: 5) { choice.tap() }
+        else if app.staticTexts[type].exists { app.staticTexts[type].tap() }
     }
 
     @MainActor
