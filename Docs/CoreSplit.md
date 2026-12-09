@@ -25,14 +25,14 @@ Code that starts the macOS shell must import/link `ModEditAppKit`. Shared model/
 
 The iPad UI remains the existing DOT-focused prototype. This split provides the shared substrate for adopting the other language providers and richer native editing features; it does not claim desktop feature parity. Signing and physical-device provisioning remain in the existing iPad build workflow.
 
-The front-matter release handoff is complete: Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.0 are published. Both the portable core and desktop client use that public baseline, without development flags or edited dependencies. The shared renderer handles the public front-matter block kind directly.
+The front-matter release handoff is complete: Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.1 are published. Both the portable core and desktop client use that public baseline, without development flags or edited dependencies. The shared renderer handles the public front-matter block kind directly.
 
 ## Checks
 
 Run `python3 scripts/verify-core-boundary.py`, `swift test --jobs 2`, and `scripts/build-ipad.sh`. Use the documented simulator destination and `test` action for the native document workflow. Core-only smoke tests import no UI module and exercise storage, encoding, previews and Unicode-safe coalesced transitions.
 
-## Verified increment
+## Initial core-split validation
 
 On 2026-12-09, the complete macOS suite passed 398 tests, including five core-only tests. The iPad app built for iOS Simulator, and its create/edit/preview/repair/save/reopen UI test passed on the iPad Pro 11-inch (4th generation), iPadOS 17.0 simulator with Xcode 16.4. The debug macOS app bundle assembled and passed signature verification; the experiment CLI still reports version 0.41.0.
 
-No physical-device installation was performed. Use the existing signing-team build command in the iPad guide for a paired device. Changes remain local and uncommitted; no package releases or repository pushes were made for this split.
+No physical-device installation was performed. Use the existing signing-team build command in the iPad guide for a paired device. At that increment, changes remained local and uncommitted; no package releases or repository pushes were made for the core split. See [release consolidation](ReleaseConsolidation.md) for the later public package handoff.

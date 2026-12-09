@@ -38,6 +38,10 @@ jobs:
         run: scripts/version.sh check
       - name: Ecosystem pins are explicit tags
         run: scripts/verify-ecosystem-versions.sh
+      - name: Core and capability contracts
+        run: |
+          python3 scripts/verify-core-boundary.py
+          python3 scripts/editor-capabilities.py --check
       - name: No generated metadata drift
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -50,14 +54,13 @@ jobs:
         run: scripts/version.sh verify-tag
 
   test:
-    name: Debug build and tests
+    name: Isolated debug build and tests
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: swift --version
-      - run: swift build
-      - run: swift test
+      - run: scripts/verify-clean-checkout.sh
 
   release:
     name: Release build and package
@@ -69,9 +72,11 @@ jobs:
           fetch-depth: 0
       - run: swift --version
       - run: scripts/version.sh check
-      - run: swift build -c release
-      - run: swift test -c release
+      - run: swift build --force-resolved-versions -c release
+      - run: swift test --force-resolved-versions -c release
       - run: scripts/package-release.sh
+      - name: Installed-app grammar resource workflow
+        run: python3 scripts/verify-kit-app-resources.py
       - name: Packaged version matches Version.json
         run: |
           EXPECTED="$(scripts/version.sh show --marketing)"
@@ -87,3 +92,13 @@ jobs:
           name: ModEdit-release
           path: dist/*.zip
           if-no-files-found: error
+
+  ipad:
+    name: Native iPad Simulator build
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-ipad.sh
+      - name: iPad dependency lock remains unchanged
+        run: git diff --exit-code -- iPad/ModEdit-iPad.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

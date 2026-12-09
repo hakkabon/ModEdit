@@ -10,9 +10,9 @@ Metadata is opaque to Markdown links, tables, math and code-fence discovery. Mar
 
 ## Availability
 
-Enabled in ordinary builds through published Markdown-LanguageKit **0.2.0**, Language-Tooling **0.10.6** and YAML-LanguageKit **0.1.0**. No environment flag or SwiftPM edit override is required. ModEdit's manifest and resolved lock require the public APIs that provide the integration.
+Enabled in ordinary builds through published Markdown-LanguageKit **0.2.0**, Language-Tooling **0.10.6** and YAML-LanguageKit **0.1.1**. No environment flag or SwiftPM edit override is required. ModEdit's manifest and resolved lock require the public APIs that provide the integration.
 
-Markdown 0.2.0 is published at `1fb9f7450d7afddf631377fb8b39ed7e76920a96`; Tooling 0.10.6 is published at `a1b120214628409781d86f327c09b93310e3a269`. YAML 0.1.0 remains unchanged.
+Markdown 0.2.0 is published at `1fb9f7450d7afddf631377fb8b39ed7e76920a96`; Tooling 0.10.6 is published at `a1b120214628409781d86f327c09b93310e3a269`. YAML 0.1.1 adds signed-app resource lookup; the supported metadata profile is unchanged.
 
 ## Editing behavior
 
@@ -22,4 +22,6 @@ Problems repairs include missing inline YAML delimiters and missing header close
 
 ## Validation
 
-The public release handoff passes 100 Markdown kit tests, 37 Language-Tooling tests and 401 editor tests, plus the Markdown stdio smoke test. Editor window tests cover metadata coloring, header deletion, linked repairs, undo, stale-action rejection and keeping the body visible after an unfinished header. The generic iPad Simulator build and shared-core boundary check pass with the same published dependencies.
+The initial metadata integration passed 100 Markdown kit tests, 37 Language-Tooling tests and 401 editor tests, plus the Markdown stdio smoke test. Editor window tests cover metadata coloring, header deletion, linked repairs, undo, stale-action rejection and keeping the body visible after an unfinished header. The generic iPad Simulator build and shared-core boundary check pass with the same published dependencies.
+
+The current public package and archive checks are recorded in [Release consolidation](ReleaseConsolidation.md).

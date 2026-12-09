@@ -10,8 +10,8 @@ Includes, Babel execution and raw HTML are inactive. Tables, nested lists, sched
 
 Closing fixes use actual document line endings. A validated multiline repair such as `#+end_src` displays a return symbol (`↵`) in its inline ghost; the underlying edit inserts real line endings. Arbitrary parser category names remain excluded from ghost hints.
 
-The development candidate uses a temporary local package dependency. Replace it with the public Org-LanguageKit 0.1.0 release after publication; do not publish the temporary path manifest.
+Org-LanguageKit 0.1.1 is published at `d2c33656e6b0c5c8125eaa81bce2549211e58709`. ModEdit uses its public GitHub dependency without a local override.
 
 ## Validation
 
-The initial candidate passed all nine kit tests, including the seeded 100-edit incremental/fresh analysis-and-preview campaign, and the full 393-test ModEdit suite. Real-window cases cover inline closers, `#+end_src` and `:END:`, including Problems actions, ghost hints, stale-fix rejection and undo. Publication and the public dependency handoff are pending approval.
+The initial candidate passed all nine kit tests, including the seeded 100-edit incremental/fresh analysis-and-preview campaign, and the full 393-test ModEdit suite. Real-window cases cover inline closers, `#+end_src` and `:END:`, including Problems actions, ghost hints, stale-fix rejection and undo. The public dependency handoff is complete; current release checks are documented in [Release consolidation](ReleaseConsolidation.md).

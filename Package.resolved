@@ -1,13 +1,13 @@
 {
-  "originHash" : "efdc08f8a95290720f309cd8e646c097ffe4ad0cbba594577db814196d96fecd",
+  "originHash" : "010aa1f42f6491baca48893370d1362c8e877992b6da97d812f651fa6fb779e3",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/AsciiDoc-LanguageKit.git",
       "state" : {
-        "revision" : "384b50235fb59448987b2b48ec573d0d2a0df7be",
-        "version" : "0.1.0"
+        "revision" : "54340778f614c1427bcb0f7ca6d26a7dec866ad2",
+        "version" : "0.1.1"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/BibTeX-LanguageKit.git",
       "state" : {
-        "revision" : "8c73048bd6d2427d438e97770cda65c7f230af00",
-        "version" : "0.1.0"
+        "revision" : "a8db5c8532c7698b4a3c68bc8dbadcae4ec2988f",
+        "version" : "0.1.1"
       }
     },
     {
@@ -213,8 +213,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Org-LanguageKit.git",
       "state" : {
-        "revision" : "447f901d73aa4f57056c10a70bdc7ae53dc888c9",
-        "version" : "0.1.0"
+        "revision" : "d2c33656e6b0c5c8125eaa81bce2549211e58709",
+        "version" : "0.1.1"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "9626af1697c73f6ee5c39b02eeb8cc87571a3f5f",
-        "version" : "0.16.4"
+        "revision" : "f4640881bcfb6c904f719fc1d2b764555a5ea0b9",
+        "version" : "0.16.5"
       }
     },
     {
@@ -330,8 +330,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/YAML-LanguageKit.git",
       "state" : {
-        "revision" : "eb0b3ddf83e8c3f6d787abf0ad55dc2b982f2c3e",
-        "version" : "0.1.0"
+        "revision" : "1e5f19bf5e990cc52a7cf791e9359c64b5105936",
+        "version" : "0.1.1"
       }
     }
   ],

@@ -41,7 +41,7 @@ scripts/build-ipad.sh 'platform=iOS Simulator,id=YOUR-IPAD-SIMULATOR-ID' test
 ```
 
 The Xcode project is `iPad/ModEdit-iPad.xcodeproj`. Dependencies resolve
-from the local ModEdit package and its GitHub dependencies. Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.0 are published; no local edit overrides are required. The script builds an ad-hoc-signed Simulator app at
+from the local ModEdit package and its GitHub dependencies. Markdown 0.2.0, Tooling 0.10.6 and YAML 0.1.1 are published; no local edit overrides are required. The script builds an ad-hoc-signed Simulator app at
 `iPad/DerivedData/Build/Products/Debug-iphonesimulator/ModEdit-iPad.app`.
 For a physical iPad, use your development team identifier and the device
 identifier shown by Xcode. The script selects the device SDK and automatic

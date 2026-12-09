@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "formats": [
+    {
+      "id": "pl0",
+      "name": "PL/0",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": true,
+      "formatting": true
+    },
+    {
+      "id": "bibtex",
+      "name": "BibTeX",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "asciidoc",
+      "name": "AsciiDoc",
+      "preview": "rendered",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "org",
+      "name": "Org",
+      "preview": "rendered",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "json",
+      "name": "JSON",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": true
+    },
+    {
+      "id": "grammar",
+      "name": "Grammar",
+      "preview": "railroad",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "dot",
+      "name": "Graphviz DOT",
+      "preview": "graph",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "css",
+      "name": "CSS",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "markdown",
+      "name": "Markdown",
+      "preview": "rendered",
+      "hybrid": true,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": true,
+      "formatting": false
+    },
+    {
+      "id": "latex",
+      "name": "LaTeX",
+      "preview": "rendered",
+      "hybrid": true,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": true,
+      "formatting": false
+    },
+    {
+      "id": "html",
+      "name": "HTML",
+      "preview": "rendered",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": false,
+      "formatting": false
+    },
+    {
+      "id": "plaintext",
+      "name": "Plain Text",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": false,
+      "recovery": false,
+      "semantics": false,
+      "formatting": false
+    }
+  ]
+}

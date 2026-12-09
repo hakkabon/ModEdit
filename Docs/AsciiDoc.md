@@ -8,12 +8,12 @@ The initial profile supports headings, paragraphs, flat lists, document attribut
 
 Includes, raw HTML, executable macros and remote images are not evaluated. Recognized unsupported directives are shown as escaped text with information notices. This is a bounded profile, not an Asciidoctor replacement; tables, nested lists, attribute expansion and richer inline syntax remain future work.
 
-AsciiDoc-LanguageKit is published at `0.1.0`, commit `384b50235fb59448987b2b48ec573d0d2a0df7be`. ModEdit uses the public GitHub dependency; no AsciiDoc package override is required.
+AsciiDoc-LanguageKit is published at `0.1.1`, commit `54340778f614c1427bcb0f7ca6d26a7dec866ad2`. ModEdit uses the public GitHub dependency; no AsciiDoc package override is required.
 
 Delimiter fixes containing newlines use `↵` in the inline ghost hint. Applying the Problems fix inserts real line endings, and undo restores the previous source. The ghost never inserts display-only symbols into text storage.
 
 ## Validation and release handoff
 
-The 0.1.0 candidate passed nine kit tests (including a 100-edit incremental/fresh differential campaign) and the full 390-test editor suite. Four focused opening, preview, ghost and real-window recovery checks also passed after resolving the published package. The public pin resolves to commit `384b50235fb59448987b2b48ec573d0d2a0df7be`.
+The 0.1.0 candidate passed nine kit tests (including a 100-edit incremental/fresh differential campaign) and the full 390-test editor suite. Four focused opening, preview, ghost and real-window recovery checks also passed after resolving the published package. That initial public pin resolved to commit `384b50235fb59448987b2b48ec573d0d2a0df7be`.
 
-The ecosystem audit still reports the pre-existing Markdown-LanguageKit and Language-Tooling edit overrides as missing public pins. Those belong to the earlier YAML/front-matter release handoff. AsciiDoc itself has no local package override; ModEdit changes remain local and uncommitted.
+The earlier Markdown/Tooling local overrides have also been replaced by published releases. See [Markdown metadata](MarkdownMetadata.md) and the [current release checks](ReleaseConsolidation.md).

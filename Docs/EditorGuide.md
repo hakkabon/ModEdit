@@ -102,7 +102,7 @@ current graph as a self-contained HTML page or a Letter-size vector PDF.
 
 ```sh
 swift build
-swift test                      # macOS only: the module uses AppKit/SwiftUI/WebKit
+swift test                      # desktop tests require AppKit/SwiftUI/WebKit
 
 scripts/make-app.sh             # builds .build/.../ModEdit.app (debug)
 scripts/make-app.sh release     # release build
@@ -127,6 +127,10 @@ You can also open `Package.swift` in Xcode and run the `ModEdit` scheme.
 
 ### LaTeX edit costs
 
+These historical component campaigns informed earlier parser work. They predate
+the rope storage adoption; current storage tradeoffs and window measurements are
+in [Document storage scaling](DocumentStorageScaling.md).
+
 Run `scripts/benchmark-large-files.sh latex` on macOS to measure a single-character edit in release mode. The fixture repeats accented prose with a reference to one label declared at the start. The benchmark alternates insertion and deletion at 10% and 90% of the source. It discards the first edit and reports the median of the remaining eight at each position.
 
 | Fixture | Edit position | Buffer + line index | Source snapshot | Lexer + CST | Label index + diagnostics | TextKit edit + layout |
@@ -138,7 +142,7 @@ Run `scripts/benchmark-large-files.sh latex` on macOS to measure a single-charac
 
 Measured on x86_64 macOS 15.7.4 with Swift 6.1.2. The TextKit stage edits a separate text storage and lays out a warm 1,200-UTF-16-unit region. These component measurements exclude UI scheduling, highlighting, rendered projection and preview. End-to-end typing latency needs a separate window-level measurement.
 
-**Infrastructure decision.** Keep the current document buffer for this workload. In a second release run, temporary timing around `lexer.tokenize` measured 74 ms and 89 ms at the two 256 KiB edit positions, even though each edit generated just one token (median). The remaining CST work measured 35 ms and 8 ms. The runs were timed separately, so their medians do not add up across runs.
+**Decision at the time.** Retain the then-current document buffer for this workload. In a second release run, temporary timing around `lexer.tokenize` measured 74 ms and 89 ms at the two 256 KiB edit positions, even though each edit generated just one token (median). The remaining CST work measured 35 ms and 8 ms. The runs were timed separately, so their medians do not add up across runs.
 
 A follow-up compared Lexer 0.9.1 with a forward cursor for convergence lookup, using the same release benchmark and temporary stage timers in both builds. At 256 KiB, the original lexer indexed 32,773 old tokens on every edit. Building the index took 19.8 ms at the early edit and 21.3 ms at the late edit. Scanning to convergence took about 0.06 ms in both cases. The cursor starts at the restart boundary and advances to the old offset corresponding to each new candidate.
 
@@ -542,13 +546,7 @@ swift run modedit-experiment product-campaign modedit-product.json
 
 ## Formats
 
-| Format     | Types                         | Colouring                                      | Preview |
-|------------|-------------------------------|------------------------------------------------|---------|
-| PL/0       | `io.github.hakkabon.pl0-source` | keywords, numbers, operators, comments       | workbench |
-| Plain Text | `public.plain-text`, UTF-8    | —                                              | —       |
-| Markdown   | `net.daringfireball.markdown` | headings, bold, links, quotes, lists, code     | yes     |
-| LaTeX      | `org.tug.tex`                 | commands, arguments, math, comments            | yes     |
-| HTML       | `public.html`                 | tags, attributes, strings, comments            | yes     |
+The [tested capability matrix](Capabilities.md) lists every registered format, preview, hybrid editing mode, and provider service. PL/0's workbench is an inspector, not a rendered preview.
 
 The format is chosen from the file's type on open and can be changed from the
 status-bar picker (which also lets you pick a format for a new, untitled
@@ -1077,7 +1075,8 @@ Tests/ModEditTests/                 Swift Testing suites
 
 * **Partial language grammars.** The stateful scanner handles multiline Markdown
   fences and HTML tags/comments, but it is not a complete CommonMark or HTML
-  parser (for example, tilde fences and embedded languages are not recognised).
+  parser. Grammar-backed providers and embedded-language region discovery run
+  separately from source coloring; their coverage is described in the capability matrix.
 * **Rendered editing is hybrid.** The caret line always shows literal source, so
   markup is visible wherever you are editing. Display-only content uses glyph
   substitution. Standalone local files and `data:` images are drawn as
@@ -1123,9 +1122,11 @@ Tests/ModEditTests/                 Swift Testing suites
   rendered-editing text, not the preview stylesheet or its code blocks.
   Appearance is app-wide (System, Light or Dark), not per window, and a font
   family that is not installed falls back to the system monospaced font.
-* **Live preview is capped at 5 MB and LaTeX rendered editing at 512 KB.** Larger
-  documents remain editable and savable in source mode; the preview pane shows a
-  notice instead of copying and rendering them.
+* **Rendering has source-length limits.** Preview accepts up to 5 × 1,024²
+  UTF-16 units; LaTeX rendered editing accepts 512 × 1,024 UTF-16 units. These
+  are not encoded file-byte limits. Markdown rendered editing has no matching
+  512K gate. Larger documents remain editable and savable in source mode; the
+  preview pane shows a notice instead of copying and rendering them.
 * **TextKit and parser boundaries still scale with document size.** The document
   model now uses a balanced UTF-16 rope with subtree line counts. Small edits no
   longer shift its entire suffix or a flat line-offset array. TextKit still owns
@@ -1145,7 +1146,10 @@ Tests/ModEditTests/                 Swift Testing suites
   interpreted as a legacy single-byte encoding.
 * **Status columns use UTF-16 offsets.** This matches AppKit and LSP position
   accounting, but a grapheme such as a composed emoji can occupy several columns.
-* **macOS only.** Core depends on AppKit, SwiftUI and WebKit.
+* **Desktop and iPad have different scope.** The macOS client uses ModEditAppKit.
+  ModEditCore supports macOS/iOS without UI-framework imports; the native iPadOS
+  17 client currently provides the DOT workflow, not desktop feature parity.
+  See [the core split](CoreSplit.md) and [iPad setup](../iPad/README.md).
 * **Parser reuse is conservative and region-based.** The reference LL parser
   memoizes clean and recovered grammar regions, including recovery evidence.
   Invalidated ancestor paths and the program root are rebuilt; individual

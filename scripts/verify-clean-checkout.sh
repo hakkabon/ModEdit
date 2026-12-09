@@ -20,6 +20,7 @@ rsync -a \
     --exclude 'dist' \
     --exclude 'iPad/DerivedData' \
     --exclude '.swiftpm' \
+    --exclude 'Packages' \
     --exclude '__pycache__' \
     "$ROOT/" "$DEST/"
 
@@ -28,9 +29,17 @@ echo "Clean checkout: $DEST"
 
 scripts/version.sh check
 scripts/verify-ecosystem-versions.sh
+python3 scripts/verify-core-boundary.py
+python3 scripts/editor-capabilities.py --check
 
 swift package resolve --scratch-path "$SCRATCH"
-swift build --scratch-path "$SCRATCH"
-swift test --scratch-path "$SCRATCH"
+# Resolution must reproduce the committed lock, not silently upgrade it.
+if ! cmp -s "$ROOT/Package.resolved" Package.resolved; then
+    echo "Fresh resolution changed Package.resolved; review and commit the lock first." >&2
+    diff -u "$ROOT/Package.resolved" Package.resolved || true
+    exit 1
+fi
+swift build --force-resolved-versions --jobs 2 --scratch-path "$SCRATCH"
+swift test --force-resolved-versions --jobs 2 --scratch-path "$SCRATCH"
 
 echo "Clean checkout passed."

@@ -83,11 +83,9 @@ is not a release.
 ## Ecosystem tag graph
 
 [`Release/EcosystemVersions.json`](../Release/EcosystemVersions.json) records the
-current published tag for 29 ecosystem components: the 24 components in
-Incremental-Parsing's release manifest, plus Railroad, Swift-Layout,
-GrammarDiagram, TerminalColors, and Grammar-DiagramKit, which ModEdit or
-Grammar-Workbench consume directly or transitively. It also records the exact
-pins for external packages that are not part of the hakkabon tag graph.
+published ecosystem tags, including language kits and rendering support. The
+component list is authoritative. It also records exact pins for external packages
+that are not part of the hakkabon tag graph.
 
 The snapshot is a **tag graph**, not a compatibility guarantee. It answers "what
 was published?" Grammar-Workbench's `Packaging/EcosystemCompatibility.json` is
@@ -152,18 +150,10 @@ mismatch fails. The current entry is:
   kits publish compatible patch releases. Removing this entry is the proof that
   the ecosystem is aligned again.
 
-Other cross-repository drift that this snapshot intentionally exposes:
-
-* Grammar-Workbench's compatibility lock still records LL-Parsing `0.1.2`,
-  Compiler `0.3.0`, Earley-TableParser `0.2.1`, Grammar-REPL `0.9.0`, and
-  Workbench `1.0.30`, while the current tags are `0.5.1`, `0.10.1`, `0.3.1`,
-  `0.17.1`, and `1.10.1`. Updating that lock belongs to Workbench and requires
-  its own conformance run.
-* Incremental-Parsing's `Docs/ReleaseConsolidation.md` describes 19 components,
-  but `Release/EcosystemRelease.json` contains 24. The manifest is authoritative;
-  the prose needs a correction in that repository.
-* The release manifest records compatibility floors (`minimumVersion`), not exact
-  tags. A distribution must add exact revisions, as its own documentation says.
+Compatibility locks in Grammar-Workbench and release manifests in other repositories
+have their own owners and validation runs. This snapshot does not establish that
+those products use the same revisions. Do not copy historical version lists from
+this guide into another product's lock; validate that product independently.
 
 ## Clean-checkout verification
 
@@ -181,17 +171,19 @@ directory. Run it before a release, not on every edit.
 
 ## Release checklist
 
-1. `scripts/version.sh bump patch` (or `set`).
-2. Review and commit the version change.
-3. Wait for CI: truth, debug tests, release tests, packaged artifact.
-4. `scripts/version.sh tag` if the tag does not exist yet; push it explicitly.
-5. `scripts/version.sh verify-tag` to confirm the tag matches `Version.json`.
-6. Update `Release/EcosystemVersions.json` if the ecosystem tag graph or an
-   external exact pin moved.
-7. Run `scripts/verify-ecosystem-versions.sh --root ...` against sibling
-   checkouts.
-8. Run `scripts/verify-clean-checkout.sh`.
-9. Publish release notes that name the exact tags and the known drift, if any.
+1. Choose the next version with `scripts/version.sh bump patch` (or `set`) when preparing a new public version.
+2. Update `Release/EcosystemVersions.json` and both platform lockfiles if dependencies changed; all required package tags must already be public.
+3. Review the [capability matrix](Capabilities.md), regenerate it if needed, and run `python3 scripts/editor-capabilities.py --check`.
+4. Run the local checks in [Release consolidation](ReleaseConsolidation.md), including the clean-checkout and iPad builds, before tagging.
+5. Commit the reviewed source and generated metadata. Wait for CI: truth, isolated debug tests, release tests/package, and iPad build.
+6. Create the annotated tag with `scripts/version.sh tag` and push it explicitly.
+7. Run `scripts/version.sh verify-tag` and confirm the tag job's packaged artifact matches that version.
+8. Publish release notes naming the exact dependency baseline and any known drift.
+
+For a coordinated ecosystem release, also use
+`scripts/verify-ecosystem-versions.sh --root ...` to check sibling tags. Ordinary
+ModEdit release checks validate the committed public resolution without requiring
+all development checkouts to be at the latest ecosystem tag.
 
 The goal is not ceremony. It is that a user, contributor, or packager can answer
 "what version is this, what does it depend on, and was that combination tested?"

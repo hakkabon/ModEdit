@@ -22,12 +22,14 @@ cd "$ROOT"
 
 scripts/version.sh check
 python3 scripts/verify-core-boundary.py
+python3 scripts/editor-capabilities.py --check
+scripts/verify-ecosystem-versions.sh
 
 INFO_PLIST="Sources/ModEditApp/Resources/Info.plist"
 plutil -lint "$INFO_PLIST" >/dev/null
 
-swift build -c "$CONFIG"
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+swift build --force-resolved-versions -c "$CONFIG"
+BIN_DIR="$(swift build --force-resolved-versions -c "$CONFIG" --show-bin-path)"
 APP="$BIN_DIR/ModEdit.app"
 
 rm -rf "$APP"
@@ -36,7 +38,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 install -m 755 "$BIN_DIR/ModEdit" "$APP/Contents/MacOS/ModEdit"
 install -m 644 "$INFO_PLIST" "$APP/Contents/Info.plist"
 install -m 644 LICENSE "$APP/Contents/Resources/LICENSE"
-cp -R "$BIN_DIR/ModEdit_ModEditCore.bundle" "$APP/Contents/Resources/"
+# Bundle.module may find an absolute build path on a developer machine.
+# Ship every compiled package bundle so installed apps need no checkout.
+for RESOURCE_BUNDLE in "$BIN_DIR"/*.bundle; do
+    [ -d "$RESOURCE_BUNDLE" ] || continue
+    cp -R "$RESOURCE_BUNDLE" "$APP/Contents/Resources/"
+done
+python3 scripts/verify-app-resources.py --bin-dir "$BIN_DIR" --app "$APP"
 # Classic bundle signature: an application with a high-level (????) creator.
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
