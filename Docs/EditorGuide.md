@@ -1286,3 +1286,19 @@ citation keys. The shared transport keeps edits ordered while accepting request
 cancellation independently. Cancellation is cooperative; it does not forcibly
 interrupt synchronous parser work. Completion resolution/snippets, semantic-token
 range/delta and broader workspace discovery remain outside this increment.
+
+### Dependency-aware LaTeX projects
+
+The retained LaTeX project session indexes literal declarations and uses, and
+tracks include/bibliography edges, including missing dependencies. Changed
+files replace their own facts and index records. Binding changes invalidate
+users of those keys; a prose or bibliography-title edit with stable declarations
+leaves unrelated binding checks cached. Navigation, diagnostics and language
+server queries share the committed index. Failed/cancelled updates preserve the
+last successful snapshot and cannot lose pending server invalidations.
+
+ModEdit currently uses the conservative file-loading mode: refreshing project
+services rechecks closed dependencies, so external changes remain visible without
+a complete watcher feed. The standalone server offers an explicit complete-feed
+mode to skip unrelated roots and disk reads. This adds no editor debug pane or
+cache settings. See [the project update contract and 62-file work campaign](https://github.com/hakkabon/LaTeX-LanguageKit/blob/main/Docs/ProjectUpdates.md).
