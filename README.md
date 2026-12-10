@@ -64,6 +64,7 @@ Formats connect the editor to highlighting, previews and language services. Star
 - [Tested format capabilities](Docs/Capabilities.md) and [release checks](Docs/ReleaseConsolidation.md)
 - [Editor guide, architecture and known limitations](Docs/EditorGuide.md)
 - [PL/0 workbench](Docs/EditorGuide.md#pl0-parsing-workbench) and [language experiments](Docs/EditorGuide.md#language-experiment-protocol)
+- [LaTeX grammar adoption decision](Docs/LaTeXGrammarAdoption.md)
 - [Document storage scaling and measurements](Docs/DocumentStorageScaling.md)
 - [Development history and roadmap](Docs/DevelopmentHistory.md)
 - [License](LICENSE)
