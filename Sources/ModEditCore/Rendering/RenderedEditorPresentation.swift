@@ -120,16 +120,23 @@ public struct RenderedEditorPresentation: Sendable {
     public func spans(intersecting range: Range<Int>,
                activeLine: Range<Int>?) -> [RenderedEditorSpan] {
         guard range.lowerBound < range.upperBound else { return [] }
-        let query = max(0, range.lowerBound)..<min(sourceLength, range.upperBound)
-        guard query.lowerBound < query.upperBound else { return [] }
+        let lower = max(0, range.lowerBound)
+        let upper = min(sourceLength, range.upperBound)
+        guard lower < upper else { return [] }
+        let query = lower..<upper
 
         var spans: [RenderedEditorSpan] = []
         var subIndex = firstSubstitutionIndex(atOrAfter: query.lowerBound)
-        for block in text.document.blocks {
-            if block.sourceRange.upperBound <= query.lowerBound { continue }
+        // RenderedDocument validates ordered, nonempty blocks and runs. Search
+        // those existing arrays rather than building another index on each edit.
+        // This matters especially for LaTeX, which projects one large block.
+        let blocks = text.document.blocks
+        let firstBlock = Self.firstEndingAfter(query.lowerBound, in: blocks) { $0.sourceRange }
+        for block in blocks[firstBlock...] {
             if block.sourceRange.lowerBound >= query.upperBound { break }
-            for run in block.runs {
-                guard run.sourceRange.overlaps(query) else { continue }
+            let firstRun = Self.firstEndingAfter(query.lowerBound, in: block.runs) { $0.sourceRange }
+            for run in block.runs[firstRun...] {
+                if run.sourceRange.lowerBound >= query.upperBound { break }
                 while subIndex < substitutions.count,
                       substitutions[subIndex].sourceRange.upperBound <= run.sourceRange.lowerBound {
                     subIndex += 1
@@ -151,6 +158,21 @@ public struct RenderedEditorPresentation: Sendable {
             }
         }
         return spans
+    }
+
+    /// First range whose end exceeds the query start. Exact boundary matches
+    /// belong to the following range, preserving half-open UTF-16 semantics.
+    private static func firstEndingAfter<Element>(
+        _ offset: Int, in elements: [Element], range: (Element) -> Range<Int>
+    ) -> Int {
+        var lower = 0
+        var upper = elements.count
+        while lower < upper {
+            let middle = lower + (upper - lower) / 2
+            if range(elements[middle]).upperBound <= offset { lower = middle + 1 }
+            else { upper = middle }
+        }
+        return lower
     }
 
     private func firstSubstitutionIndex(atOrAfter offset: Int) -> Int {
@@ -241,9 +263,13 @@ public struct RenderedEditorPresentation: Sendable {
     ) -> [RenderedEditorSubstitution] {
         var result: [RenderedEditorSubstitution] = []
         let source = document.source as NSString
+        // One transient UTF-16 copy avoids allocating and Unicode-normalizing a
+        // source substring for every unchanged prose run. No extra index/cache
+        // survives the update; source offsets remain UTF-16 throughout.
+        let units = Array(document.source.utf16)
         for block in document.blocks {
             for run in block.runs
-            where isDisplaySubstitution(run, in: source) {
+            where isDisplaySubstitution(run, in: source, units: units) {
                 result.append(RenderedEditorSubstitution(
                     sourceRange: run.sourceRange,
                     displayText: run.displayText,
@@ -263,12 +289,17 @@ public struct RenderedEditorPresentation: Sendable {
     /// hiding or substituting them would change the document's line structure.
     private static func isDisplaySubstitution(
         _ run: RenderedRun,
-        in source: NSString
+        in source: NSString,
+        units: [UInt16]
     ) -> Bool {
-        guard run.displayLength > 0,
-              run.displayLength <= run.sourceRange.count,
+        guard !run.displayText.isEmpty,
               run.role != .lineBreak,
-              run.role != .softBreak,
+              run.role != .softBreak else { return false }
+        // Most runs show exactly their source. Prove that cheaply before the
+        // scalar-category walk and canonical-equivalence comparison. The latter
+        // must remain for nonidentical spellings (NFC/NFD, repaired surrogates).
+        guard !units[run.sourceRange].elementsEqual(run.displayText.utf16),
+              run.displayLength <= run.sourceRange.count,
               !run.displayText.unicodeScalars.contains(where: { scalar in
                   switch scalar.properties.generalCategory {
                   case .control, .lineSeparator, .paragraphSeparator, .format:

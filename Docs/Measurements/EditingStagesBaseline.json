@@ -1,0 +1,52 @@
+{
+  "baseline": "ffdfc2aeb448a4b0619e877cb6618d7cef9377ef",
+  "command": "MODEDIT_BENCHMARK=1 swift test -c release --filter LaTeXEditingBenchmarkTests",
+  "note": "Component medians, eight observations after one warmup; not end-to-end latency.",
+  "operatingSystem": "Version 15.8.3 (Build 24H241)",
+  "records": [
+    {
+      "editPercent": 10,
+      "kibibytes": 64,
+      "medianMilliseconds": {
+        "TextKit edit+layout": 0.217,
+        "bindings+diagnostics": 4.244,
+        "buffer": 0.022,
+        "parse": 9.978,
+        "snapshot": 0.031
+      }
+    },
+    {
+      "editPercent": 90,
+      "kibibytes": 64,
+      "medianMilliseconds": {
+        "TextKit edit+layout": 0.21,
+        "bindings+diagnostics": 1.75,
+        "buffer": 0.017,
+        "parse": 2.773,
+        "snapshot": 0.042
+      }
+    },
+    {
+      "editPercent": 10,
+      "kibibytes": 256,
+      "medianMilliseconds": {
+        "TextKit edit+layout": 2.083,
+        "bindings+diagnostics": 17.309,
+        "buffer": 0.021,
+        "parse": 42.919,
+        "snapshot": 0.257
+      }
+    },
+    {
+      "editPercent": 90,
+      "kibibytes": 256,
+      "medianMilliseconds": {
+        "TextKit edit+layout": 0.336,
+        "bindings+diagnostics": 7.422,
+        "buffer": 0.02,
+        "parse": 15.722,
+        "snapshot": 0.308
+      }
+    }
+  ]
+}

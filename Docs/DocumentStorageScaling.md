@@ -122,3 +122,10 @@ The next decisions should follow end-to-end and memory profiles: migrate a prove
 parser path to revision-bound slices if snapshot creation dominates, and address
 TextKit storage only if native insertion/layout dominates. A rope in the model
 alone does not make the complete editing loop logarithmic.
+
+## Follow-up: measured projection work
+
+The next campaign compared current parser, snapshot and native storage costs,
+then optimized substitution metadata and localized presentation queries in the
+shared core. See [projection profiling and results](ProjectionPerformance.md)
+for the fixtures, raw measurements, Unicode checks and remaining memory tradeoff.
