@@ -203,6 +203,17 @@ actor BundledFormatLanguageSession: LanguageToolingSession {
                         strategy: "bundled-format-tokenizer")]))])
     }
 
+    // Native Markdown editing uses the same language-owned queries as its
+    // stdio server. The bundled adapter adds highlighting, not binding policy.
+    func completions(at position: ToolingPosition) async throws -> [ToolingCompletionItem] {
+        guard let markdownSession else { throw LanguageToolingError.unsupportedOperation("completion") }
+        return try await markdownSession.completions(at: position)
+    }
+    func hover(at position: ToolingPosition) async throws -> ToolingHover? {
+        guard let markdownSession else { throw LanguageToolingError.unsupportedOperation("hover") }
+        return try await markdownSession.hover(at: position)
+    }
+
     func definition(at position: ToolingPosition) async throws -> ToolingLocation? {
         if let markdownSession { return try await markdownSession.definition(at: position) }
         guard latexParser != nil else { throw LanguageToolingError.unsupportedOperation("definition") }

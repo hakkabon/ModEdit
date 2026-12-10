@@ -1,5 +1,5 @@
 {
-  "originHash" : "010aa1f42f6491baca48893370d1362c8e877992b6da97d812f651fa6fb779e3",
+  "originHash" : "71fd8892c6eed811273a100ed54bd5b3936a2fb7dc42ac770f6070c1d07d4a38",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Language-Tooling.git",
       "state" : {
-        "revision" : "a1b120214628409781d86f327c09b93310e3a269",
-        "version" : "0.10.6"
+        "revision" : "7df37cd4762a28b994746c5fc1c7893eb43a343c",
+        "version" : "0.10.7"
       }
     },
     {
@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "29a10caef8a3019e1d9b1166be5209682e2f6d60",
-        "version" : "0.4.2"
+        "revision" : "82cbed8abeb4a6cc430385e48d988e4eb4483284",
+        "version" : "0.4.4"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "1fb9f7450d7afddf631377fb8b39ed7e76920a96",
-        "version" : "0.2.0"
+        "revision" : "e49dd6138d9e01c6cb4e7150c20aef7fc210724d",
+        "version" : "0.2.1"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "f4640881bcfb6c904f719fc1d2b764555a5ea0b9",
-        "version" : "0.16.5"
+        "revision" : "46edb5f33ad254fbe4175a61d7f781ecd8cc8cc4",
+        "version" : "0.16.6"
       }
     },
     {

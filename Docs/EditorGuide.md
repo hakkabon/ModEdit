@@ -1165,8 +1165,9 @@ Tests/ModEditTests/                 Swift Testing suites
 * **LSP providers and transport have separate owners.** Language kits own
   diagnostics, recovery text and binding-safe queries. LanguageToolingLSP owns
   framing, stdio and generic wire endpoints. The optional PL/0 server exposes
-  definitions, references, rename and quick fixes; completion, hover and semantic
-  tokens are still provider APIs awaiting transport adoption.
+  definitions, references, rename, quick fixes, completion, hover and full semantic
+  tokens. Cancellation reaches queued/active requests through the shared ordered
+  scheduler; synchronous parser work is not forcibly interrupted.
 * **Recovery remains normalized.** LR-Parsing supplies the reduction tree and
   Earley-Parser supplies the packed forest. For the existing editor recovery
   view, rejected input still falls back to the compatibility recovery parser.
@@ -1252,7 +1253,8 @@ produce unresolved-reference warnings.
 
 This initial workflow covers simple single-line reference forms and definitions.
 It does not yet include cross-document references, escaped/entity labels, nested
-bracket captions, multiline definitions, footnotes, reference completion or rename.
+bracket captions, multiline definitions or footnotes. Reference completion and
+binding-checked rename are available through the shared provider/LSP workflow.
 
 ### Reusing language services through LSP
 
@@ -1263,8 +1265,9 @@ uses the same provider over stdio. Its definitions, diagnostic ranges and table
 edits therefore share the editor's language policy.
 
 Build and client setup are documented in Markdown-LanguageKit/Docs/LanguageServer.md.
-The server exposes Markdown host services; ModEdit's embedded-language composition
-and rendered editing remain editor capabilities. LaTeX's project server continues
+The server exposes Markdown host services plus its composed YAML metadata
+diagnostics/repairs. ModEdit's wider embedded-language composition and rendered
+editing remain editor capabilities. LaTeX's project server continues
 to handle include/label/citation navigation with the shared framing/stdio driver.
 
 
@@ -1275,3 +1278,11 @@ references and rename plus recovery code actions. These are language-kit/LSP
 services. ModEdit now also obtains LaTeX recovery diagnostics and PL/0 insertion
 spellings from the kits, keeping native Problems fixes aligned with the servers.
 See each kit's `Docs/LanguageServer.md` for setup and supported syntax boundaries.
+
+The three servers also expose completion, plaintext hover and full semantic-token
+results. PL/0 uses visible symbols and grammar keywords; Markdown uses validated
+reference labels and destinations; LaTeX uses CST control words and project label/
+citation keys. The shared transport keeps edits ordered while accepting request
+cancellation independently. Cancellation is cooperative; it does not forcibly
+interrupt synchronous parser work. Completion resolution/snippets, semantic-token
+range/delta and broader workspace discovery remain outside this increment.

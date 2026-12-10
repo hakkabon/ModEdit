@@ -501,9 +501,21 @@ final class EditorModel: ObservableObject {
         let position = SourceLineMap(source as String).position(of: selected.location)
         guard let items = try? await session.completions(at: position),
               isCurrent(session, revision: revision), selection == selected else { return [] }
-        return items.filter { $0.label.lowercased().hasPrefix(prefix.lowercased()) }
-            .map { .init(item: $0, revision: revision, selection: selected,
-                         range: replacementRange) }
+        let map = SourceLineMap(source as String)
+        return items.compactMap { item -> EditorCompletionSuggestion? in
+            if let explicit = item.replacementRange {
+                // A language-owned key/control word can include spaces or a
+                // backslash. Its replacement and filtering must not be reduced
+                // to the editor's generic ASCII word prefix.
+                guard let range = map.sourceRange(explicit),
+                      range.location <= selected.location,
+                      NSMaxRange(selected) <= range.upperBound else { return nil }
+                return .init(item: item, revision: revision, selection: selected,
+                             range: NSRange(location: range.location, length: range.length))
+            }
+            guard item.label.lowercased().hasPrefix(prefix.lowercased()) else { return nil }
+            return .init(item: item, revision: revision, selection: selected, range: replacementRange)
+        }
     }
 
     func acceptCompletion(_ suggestion: EditorCompletionSuggestion) {

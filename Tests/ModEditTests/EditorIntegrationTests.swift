@@ -182,6 +182,31 @@ struct EditorIntegrationTests {
         #expect(harness.model.revealRequest?.range.location == 4)
     }
 
+    @Test func markdownCompletionUsesTheWholeProviderKeyRangeAndSupportsUndo() async throws {
+        let source = "😀 [go][My Alxx]\n\n[My Alpha]: /guide"
+        let harness = makeHarness(text: source)
+        // Undo is provided by the responder chain of a real AppKit window.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = harness.textView
+        window.makeFirstResponder(harness.textView)
+        defer { window.contentView = nil }
+        harness.model.setFormat(MarkdownFormat())
+        let key = (source as NSString).range(of: "My Alxx")
+        // A caret in the middle must replace the suffix too. Generic word
+        // completion would duplicate "My " and retain the trailing "xx".
+        harness.textView.setSelectedRange(NSRange(location: key.location + 5, length: 0))
+        let suggestions = await harness.model.completionSuggestions()
+        let item = try #require(suggestions.first { $0.item.label == "My Alpha" })
+        #expect(item.range == key)
+        harness.model.acceptCompletion(item)
+        harness.coordinator.fulfillSourceReplacementRequest()
+        #expect(harness.textView.string == "😀 [go][My Alpha]\n\n[My Alpha]: /guide")
+        let undo = try #require(harness.textView.undoManager)
+        undo.undo()
+        #expect(harness.textView.string == source)
+    }
+
     @Test func latexForwardReferenceRebindsAfterEdits() async throws {
         let source = "😀 See \\ref{fig:x}.\nText\n\\label{fig:x}"
         let harness = makeHarness(text: source)
