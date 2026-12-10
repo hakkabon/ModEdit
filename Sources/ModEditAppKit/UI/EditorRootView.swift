@@ -60,11 +60,7 @@ struct EditorRootView: View {
         }
         .task(id: "\(model.format.id):\(model.textRevision)") {
             do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            repeat {
-                await model.refreshLanguageDiagnostics()
-                guard model.format.id == "latex", model.documentURL != nil else { break }
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            } while !Task.isCancelled
+            await model.refreshLanguageDiagnostics()
         }
     }
 

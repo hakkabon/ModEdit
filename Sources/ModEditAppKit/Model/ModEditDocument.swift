@@ -67,6 +67,20 @@ final class ModEditDocument: NSDocument {
         }
     }
 
+    override var fileURL: URL? {
+        didSet {
+            guard oldValue != fileURL else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                for case let controller as ModEditWindowController in self.windowControllers {
+                    controller.model.documentURL = self.fileURL
+                    controller.model.resourceBaseURL = self.fileURL?.deletingLastPathComponent()
+                }
+                NotificationCenter.default.post(name: .projectOverlayChanged, object: nil)
+            }
+        }
+    }
+
     // MARK: Window
 
     override func makeWindowControllers() {
@@ -96,6 +110,17 @@ final class ModEditDocument: NSDocument {
         let controller = ModEditWindowController(model: model)
         addWindowController(controller)
         controller.synchronizeWindowTitleWithDocumentName()
+        NotificationCenter.default.post(name: .projectOverlayChanged, object: nil)
+    }
+
+    override func close() {
+        for case let controller as ModEditWindowController in windowControllers {
+            controller.model.stopProjectUpdates(closing: true)
+        }
+        super.close()
+        // Closing removes an authoritative overlay; dependent projects must read
+        // the on-disk version again even when no filesystem event was generated.
+        NotificationCenter.default.post(name: .projectOverlayChanged, object: nil)
     }
 
     // MARK: Reading
@@ -488,4 +513,10 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
             return true
         }
     }
+}
+
+// In-memory edits and document identity changes are part of the same project
+// input feed as disk events. Observers read fresh overlays on the main actor.
+extension Notification.Name {
+    static let projectOverlayChanged = Notification.Name("ModEdit.projectOverlayChanged")
 }

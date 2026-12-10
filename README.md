@@ -25,8 +25,9 @@ documents supply their unsaved text. The include closure refreshes on each
 navigation request, so subsequent requests see edits to included labels.
 Duplicate labels make navigation ambiguous. This first workflow supports
 braced literal paths and UTF-8 files, with a limit of 100 documents and 8 MiB
-of source. Problems uses the same include closure as navigation and refreshes included files
-about once a second while the root document is open.
+of source. Problems uses the same include closure as navigation. Filesystem events and open-buffer
+changes refresh dependent projects automatically. Unchanged closed files reuse their
+loaded sources; see the [project update feed](Docs/LaTeXProjectUpdates.md).
 
 Declare `\bibliography{refs}` or `\addbibresource{refs.bib}` in a saved LaTeX
 root to resolve citation keys. **Go to Definition** on a key in

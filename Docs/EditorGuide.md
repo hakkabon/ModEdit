@@ -1297,8 +1297,14 @@ leaves unrelated binding checks cached. Navigation, diagnostics and language
 server queries share the committed index. Failed/cancelled updates preserve the
 last successful snapshot and cannot lose pending server invalidations.
 
-ModEdit currently uses the conservative file-loading mode: refreshing project
-services rechecks closed dependencies, so external changes remain visible without
-a complete watcher feed. The standalone server offers an explicit complete-feed
-mode to skip unrelated roots and disk reads. This adds no editor debug pane or
-cache settings. See [the project update contract and 62-file work campaign](https://github.com/hakkabon/LaTeX-LanguageKit/blob/main/Docs/ProjectUpdates.md).
+ModEdit's macOS host now supplies a complete file-change feed for selective disk
+updates. Filesystem events and open-buffer changes refresh Problems automatically;
+unchanged closed dependencies retain their loaded sources. Missing-file creation,
+atomic saves, directory replacement and symlink retargeting remain visible.
+Watcher gaps, coverage changes and application reactivation force conservative
+reads. Lightweight metadata checks bridge delayed event delivery without reading
+unchanged contents. See [the native feed and its fallback rules](LaTeXProjectUpdates.md).
+
+The standalone server also offers an explicit complete-feed mode to skip unrelated
+roots and disk reads. This adds no editor debug pane or cache settings. See
+[the project update contract and 62-file work campaign](https://github.com/hakkabon/LaTeX-LanguageKit/blob/main/Docs/ProjectUpdates.md).

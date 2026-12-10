@@ -69,10 +69,50 @@ final class EditorModel: ObservableObject {
     private var isFormattingDocument = false
     @Published private(set) var languageAnalysis: LanguageProviderAnalysis?
     private var toolingDocument: LanguageToolingDocument?
-    var documentURL: URL?
+    var documentURL: URL? {
+        didSet {
+            guard oldValue != documentURL else { return }
+            latestProjectAnalysis = nil
+            projectFiles.invalidate()
+            if documentURL == nil { stopProjectUpdates() }
+            else { scheduleProjectRefresh() }
+        }
+    }
     var revealProjectTarget: ((LaTeXProjectNavigation.Target) async -> Bool)?
     private let latexProject = LaTeXProjectSession()
     private var projectRequest: UInt64 = 0
+    private var projectClosed = false
+    private var projectUpdating = false
+    private var projectRefreshPending = false
+    private var projectRefreshTask: Task<Void, Never>?
+    private var projectObservers: Set<AnyCancellable> = []
+    private(set) var latestProjectAnalysis: LaTeXProjectSession.Analysis?
+    private lazy var projectFiles = ProjectFileChangeFeed { [weak self] in
+        Task { @MainActor [weak self] in self?.scheduleProjectRefresh() }
+    }
+
+    /// Events coalesce independently of the editor's typing debounce. An event
+    /// during an update schedules another pass rather than cancelling its reads.
+    private func scheduleProjectRefresh() {
+        guard !projectClosed, format.id == "latex", documentURL != nil else { return }
+        if projectUpdating { projectRefreshPending = true; return }
+        guard projectRefreshTask == nil else { return }
+        projectRefreshTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            guard let self else { return }
+            self.projectRefreshTask = nil
+            await self.refreshLanguageDiagnostics()
+        }
+    }
+
+    func stopProjectUpdates(closing: Bool = false) {
+        projectClosed = closing
+        projectRequest &+= 1
+        projectRefreshTask?.cancel()
+        projectRefreshTask = nil
+        projectFiles.invalidate()
+        projectFiles.stop()
+    }
 
     private func latexOverlays() -> [URL: String] {
         var sources: [URL: String] = [:]
@@ -85,18 +125,83 @@ final class EditorModel: ObservableObject {
     }
 
     private func refreshLaTeXProject(source: String, revision: UInt64) async -> LaTeXProjectSession.Analysis? {
-        guard format.id == "latex", let documentURL else { return nil }
+        guard !projectClosed, format.id == "latex", let documentURL else { return nil }
+        // Commands and the typing task may overlap an event-driven refresh.
+        // Wait for its transaction instead of returning an older analysis.
+        while projectUpdating {
+            do { try await Task.sleep(for: .milliseconds(10)) } catch { return nil }
+            guard !projectClosed, format.id == "latex", self.documentURL == documentURL,
+                  revision == textRevision else { return nil }
+        }
+        projectUpdating = true
+        defer {
+            projectUpdating = false
+            if projectRefreshPending {
+                projectRefreshPending = false
+                scheduleProjectRefresh()
+            }
+        }
         let root = documentURL.standardizedFileURL.resolvingSymlinksInPath()
         let overlays = latexOverlays()
         projectRequest &+= 1
         let request = projectRequest
-        let result = try? await latexProject.analyze(root: root, source: source, overlays: overlays) {
-            try? String(contentsOf: $0, encoding: .utf8)
+        func isCurrent(files: Set<URL> = []) -> Bool {
+            let relevant = Set(files.map { $0.standardizedFileURL.resolvingSymlinksInPath() })
+            func relevantOverlays(_ values: [URL: String]) -> [URL: String] {
+                values.filter { relevant.contains($0.key.standardizedFileURL.resolvingSymlinksInPath()) }
+            }
+            return request == projectRequest && revision == textRevision &&
+                self.documentURL == documentURL && documentURL.standardizedFileURL.resolvingSymlinksInPath() == root &&
+                format.id == "latex" &&
+                !projectClosed && !Task.isCancelled &&
+                (files.isEmpty || relevantOverlays(overlays) == relevantOverlays(latexOverlays()))
         }
-        guard request == projectRequest, revision == textRevision,
-              self.documentURL == documentURL, format.id == "latex", !Task.isCancelled,
-              overlays == latexOverlays() else { return nil }
-        return result
+        let roots: Set<URL> = [root, documentURL.standardizedFileURL]
+        let tracked = latestProjectAnalysis?.trackedFiles ?? roots
+        await projectFiles.watch(tracked.union(roots))
+        // Coverage changes and events racing a read require another pass. Bound
+        // retries so a constantly changing project never monopolizes the editor.
+        var changes = await projectFiles.takeChanges()
+        for _ in 0..<4 {
+            guard isCurrent() else { projectFiles.invalidate(); return nil }
+            guard let result = try? await latexProject.analyze(
+                root: root, source: source, overlays: overlays, changedFiles: changes,
+                load: { try? String(contentsOf: $0, encoding: .utf8) }
+            ) else { projectFiles.invalidate(); return nil }
+            guard isCurrent(files: result.trackedFiles) else {
+                projectFiles.invalidate(); projectRefreshPending = true; return nil
+            }
+            await projectFiles.watch(result.trackedFiles.union(roots))
+            let raced = await projectFiles.takeChanges()
+            guard isCurrent(files: result.trackedFiles) else {
+                projectFiles.invalidate(); projectRefreshPending = true; return nil
+            }
+            let watching = await projectFiles.isWatching()
+            guard isCurrent(files: result.trackedFiles) else {
+                projectFiles.invalidate(); projectRefreshPending = true; return nil
+            }
+            if (raced?.isEmpty == true) || !watching {
+                latestProjectAnalysis = result
+                if !watching, projectRefreshTask == nil {
+                    // Watcher creation can fail (for example an unavailable
+                    // volume). Keep useful conservative analysis and retry later.
+                    projectRefreshTask = Task { @MainActor [weak self] in
+                        do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                        guard let self else { return }
+                        self.projectRefreshTask = nil
+                        self.scheduleProjectRefresh()
+                    }
+                }
+                return result
+            }
+            // Preserve the complete race batch for the retry. Only a gap or
+            // coverage transition needs nil/full reads; an ordinary file event
+            // still invalidates just its owner.
+            changes = raced
+        }
+        projectFiles.invalidate()
+        projectRefreshPending = true
+        return nil
     }
 
     private let toolingURI = "modedit://current-document"
@@ -162,6 +267,28 @@ final class EditorModel: ObservableObject {
         self.previewScrollRequest = nil
         self.editorScrollRequest = nil
         self.sourceReplacementRequest = nil
+        NotificationCenter.default.publisher(for: .projectOverlayChanged)
+            .sink { [weak self] notification in
+                let changedURL = notification.object as? URL
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let changedURL, let project = self.latestProjectAnalysis {
+                        let url = changedURL.standardizedFileURL
+                        guard project.trackedFiles.contains(url) ||
+                            project.trackedFiles.contains(url.resolvingSymlinksInPath()) else { return }
+                    }
+                    self.scheduleProjectRefresh()
+                }
+            }.store(in: &projectObservers)
+        // A suspended app may have missed delivery or volume changes. Activation
+        // deliberately sacrifices one selective pass to re-establish certainty.
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.projectFiles.invalidate(restarting: true)
+                    self?.scheduleProjectRefresh()
+                }
+            }.store(in: &projectObservers)
         document.setSaveObserver { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.refreshDocumentState()
@@ -175,6 +302,7 @@ final class EditorModel: ObservableObject {
     }
 
     deinit {
+        projectRefreshTask?.cancel()
         document.setSaveObserver(nil)
         document.setExternalChangeObserver(nil)
     }
@@ -218,6 +346,7 @@ final class EditorModel: ObservableObject {
         lineCount = document.numberOfLines
         isDocumentDirty = document.isDirty
         onTextChange?()
+        NotificationCenter.default.post(name: .projectOverlayChanged, object: documentURL)
         return generation
     }
 
@@ -267,13 +396,19 @@ final class EditorModel: ObservableObject {
     /// Refreshes UI state after a document replacement that did not originate
     /// in the text view (for example Revert to Saved).
     func refreshAfterExternalChange() {
+        NotificationCenter.default.post(name: .projectOverlayChanged, object: documentURL)
         foldedSourceRanges = []
         lastSourceEdit = nil
         pl0Visualization = nil
         languageAnalysis = nil
         clearBuild()
         toolingDocument = nil
+        let wasLaTeX = format.id == "latex"
         format = document.currentFormat
+        if wasLaTeX, format.id != "latex" {
+            stopProjectUpdates()
+            latestProjectAnalysis = nil
+        }
         textRevision = document.textGeneration
         lineCount = document.numberOfLines
         isDocumentDirty = document.isDirty
@@ -287,6 +422,8 @@ final class EditorModel: ObservableObject {
     func setFormat(_ newFormat: any DocumentFormat) {
         foldedSourceRanges = []
         projectionInspection.clear()
+        stopProjectUpdates()
+        latestProjectAnalysis = nil
         format = newFormat
         if !newFormat.supportsRenderedEditing {
             showsRenderedEditing = false
