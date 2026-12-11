@@ -115,7 +115,9 @@ private struct UnregisteredFormat: DocumentFormat {
 }
 
 @MainActor
-private extension ModEditDocument {
+extension ModEditDocument {
+    // Share the native save bridge across format trials instead of adding a
+    // separate NSDocument harness for each language kit.
     func saveForFormatTest(to url: URL,
                            ofType typeName: String = UTType.plainText.identifier) async throws {
         try await withCheckedThrowingContinuation {

@@ -41,6 +41,7 @@ extension LivePreviewWindowTests {
         (.cssText, "/* 😀 */ body { color: red; ", "}", ""),
         (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
+        (.pascalSource, "program Demo {😀} ", ";", "begin end."),
         (.asciiDocSource, "= Title 😀\n\nA *broken", "*", "\n"),
         (.asciiDocSource, "= Title\n\n----\ncode\n", "----\n", ""),
         (.orgSource, "* TODO Title 😀\n\nA *broken", "*", "\n"),

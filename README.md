@@ -8,7 +8,7 @@ the right shows it as headings, emphasis, symbols and mathematics.
 
 ## Open a document
 
-Use **File → Open** to edit an existing file, or create a document and choose its format in the status bar. Markdown, LaTeX and HTML have live previews. Grammar and DOT have diagram previews. AsciiDoc and Org have rendered previews for their supported authoring profiles. Markdown and LaTeX also support rendered editing in the source pane. PL/0 has a parser workbench. JSON, CSS, BibTeX and plain text use the source editor.
+Use **File → Open** to edit an existing file, or create a document and choose its format in the status bar. Markdown, LaTeX and HTML have live previews. Grammar and DOT have diagram previews. AsciiDoc and Org have rendered previews for their supported authoring profiles. Markdown and LaTeX also support rendered editing in the source pane. PL/0 has a parser workbench. Pascal has kit-driven highlighting, Problems/repairs, completion and scoped definition navigation; try the [Pascal architectural trial](Examples/PascalTrial/README.md). JSON, CSS, BibTeX and plain text use the source editor.
 
 In a LaTeX document, the **Sections** bar above the editor follows your scroll
 position and provides clickable section context and a heading menu. You can also

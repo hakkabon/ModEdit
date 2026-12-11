@@ -24,6 +24,7 @@ let package = Package(
             targets: ["RenderedText"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/hakkabon/Pascal-LanguageKit.git", .upToNextMinor(from: "0.9.2")),
         .package(url: "https://github.com/hakkabon/Org-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.7")),
@@ -62,6 +63,7 @@ let package = Package(
         .target(
             name: "ModEditAppKit",
             dependencies: [
+                .product(name: "PascalLanguage", package: "Pascal-LanguageKit"),
                 "ModEditCore",
                 "RenderedText",
                 .product(name: "OrgLanguage", package: "Org-LanguageKit"),

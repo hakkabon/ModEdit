@@ -12,6 +12,16 @@
       "formatting": true
     },
     {
+      "id": "pascal",
+      "name": "Pascal",
+      "preview": "none",
+      "hybrid": false,
+      "diagnostics": true,
+      "recovery": true,
+      "semantics": true,
+      "formatting": false
+    },
+    {
       "id": "bibtex",
       "name": "BibTeX",
       "preview": "none",

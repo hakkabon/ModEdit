@@ -30,6 +30,7 @@ for row in rows:
     lines.append('| ' + ' | '.join([row['name'], {'none': '—', 'rendered': 'Rendered', 'railroad': 'Railroad', 'graph': 'Graph'}[row['preview']]] + flags) + ' |')
 lines += ['', '## Scope and evidence', '',
     '- PL/0 has a syntax/compiler workbench rather than a rendered preview.',
+    '- Pascal is a core-language architectural trial with scoped navigation and kit-owned repairs; it has no formatter, type checker or compiler. See [the Pascal trial](PascalArchitectureTrial.md).',
     '- Semantics means provider-owned binding services. The precise navigation, reference and rename surface differs by language and transport.',
     '- YAML is an embedded Markdown metadata profile, not a standalone document format. See [Markdown metadata](MarkdownMetadata.md).',
     '- AsciiDoc and Org are bounded grammar-based authoring profiles; see [AsciiDoc](AsciiDoc.md) and [Org](Org.md).',

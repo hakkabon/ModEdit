@@ -94,6 +94,7 @@ struct EditorProblemsPane: View {
     private func fixLabel(_ action: LanguageProviderRecoveryAction, replacement: String) -> String {
         switch action {
         case .insert: "Insert ‘\(replacement)’"
+        case .replace(_, let range, _) where range.length == 0: "Insert ‘\(replacement)’"
         case .delete: "Delete"
         default: "Replace with ‘\(replacement)’"
         }

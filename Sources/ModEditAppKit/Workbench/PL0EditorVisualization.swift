@@ -66,8 +66,16 @@ struct PL0EditorVisualization: Sendable, Equatable {
             // suppresses an unusable comma at EOF. Draw that exact edit once.
             var seen = Set<LanguageProviderRecoveryEdit>()
             insertions = analysis.recoveryEdits.compactMap { edit in
-                guard case let .insert(_, offset) = edit.action,
-                      let spelling = insertionReplacements[edit], seen.insert(edit).inserted else { return nil }
+                guard let spelling = insertionReplacements[edit], seen.insert(edit).inserted else { return nil }
+                let offset: Int
+                switch edit.action {
+                case .insert(_, let position): offset = position
+                // Kits can supply a concrete insertion, including whitespace,
+                // through the existing zero-width replacement contract. The
+                // ghost must mirror Problems rather than guess a token name.
+                case .replace(_, let range, _) where range.length == 0: offset = range.location
+                default: return nil
+                }
                 // Validated literal repairs may insert line delimiters. Keep
                 // the real edit in Problems, but draw return symbols in the
                 // single-line ghost; never introduce layout/storage newlines.

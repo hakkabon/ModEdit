@@ -1,0 +1,70 @@
+import AppKit
+import Foundation
+import IncrementalParsing
+import LanguageTooling
+import Testing
+import UniformTypeIdentifiers
+@testable import ModEditCore
+@testable import ModEditAppKit
+
+@MainActor
+struct PascalEditorTrialTests {
+    private var exampleURL: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Examples/PascalTrial/ScopedCounter.pas")
+    }
+
+    @Test func adapterOwnsPresentationAndDelegatesAllLanguagePolicy() throws {
+        let provider = try #require(FormatRegistry.standard.provider(withID: "pascal"))
+        let format = provider.documentFormat
+        #expect(format.id == provider.descriptor.id)
+        #expect(format.fileExtensions == provider.descriptor.fileExtensions)
+        #expect(format.highlightRules.isEmpty)
+        #expect(format.scanner == nil)
+        #expect(format.usesProviderHighlighting)
+        #expect(!format.supportsPreview)
+        #expect(provider.descriptor.distribution == .externalLanguageKit)
+        #expect(FormatRegistry.standard.format(for: .pascalSource).id == "pascal")
+    }
+
+    @Test func exampleUsesSharedCompletionAndScopeNavigation() async throws {
+        let source = try String(contentsOf: exampleURL, encoding: .utf8)
+        let provider = try #require(FormatRegistry.standard.provider(withID: "pascal"))
+        let session = provider.makeToolingSession(documentURI: exampleURL.absoluteString)
+        let result = try await session.analyze(.init(text: source, revision: .init(1)), change: nil)
+        #expect(result.diagnostics.isEmpty)
+        #expect(result.tokens.contains { $0.classification == "keyword" })
+        let text = source as NSString
+        let map = SourceLineMap(source)
+        let localUse = map.position(of: text.range(of: "Count := Value").location)
+        let local = try await session.definition(at: localUse)
+        let localDeclaration = text.range(of: "var Count", options: .backwards).location + 4
+        #expect(local?.uri == exampleURL.absoluteString)
+        #expect(local?.range.start == map.position(of: localDeclaration))
+        let globalUse = map.position(of: text.range(of: "Count + Step", options: .backwards).location)
+        let global = try await session.definition(at: globalUse)
+        #expect(global?.range.start == map.position(of: text.range(of: "var Count").location + 4))
+        let localItems = try await session.completions(at: localUse)
+        let globalItems = try await session.completions(at: globalUse)
+        #expect(localItems.contains { $0.label == "Value" })
+        #expect(!globalItems.contains { $0.label == "Value" })
+        #expect(try await session.hover(at: localUse)?.contents.contains("Count") == true)
+        #expect(try await session.references(at: localUse).count >= 2)
+    }
+
+    @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
+        let source = try String(contentsOf: exampleURL, encoding: .utf8)
+        let store = InMemoryFormatPreferenceStore()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".pas")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = ModEditDocument(registry: .standard, formatStore: store)
+        try document.read(from: Data(source.utf8), ofType: UTType.pascalSource.identifier)
+        #expect(document.buffer.currentFormat.id == "pascal")
+        try await document.saveForFormatTest(to: url, ofType: UTType.pascalSource.identifier)
+        let reopened = ModEditDocument(registry: .standard, formatStore: store)
+        try reopened.read(from: url, ofType: UTType.pascalSource.identifier)
+        #expect(reopened.buffer.currentFormat.id == "pascal")
+        #expect(reopened.buffer.snapshot().text == source)
+    }
+}

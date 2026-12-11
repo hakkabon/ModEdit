@@ -57,7 +57,7 @@
     {"name":"AsciiDoc-LanguageKit","swiftPMIdentity":"asciidoc-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.16.6","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.1","layer":3,"role":"language-kit","directDependency":false},
+    {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.9.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Grammar-LanguageKit","swiftPMIdentity":"grammar-languagekit","tag":"0.3.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"ModEdit-Bundled-Languages","swiftPMIdentity":"modedit-bundled-languages","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
