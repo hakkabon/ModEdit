@@ -1,5 +1,5 @@
 {
-  "originHash" : "2fa501ef30f17b326e32e5eae06423f5226d94d5b6b8c02033931b974c48a993",
+  "originHash" : "7aad1aac580a75febbb2c773b679404e277915f2015ac75fd02638accf6e48be",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "5992d50c25718b28367ea8ae1e6529f0495a461c",
-        "version" : "0.4.6"
+        "revision" : "47eb525503bb2791ccc24555dbfc7b9401a7061f",
+        "version" : "0.4.7"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "56417e095f04e53bccc43f285855cdf917f46840",
-        "version" : "0.2.2"
+        "revision" : "a3a0a4d2f55de2f7531045c40f6ab367a1836768",
+        "version" : "0.2.3"
       }
     },
     {
