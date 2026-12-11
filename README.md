@@ -70,5 +70,6 @@ Formats connect the editor to highlighting, previews and language services. Star
 - [Projection profiling and measured improvements](Docs/ProjectionPerformance.md)
 - [Parser and projection materialization](Docs/MaterializationPerformance.md)
 - [Regex input and diagnostic-array profiles](Docs/RegexInputAndArrayPerformance.md)
+- [Warm-edit projection reuse](Docs/WarmEditPerformance.md)
 - [Development history and roadmap](Docs/DevelopmentHistory.md)
 - [License](LICENSE)

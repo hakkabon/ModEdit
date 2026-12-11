@@ -75,8 +75,7 @@ public struct RenderedEditorPresentation: Sendable {
 
     public init(source: String, renderer: MarkdownRenderer = MarkdownRenderer(), latex: Bool = false) throws {
         self.text = try latex ? .latex(source: source) : .markdown(MarkdownRenderedText(source: source, renderer: renderer))
-        self.substitutions = Self.makeSubstitutions(in: text.document)
-        self.images = Self.makeImages(in: text.document)
+        (self.substitutions, self.images) = Self.makeMetadata(in: text.document)
     }
 
     public var source: String { text.document.source }
@@ -87,10 +86,46 @@ public struct RenderedEditorPresentation: Sendable {
     /// blocks.
     @discardableResult
     public mutating func apply(_ edit: SourceEdit) throws -> Set<BlockID> {
+        let oldSource = source as NSString
         let invalidated = try text.apply(edit)
-        substitutions = Self.makeSubstitutions(in: text.document)
-        images = Self.makeImages(in: text.document)
+        let retainedEnd = min(edit.range.lowerBound, text.reusableSourcePrefixEnd)
+        // Image standalone status depends on the whole source line, not just
+        // its run. Retain only complete, unchanged lines. Also back up before
+        // a run crossing this boundary when comparing its UTF-16 spelling.
+        let prefixEnd = oldSource.lineRange(for: NSRange(location: retainedEnd, length: 0)).location
+        (substitutions, images) = Self.makeMetadata(in: text.document,
+            retaining: substitutions, images: images, before: prefixEnd)
         return invalidated
+    }
+
+    /// One construction path for initial/full metadata and incremental updates.
+    /// Kept internal so the component campaign can compare both policies against
+    /// exactly the same document, without reparsing or changing production mode.
+    static func makeMetadata(in document: RenderedDocument,
+                             retaining substitutions: [RenderedEditorSubstitution] = [],
+                             images: [RenderedEditorImage] = [], before prefixEnd: Int = 0)
+        -> (substitutions: [RenderedEditorSubstitution], images: [RenderedEditorImage]) {
+        (replacingSuffix(of: substitutions,
+            with: makeSubstitutions(in: document, startingAt: prefixEnd),
+            after: prefixEnd, range: { $0.sourceRange }),
+         replacingSuffix(of: images,
+            with: makeImages(in: document, startingAt: prefixEnd),
+            after: prefixEnd, range: { $0.sourceRange }))
+    }
+
+    /// A single final buffer preserves value semantics for earlier snapshots.
+    /// An unchanged metadata array can be shared outright (commonly images).
+    private static func replacingSuffix<Element>(of previous: [Element], with suffix: [Element],
+                                                 after offset: Int,
+                                                 range: (Element) -> Range<Int>) -> [Element] {
+        let count = firstEndingAfter(offset, in: previous, range: range)
+        if count == 0 { return suffix }
+        if count == previous.count && suffix.isEmpty { return previous }
+        var result: [Element] = []
+        result.reserveCapacity(count + suffix.count)
+        result.append(contentsOf: previous.prefix(count))
+        result.append(contentsOf: suffix)
+        return result
     }
 
     /// The substitution covering `offset`, if any.
@@ -259,17 +294,26 @@ public struct RenderedEditorPresentation: Sendable {
     // MARK: Substitutions
 
     private static func makeSubstitutions(
-        in document: RenderedDocument
+        in document: RenderedDocument, startingAt offset: Int = 0
     ) -> [RenderedEditorSubstitution] {
         var result: [RenderedEditorSubstitution] = []
+        let blocks = document.blocks
+        let firstBlock = firstEndingAfter(offset, in: blocks) { $0.sourceRange }
+        guard firstBlock < blocks.count else { return [] }
+        let firstRun = firstEndingAfter(offset, in: blocks[firstBlock].runs) { $0.sourceRange }
+        let start = min(offset, blocks[firstBlock].runs[firstRun].sourceRange.lowerBound)
         let source = document.source as NSString
-        // One transient UTF-16 copy avoids allocating and Unicode-normalizing a
-        // source substring for every unchanged prose run. No extra index/cache
-        // survives the update; source offsets remain UTF-16 throughout.
-        let units = Array(document.source.utf16)
-        for block in document.blocks {
-            for run in block.runs
-            where isDisplaySubstitution(run, in: source, units: units) {
+        // Copy only the suffix being inspected. UTF16View.suffix preserves
+        // exact code units, including a range boundary inside a surrogate pair;
+        // going through NSString.substring would repair that spelling.
+        // Preserve the UTF16View bulk-copy path for initial construction and
+        // full invalidations; only a retained-prefix update needs a slice.
+        let units = start == 0 ? Array(document.source.utf16)
+            : Array(document.source.utf16.suffix(document.sourceLength - start))
+        for block in blocks[firstBlock...] {
+            let first = firstEndingAfter(offset, in: block.runs) { $0.sourceRange }
+            for run in block.runs[first...]
+            where isDisplaySubstitution(run, in: source, units: units, baseOffset: start) {
                 result.append(RenderedEditorSubstitution(
                     sourceRange: run.sourceRange,
                     displayText: run.displayText,
@@ -290,7 +334,7 @@ public struct RenderedEditorPresentation: Sendable {
     private static func isDisplaySubstitution(
         _ run: RenderedRun,
         in source: NSString,
-        units: [UInt16]
+        units: [UInt16], baseOffset: Int
     ) -> Bool {
         guard !run.displayText.isEmpty,
               run.role != .lineBreak,
@@ -298,7 +342,8 @@ public struct RenderedEditorPresentation: Sendable {
         // Most runs show exactly their source. Prove that cheaply before the
         // scalar-category walk and canonical-equivalence comparison. The latter
         // must remain for nonidentical spellings (NFC/NFD, repaired surrogates).
-        guard !units[run.sourceRange].elementsEqual(run.displayText.utf16),
+        let relativeRange = (run.sourceRange.lowerBound - baseOffset)..<(run.sourceRange.upperBound - baseOffset)
+        guard !units[relativeRange].elementsEqual(run.displayText.utf16),
               run.displayLength <= run.sourceRange.count,
               !run.displayText.unicodeScalars.contains(where: { scalar in
                   switch scalar.properties.generalCategory {
@@ -314,13 +359,17 @@ public struct RenderedEditorPresentation: Sendable {
         return sourceText != run.displayText
     }
 
-    private static func makeImages(in document: RenderedDocument) -> [RenderedEditorImage] {
+    private static func makeImages(in document: RenderedDocument,
+                                   startingAt offset: Int = 0) -> [RenderedEditorImage] {
         let source = document.source as NSString
         var result: [RenderedEditorImage] = []
         var seen = Set<Range<Int>>()
 
-        for block in document.blocks {
-            for run in block.runs where run.attributes.isImage {
+        let blocks = document.blocks
+        let firstBlock = firstEndingAfter(offset, in: blocks) { $0.sourceRange }
+        for block in blocks[firstBlock...] {
+            let firstRun = firstEndingAfter(offset, in: block.runs) { $0.sourceRange }
+            for run in block.runs[firstRun...] where run.attributes.isImage {
                 guard let destination = run.attributes.linkDestination,
                       let sourceRange = imageSyntaxRange(
                         containing: run.sourceRange, in: source),

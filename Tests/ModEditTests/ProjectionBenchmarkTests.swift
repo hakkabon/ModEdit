@@ -16,6 +16,7 @@ struct ProjectionBenchmarkTests {
         let format: String
         let kibibytes: Int
         let sourceUTF16: Int
+        let editPercent: Int
         let blocks: Int
         let runs: Int
         let samplesMS: [String: [Double]]
@@ -27,9 +28,20 @@ struct ProjectionBenchmarkTests {
     }
 
     @Test func measureProjectionStages() throws {
+        let environment = ProcessInfo.processInfo.environment
+        // Warm-only runs keep initial construction out of CPU samples. The
+        // default campaign remains unchanged for comparison with older reports.
+        let formats = ["markdown", "latex"].filter { format in
+            environment["MODEDIT_PROJECTION_FORMAT"].map { $0 == format } ?? true
+        }
+        let sizes = [64, 256].filter { size in
+            environment["MODEDIT_PROJECTION_SIZE"].flatMap(Int.init).map { $0 == size } ?? true
+        }
+        let edits = min(501, max(3, Int(environment["MODEDIT_PROJECTION_EDITS"] ?? "11") ?? 11))
+        let editPercent = min(100, max(0, Int(environment["MODEDIT_PROJECTION_EDIT_PERCENT"] ?? "90") ?? 90))
         var records: [Record] = []
-        for format in ["markdown", "latex"] {
-            for size in [64, 256] {
+        for format in formats {
+            for size in sizes {
                 let unit = format == "markdown"
                     ? "A café 👩🏽‍💻 **bold** phrase, &amp; a [link](https://example.com).\n\n"
                     : "A café 👩🏽‍💻 \\textbf{bold} phrase and \\alpha.\n\n"
@@ -39,7 +51,7 @@ struct ProjectionBenchmarkTests {
                 var presentation = try RenderedEditorPresentation(source: source, latex: format == "latex")
                 var parser = format == "latex" ? try LaTeXParser() : nil
                 _ = parser?.parse(source)
-                let offset = (source as NSString).length * 9 / 10
+                let offset = (source as NSString).length * editPercent / 100
                 var samples: [String: [Double]] = [:]
                 func timed<T>(_ stage: String, divisor: Double = 1, _ body: () throws -> T) rethrows -> T {
                     let start = DispatchTime.now().uptimeNanoseconds
@@ -53,14 +65,17 @@ struct ProjectionBenchmarkTests {
                 // New instances isolate the regex-input bridge during an
                 // initial projection. Shared rule compilation was warmed above;
                 // the first observation is dropped like the incremental stages.
-                for _ in 0..<4 {
+                for _ in 0..<(environment["MODEDIT_PROJECTION_WARM_ONLY"] == "1" ? 0 : 4) {
                     let cold: EditorProjection = try timed("cold-projection") {
                         try format == "latex" ? .latex(source: source)
                             : .markdown(MarkdownRenderedText(source: source))
                     }
                     #expect(cold.document.source == source)
                 }
-                for step in 0..<11 {
+                for step in 0..<edits {
+                    let oldSource = presentation.source as NSString
+                    let oldSubstitutions = presentation.substitutions
+                    let oldImages = presentation.images
                     let edit = SourceEdit(range: offset..<(offset + step % 2),
                                           replacement: step.isMultiple(of: 2) ? "x" : "")
                     _ = try timed("projection-edit") { try raw.apply(edit) }
@@ -78,6 +93,20 @@ struct ProjectionBenchmarkTests {
                     #expect(rebuilt.displayText.utf8.elementsEqual(raw.document.displayText.utf8))
                     _ = try timed("presentation-edit") { try presentation.apply(edit) }
                     #expect(raw.document.source == presentation.source)
+                    // Compare policies in the same process/iteration, using
+                    // identical prepared runs. Alternate order to reduce cache
+                    // bias; neither stage includes parsing or projection.
+                    let prefixEnd = oldSource.lineRange(for: NSRange(
+                        location: min(edit.range.lowerBound, raw.reusableSourcePrefixEnd), length: 0)).location
+                    for reuse in step.isMultiple(of: 2) ? [false, true] : [true, false] {
+                        let metadata = timed(reuse ? "metadata-reuse" : "metadata-full") {
+                            reuse ? RenderedEditorPresentation.makeMetadata(in: raw.document,
+                                retaining: oldSubstitutions, images: oldImages, before: prefixEnd)
+                                : RenderedEditorPresentation.makeMetadata(in: raw.document)
+                        }
+                        #expect(metadata.substitutions == presentation.substitutions)
+                        #expect(metadata.images == presentation.images)
+                    }
                 }
                 let fresh = try RenderedEditorPresentation(source: presentation.source, latex: format == "latex")
                 #expect(presentation.substitutions == fresh.substitutions)
@@ -118,6 +147,7 @@ struct ProjectionBenchmarkTests {
                     print(String(format: "PROJECTION %@ %d KiB %@ median %.6f ms", format, size, stage, median))
                 }
                 records.append(.init(format: format, kibibytes: size, sourceUTF16: presentation.sourceLength,
+                    editPercent: editPercent,
                     blocks: presentation.text.document.blocks.count,
                     runs: presentation.text.document.blocks.reduce(0) { $0 + $1.runs.count }, samplesMS: measured))
             }

@@ -131,3 +131,6 @@ whole-window typing speedup.
 The [materialization campaign](MaterializationPerformance.md) separately profiles
 parsing and rendered-document construction, then moves reusable text capture into
 Lexer and RenderedTextCore and reduces output-buffer growth.
+
+The [warm-edit campaign](WarmEditPerformance.md) now reuses validated prefixes
+and measures full versus incremental metadata construction within the same run.

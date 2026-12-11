@@ -1,0 +1,20 @@
+{
+  "baselineCommit": "acb5e93",
+  "format": "latex",
+  "kibibytes": 256,
+  "editPercent": 90,
+  "edits": 501,
+  "durationSeconds": 4,
+  "intervalMilliseconds": 1,
+  "note": "Separate diagnostic run, excluded from timing reports. Summed inclusive frame counts overlap between callers and callees; not percentages or elapsed times. Raw sample kept at /tmp/modedit-warm-before.sample.txt.",
+  "inclusiveFrameCounts": {
+    "EditorProjection.project(": 380,
+    "RenderedEditorPresentation.makeSubstitutions(": 202,
+    "RenderedEditorPresentation.makeImages(": 3,
+    "RenderedDocument.init(source:blocks:)": 760,
+    "SourceDisplayMap.init(blocks:)": 148,
+    "RestartAndConvergeTokenizer.tokenize(": 358,
+    "LaTeXParser.parse(": 564,
+    "RenderedRun.init(": 31
+  }
+}
