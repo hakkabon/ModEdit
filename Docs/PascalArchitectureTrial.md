@@ -182,3 +182,62 @@ Pascal-LanguageKit 0.10.0 is published at `c8a3bf3`. ModEdit's manifest and
 ecosystem snapshot now request that public release. The temporary editable
 dependency is removed. All 428 editor tests also pass with the published release
 and no local overrides; other dependency pins are unchanged.
+
+## Third gate: field navigation through recovery
+
+Recovery now retains the existing record projection when Earley's bounded
+search succeeds. `Parser.ParseRecoverySourceMap` owns replay of evolving repair
+indices, maps surviving repaired tokens to original token identities, and
+supplies source/index envelopes for forest nodes. Synthetic tokens have source
+anchors but no original identity. Earley uses the same map for retry token
+ranges and diagnostics, instead of maintaining separate replay coordinates.
+
+Pascal maps field names, type annotations, receivers and record extents through
+that shared evidence. A missing record END exposed a second issue: the tolerant
+scope walk could swallow later variables. Ten lines now let grammar-derived
+mapped declaration boundaries stop that existing walk. No alternate declaration
+parser, source scanner, synthetic-name table or stale-tree fallback was added.
+Field selector structure also comes from grammar children, including when its
+separator was synthesized by recovery.
+
+| Runtime cost of this increment | Net physical Swift lines, including comments |
+| --- | ---: |
+| Shared Parser source map | +88 |
+| Earley integration (replaces its previous replay loop) | +4 |
+| Pascal record projection | +24 |
+| Pascal parser/analyzer wiring | +14 |
+| Pascal declaration-walk bounds | +10 |
+| ModEdit production code | 0 |
+
+The Pascal runtime target grows **1,556 → 1,604 lines (+48, about 3%)**. The
+mapping cost is shared infrastructure, not disguised Pascal-specific code.
+Tests and documentation are separate from these runtime counts. No grammar or
+lexical rules change. Parser, Earley and Pascal need compatible patch releases
+for public standalone adoption. They are published as Parser **0.12.2**
+(`3236fad`), Earley-Parser **0.10.3** (`6303a37`), and Pascal-LanguageKit
+**0.10.1** (`30e54c4`). ModEdit's manifest and ecosystem snapshot request these
+public versions. The staged test graph used temporary edits during development.
+
+Remaining limits: the existing two-edit/2,000-state budget is unchanged. A
+lexical failure, exhausted/rejected recovery or unsupported/ambiguous semantic
+shape gives no field target. Bindings describe the chosen repair, not a promise
+of the author's intent. Known receiver bindings are still required; this does
+not replace the remaining token-walking ordinary scope index with a full
+Pascal semantic model. Before broadening that index, favor grammar-derived
+structure over more token-pattern rules.
+
+Candidate validation: all 42 Parser tests pass in an isolated package with
+public dependencies (the existing local Grammar test override was preserved);
+all 68 Earley tests, 36 Pascal tests and 429 editor tests pass in the staged
+integration graph. Coverage includes shifted repair indices, synthetic-only
+extents, resumed-search source relocation, missing record END/field colon/EOF,
+extra tokens, break–repair–Unicode edit sequences and stale-target removal.
+The existing editor Go to Definition command is exercised with visible syntax
+problems. Core-boundary and capability-documentation checks pass as well.
+
+Public adoption verification: all 68 Earley tests pass with published Parser
+0.12.2, all 36 Pascal tests pass with published Parser 0.12.2 and Earley 0.10.3,
+and all 429 ModEdit tests pass with the three public patch releases and no local
+overrides. Only the Parser, Earley and Pascal dependency pins changed. ModEdit's
+implementation, examples, documentation and dependency updates remain local,
+uncommitted and unpushed.

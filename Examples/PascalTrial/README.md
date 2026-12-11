@@ -63,6 +63,15 @@ This increment adds navigation for accepted source with fixed record fields,
 inline records, named aliases, nested record selectors and record-typed value
 or `var` parameters. It does not add member completion, variant-arm selection,
 `with` binding, array/pointer traversal or type checking. On malformed source,
-field bindings are cleared until parsing succeeds; ordinary scoped tooling and
-repair suggestions continue to work. This is intentional protection against
-using repaired-token positions as original-source positions.
+field bindings now remain available when bounded parser recovery succeeds;
+shared Parser source mapping translates repaired positions to original source.
+Lexical errors or failed recovery still clear them; stale targets are not kept.
+
+### Recovery navigation check
+
+With `Records.pas` open, remove the final period, then use Go to Definition on
+`a.Value` or `container.Child.Value` while Problems still shows the missing
+period. Both should retain their original declaration targets. Apply the
+suggested fix and repeat navigation. You can also try a missing record `end`
+or an extra `+` between `.` and `Value`: where recovery succeeds, removed or
+inserted tokens must not shift the revealed source range.

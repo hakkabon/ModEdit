@@ -74,6 +74,29 @@ struct PascalEditorTrialTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func goToFieldDefinitionWorksWithVisibleSyntaxProblems(extraToken: Bool) async throws {
+        let source = "{😀} program Demo; type R = record Value: integer end; var x: R; begin "
+            + (extraToken ? "x.+Value" : "x.Value") + " := 1 end" // Missing final period too.
+        // Use one error per case: the recovery budget is deliberately unchanged.
+        let text = extraToken ? source + "." : source
+        let document = EditorDocument()
+        document.setText(text)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = text
+        coordinator.attach(to: view)
+        let use = (text as NSString).range(of: "Value :=").location
+        view.setSelectedRange(NSRange(location: use, length: 0))
+        await model.refreshLanguageDiagnostics()
+        #expect(model.problemCount > 0)
+        #expect(await model.goToDefinition())
+        #expect(model.revealRequest?.range.location == (text as NSString).range(of: "Value: integer").location)
+        #expect(model.revealRequest?.range.length == 5)
+    }
+
     @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
         let source = try String(contentsOf: exampleURL, encoding: .utf8)
         let store = InMemoryFormatPreferenceStore()
