@@ -48,3 +48,21 @@ Unresolved names, type checking, record-field/enumeration binding, rename,
 formatting, compilation and execution are outside this first trial. See the
 [maintenance assessment](../../Docs/PascalArchitectureTrial.md) before treating
 this as proof of a complete Pascal environment.
+
+## Record-field navigation trial
+
+Open `Records.pas`. Go to Definition on `a.Value` should select `Left.Value`;
+on `b.Value` it should select `Right.Value`. The same distinction holds for
+`destination.Value` and `source.Value` inside `CopyValue`. The `Alias` type and
+`container.Child.Value` chain should lead to the original `Left.Value` field.
+Hover reports a field, and Find References keeps identically named fields in
+different records separate. These use the existing editor commands, not a
+Pascal-specific inspector.
+
+This increment adds navigation for accepted source with fixed record fields,
+inline records, named aliases, nested record selectors and record-typed value
+or `var` parameters. It does not add member completion, variant-arm selection,
+`with` binding, array/pointer traversal or type checking. On malformed source,
+field bindings are cleared until parsing succeeds; ordinary scoped tooling and
+repair suggestions continue to work. This is intentional protection against
+using repaired-token positions as original-source positions.

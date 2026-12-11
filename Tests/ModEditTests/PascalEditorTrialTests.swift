@@ -53,6 +53,27 @@ struct PascalEditorTrialTests {
         #expect(try await session.references(at: localUse).count >= 2)
     }
 
+    @Test func recordFieldsNavigateThroughTheUnchangedEditorAdapter() async throws {
+        let url = exampleURL.deletingLastPathComponent().appendingPathComponent("Records.pas")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let provider = try #require(FormatRegistry.standard.provider(withID: "pascal"))
+        let session = provider.makeToolingSession(documentURI: url.absoluteString)
+        let analysis = try await session.analyze(.init(text: source, revision: .init(1)), change: nil)
+        #expect(analysis.diagnostics.isEmpty)
+        let text = source as NSString
+        let map = SourceLineMap(source)
+        let left = text.range(of: "Value: integer").location
+        let right = text.range(of: "Value: integer", options: .backwards).location
+        for (needle, expected) in [("a.Value :=", left), ("b.Value;", right),
+                                    ("Child.Value", left), ("destination.Value", left), ("source.Value", right)] {
+            let location = text.range(of: needle).location + needle.prefix { $0 != "." }.utf16.count + 1
+            let definition = try await session.definition(at: map.position(of: location))
+            #expect(definition?.uri == url.absoluteString)
+            #expect(definition?.range.start == map.position(of: expected))
+            #expect(try await session.hover(at: map.position(of: location))?.contents == "field Value")
+        }
+    }
+
     @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
         let source = try String(contentsOf: exampleURL, encoding: .utf8)
         let store = InMemoryFormatPreferenceStore()

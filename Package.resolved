@@ -1,5 +1,5 @@
 {
-  "originHash" : "c9220d024d78d3dc877ed142f8a50ff96f9f9094fb2ba529e78cbc7c4f59d16c",
+  "originHash" : "1927418c74f1c5ccfd055fbb506d85e7b0e3d7cd68a180715776cbd6212a03aa",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "249a8681adcdabc71668e6dd21567d6c0a533afc",
-        "version" : "0.9.2"
+        "revision" : "c8a3bf37f5baf5e4af089e06bf6f681653656830",
+        "version" : "0.10.0"
       }
     },
     {

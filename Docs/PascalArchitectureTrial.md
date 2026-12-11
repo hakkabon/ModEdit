@@ -118,3 +118,67 @@ domain nodes, whereas DOTGraph nodes are values; extraction needs an explicit
 adapter rather than moving that mismatch into every consumer. This is a separate
 reviewable cleanup, not an extra infrastructure dependency for Pascal. No DOT
 rendering behavior or exporter ownership was changed in this increment.
+
+## Second gate: record-field navigation
+
+The record trial adds **172 net runtime Swift lines**, including comments:
+
+| Runtime change | Physical lines |
+| --- | ---: |
+| New `PascalRecordProjection` | 162 |
+| Existing parser/session wiring | +5 net |
+| Existing semantic model and analyzer | +4 net |
+| Provider field classification | +1 |
+| ModEdit production code | 0 |
+| Bundled grammar and lexical rules | 0 |
+
+The Pascal runtime target grows from 1,384 to 1,556 lines (about 12%). The
+191-line token-walking declaration index is unchanged. This is language-specific
+semantic code, even though its small forest reader is language-neutral in
+behavior; it is not fair to call the addition grammar-only or hide those lines
+in another package. No shared package or new public tooling contract is needed.
+Separately, validation adds a 167-line kit test file and a 21-line editor
+integration test, plus the manual example and documentation. One older scope
+test now filters field symbols when asserting ordinary declarations.
+
+The important boundary is ownership: Earley identifies record sections, types,
+identifier lists and selectors in its existing portable forest. The projection
+assigns field symbols to record identities, follows lexical type aliases with
+a cycle guard, and binds each selector using its receiver's type. Shared
+`ToolingSemanticIndex` supplies definition, references and hover unchanged.
+The editor adapter and its commands are unchanged. A dialect test alters the
+record-section separator in the grammar alone and retains field navigation;
+there is no matching punctuation parser to update.
+
+Supported cases are fixed fields, grouped field declarations, named aliases,
+inline/nested records, case-insensitive field names and record-typed value or
+`var` parameters. Identically named fields in different records remain separate;
+alias resolution uses the declaration's lexical environment, not the caller's.
+The example is `Examples/PascalTrial/Records.pas`.
+
+Limits remain explicit: variant arms, `with`, array/pointer traversal, function
+result types and member completion are not modeled. Unknown/cyclic types,
+ambiguous projection boundaries and duplicate matching field names produce no
+field target. An error clears field bindings because a recovered forest's token
+indices do not map directly to the original source; this is safe but reduces
+navigation availability while typing. Ordinary scoped tooling and repairs
+continue. Adding a tolerant field fallback by scanning tokens would undermine
+this trial and is deliberately avoided.
+
+Maintenance verdict: the bounded feature fits one commented projection without
+growing the declaration walker or editor. It is promising, not proof that the
+whole Pascal semantic model will scale. Stable semantic grammar-rule names are
+now an explicit dependency. Before richer type semantics, assess whether the
+shared parser should expose reusable source-mapped syntax queries, especially
+for recovery, rather than adding more ad hoc type/selector branches here.
+
+Validation for this second gate: all 33 Pascal kit tests and all 428 ModEdit
+tests pass against the staged kit, including the existing editor recovery
+matrix. The new tests cover scoped aliases, shared-name separation, nested
+records, typed parameters, UTF-16 relocation, incremental-versus-fresh binding
+results, unsupported selectors, stale-binding removal and a grammar-only field
+syntax change. Core-boundary and capability-documentation checks also pass.
+Pascal-LanguageKit 0.10.0 is published at `c8a3bf3`. ModEdit's manifest and
+ecosystem snapshot now request that public release. The temporary editable
+dependency is removed. All 428 editor tests also pass with the published release
+and no local overrides; other dependency pins are unchanged.
