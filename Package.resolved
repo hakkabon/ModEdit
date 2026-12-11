@@ -1,5 +1,5 @@
 {
-  "originHash" : "f4a0bd7a61145d80704b90ae93ba11f037a65072c24c3783d612ee2c8fc07cb0",
+  "originHash" : "2fa501ef30f17b326e32e5eae06423f5226d94d5b6b8c02033931b974c48a993",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LaTeX-LanguageKit.git",
       "state" : {
-        "revision" : "927b5c356aad97ef9e0b9d3c7e3fb318bd7157f6",
-        "version" : "0.4.5"
+        "revision" : "5992d50c25718b28367ea8ae1e6529f0495a461c",
+        "version" : "0.4.6"
       }
     },
     {
@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Lexer.git",
       "state" : {
-        "revision" : "aec609e7b166c1e894e9f043599dc9f02252ef65",
-        "version" : "0.12.2"
+        "revision" : "82e27280f7e3f0529fc3916dbf0d175f0f6d1145",
+        "version" : "0.12.4"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "e49dd6138d9e01c6cb4e7150c20aef7fc210724d",
-        "version" : "0.2.1"
+        "revision" : "56417e095f04e53bccc43f285855cdf917f46840",
+        "version" : "0.2.2"
       }
     },
     {

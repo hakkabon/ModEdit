@@ -125,3 +125,9 @@ shared APIs. TextKit storage and parser slices remain candidates when native
 insertion/layout, snapshot cost or memory profiles demonstrate a larger benefit.
 This campaign does not change rendered-editing/preview caps or establish a
 whole-window typing speedup.
+
+## Follow-up: parser and document construction
+
+The [materialization campaign](MaterializationPerformance.md) separately profiles
+parsing and rendered-document construction, then moves reusable text capture into
+Lexer and RenderedTextCore and reduces output-buffer growth.

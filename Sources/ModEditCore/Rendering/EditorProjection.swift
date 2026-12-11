@@ -50,6 +50,9 @@ public enum EditorProjection: Sendable {
     private static func project(_ syntax: LaTeXSyntax, parser: LaTeXParser, source: String) throws -> Self {
         var stack = [RenderedAttributes()]
         var runs: [RenderedRun] = []
+        // Zero-width recovery nodes are omitted; the CST count is a safe upper
+        // bound that avoids copying the run buffer during materialization.
+        runs.reserveCapacity(syntax.nodes.count)
         var sections: [LaTeXSection] = []
         var heading: (depth: Int, start: Int, level: Int, title: String)?
         var verbatimDepth: Int?

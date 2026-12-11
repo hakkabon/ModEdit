@@ -68,5 +68,7 @@ Formats connect the editor to highlighting, previews and language services. Star
 - [LaTeX grammar adoption decision](Docs/LaTeXGrammarAdoption.md)
 - [Document storage scaling and measurements](Docs/DocumentStorageScaling.md)
 - [Projection profiling and measured improvements](Docs/ProjectionPerformance.md)
+- [Parser and projection materialization](Docs/MaterializationPerformance.md)
+- [Regex input and diagnostic-array profiles](Docs/RegexInputAndArrayPerformance.md)
 - [Development history and roadmap](Docs/DevelopmentHistory.md)
 - [License](LICENSE)

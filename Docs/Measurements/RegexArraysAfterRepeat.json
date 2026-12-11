@@ -1,0 +1,398 @@
+{
+  "label" : "restart-aware-repeat",
+  "operatingSystem" : "Version 15.8.3 (Build 24H241)",
+  "rows" : [
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 2674,
+      "input" : "native-ascii",
+      "kibibytes" : 64,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        9.239156,
+        9.320813,
+        9.299474,
+        9.293711,
+        9.28254
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 65513,
+      "tokenCount" : 2675
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 2674,
+      "input" : "cocoa-ascii",
+      "kibibytes" : 64,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        9.664857,
+        9.273023,
+        9.26747,
+        9.466437,
+        9.268892
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 65513,
+      "tokenCount" : 2675
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 2340,
+      "input" : "native-unicode",
+      "kibibytes" : 64,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        28.576634,
+        28.718558,
+        28.547906,
+        28.579901,
+        28.553665
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 49140,
+      "tokenCount" : 2341
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 2340,
+      "input" : "cocoa-unicode",
+      "kibibytes" : 64,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        27.895631,
+        27.743703,
+        27.726884,
+        27.877067,
+        28.373526
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 49140,
+      "tokenCount" : 2341
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 10698,
+      "input" : "native-ascii",
+      "kibibytes" : 256,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        39.934972,
+        39.669086,
+        38.233078,
+        38.346574,
+        37.97018
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 262101,
+      "tokenCount" : 10699
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 10698,
+      "input" : "cocoa-ascii",
+      "kibibytes" : 256,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        38.43326,
+        38.104721,
+        37.456944,
+        37.538786,
+        37.865687
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 262101,
+      "tokenCount" : 10699
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 9362,
+      "input" : "native-unicode",
+      "kibibytes" : 256,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        115.704902,
+        115.082813,
+        115.764043,
+        125.91684,
+        115.931771
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 196602,
+      "tokenCount" : 9363
+    },
+    {
+      "diagnosticCount" : 0,
+      "elementCount" : 9362,
+      "input" : "cocoa-unicode",
+      "kibibytes" : 256,
+      "mode" : "full-regex-scan",
+      "samplesMS" : [
+        112.293314,
+        112.252185,
+        112.266678,
+        111.92223,
+        112.476088
+      ],
+      "scannedUTF16" : [
+
+      ],
+      "sourceUTF16" : 196602,
+      "tokenCount" : 9363
+    },
+    {
+      "diagnosticCount" : 0,
+      "editPercent" : 10,
+      "elementCount" : 26740,
+      "input" : "trivia-rich",
+      "kibibytes" : 64,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        3.739374,
+        2.864864,
+        2.78929,
+        2.950572,
+        2.810518,
+        2.818145,
+        2.905122,
+        2.843289
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 65514,
+      "tokenCount" : 13371
+    },
+    {
+      "diagnosticCount" : 0,
+      "editPercent" : 90,
+      "elementCount" : 26740,
+      "input" : "trivia-rich",
+      "kibibytes" : 64,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        3.594175,
+        1.96514,
+        1.931611,
+        1.900127,
+        1.90442,
+        2.051197,
+        2.016309,
+        1.912016
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 65514,
+      "tokenCount" : 13371
+    },
+    {
+      "diagnosticCount" : 5698,
+      "editPercent" : 10,
+      "elementCount" : 34188,
+      "input" : "diagnostic-rich",
+      "kibibytes" : 64,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        6.148663,
+        4.888901,
+        4.564638,
+        4.607626,
+        4.531917,
+        4.523527,
+        4.551718,
+        4.516547
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 65528,
+      "tokenCount" : 17095
+    },
+    {
+      "diagnosticCount" : 5698,
+      "editPercent" : 90,
+      "elementCount" : 34188,
+      "input" : "diagnostic-rich",
+      "kibibytes" : 64,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        4.716754,
+        3.207243,
+        4.559261,
+        3.23374,
+        3.166591,
+        3.33329,
+        3.101794,
+        3.244678
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 65528,
+      "tokenCount" : 17095
+    },
+    {
+      "diagnosticCount" : 0,
+      "editPercent" : 10,
+      "elementCount" : 106980,
+      "input" : "trivia-rich",
+      "kibibytes" : 256,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        14.61485,
+        10.760936,
+        10.679347,
+        10.991586,
+        11.319691,
+        13.167923,
+        13.065175,
+        10.883056
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 262102,
+      "tokenCount" : 53491
+    },
+    {
+      "diagnosticCount" : 0,
+      "editPercent" : 90,
+      "elementCount" : 106980,
+      "input" : "trivia-rich",
+      "kibibytes" : 256,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        5.377632,
+        5.27624,
+        5.236735,
+        5.329707,
+        5.267317,
+        5.20651,
+        5.265914,
+        5.178542
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 262102,
+      "tokenCount" : 53491
+    },
+    {
+      "diagnosticCount" : 22794,
+      "editPercent" : 10,
+      "elementCount" : 136764,
+      "input" : "diagnostic-rich",
+      "kibibytes" : 256,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        27.129563,
+        22.283716,
+        21.421184,
+        24.741984,
+        21.316271,
+        20.561803,
+        20.793506,
+        20.90909
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 262132,
+      "tokenCount" : 68383
+    },
+    {
+      "diagnosticCount" : 22794,
+      "editPercent" : 90,
+      "elementCount" : 136764,
+      "input" : "diagnostic-rich",
+      "kibibytes" : 256,
+      "mode" : "incremental-assembly",
+      "samplesMS" : [
+        14.214682,
+        13.411561,
+        13.013553,
+        13.559268,
+        13.029588,
+        13.45078,
+        13.25087,
+        13.656806
+      ],
+      "scannedUTF16" : [
+        5,
+        6,
+        5,
+        6,
+        5,
+        6,
+        5,
+        6
+      ],
+      "sourceUTF16" : 262132,
+      "tokenCount" : 68383
+    }
+  ]
+}

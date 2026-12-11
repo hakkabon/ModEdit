@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import LaTeXLanguage
 import RenderedText
 import Testing
 @testable import ModEditCore
@@ -36,19 +37,45 @@ struct ProjectionBenchmarkTests {
                 var raw: EditorProjection = try format == "latex" ? .latex(source: source)
                     : .markdown(MarkdownRenderedText(source: source))
                 var presentation = try RenderedEditorPresentation(source: source, latex: format == "latex")
+                var parser = format == "latex" ? try LaTeXParser() : nil
+                _ = parser?.parse(source)
                 let offset = (source as NSString).length * 9 / 10
                 var samples: [String: [Double]] = [:]
                 func timed<T>(_ stage: String, divisor: Double = 1, _ body: () throws -> T) rethrows -> T {
                     let start = DispatchTime.now().uptimeNanoseconds
-                    let result = try body()
+                    // Model separate editor operations: do not retain Foundation
+                    // temporaries from cold construction across later edit samples.
+                    let result = try autoreleasepool(invoking: body)
                     samples[stage, default: []].append(
                         Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000 / divisor)
                     return result
+                }
+                // New instances isolate the regex-input bridge during an
+                // initial projection. Shared rule compilation was warmed above;
+                // the first observation is dropped like the incremental stages.
+                for _ in 0..<4 {
+                    let cold: EditorProjection = try timed("cold-projection") {
+                        try format == "latex" ? .latex(source: source)
+                            : .markdown(MarkdownRenderedText(source: source))
+                    }
+                    #expect(cold.document.source == source)
                 }
                 for step in 0..<11 {
                     let edit = SourceEdit(range: offset..<(offset + step % 2),
                                           replacement: step.isMultiple(of: 2) ? "x" : "")
                     _ = try timed("projection-edit") { try raw.apply(edit) }
+                    if parser != nil {
+                        let syntax = timed("parser-edit") {
+                            parser?.parse(raw.document.source, edit: edit.range,
+                                          replacementLength: edit.replacement.utf16.count)
+                        }
+                        #expect(syntax?.nodes.isEmpty == false)
+                    }
+                    let rebuilt = try timed("document-materialization") {
+                        try RenderedDocument(source: raw.document.source, blocks: raw.document.blocks)
+                    }
+                    #expect(rebuilt.map == raw.document.map)
+                    #expect(rebuilt.displayText.utf8.elementsEqual(raw.document.displayText.utf8))
                     _ = try timed("presentation-edit") { try presentation.apply(edit) }
                     #expect(raw.document.source == presentation.source)
                 }
