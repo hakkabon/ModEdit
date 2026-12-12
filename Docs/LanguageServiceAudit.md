@@ -64,9 +64,10 @@ unsupported native queries must not invoke a default unsupported session.
 Existing integration campaigns exercise formatting, repair application, preview
 rendering, selection/folding, compilation and stale-result protection.
 
-This is the audit increment. A Language Services panel, clearer unavailable-action
-explanations, native hover/reference/rename UI, and additional transport adoption
-remain separate work. The iPad client has its own narrower feature set; the
+The subsequent [Language Services increment](LanguageServices.md) adds the
+summary, unavailable-action explanations and clearer query/analysis feedback.
+Native hover/reference/rename UI and additional transport adoption remain
+separate work. The iPad client has its own narrower feature set; the
 macOS table is not an iPad capability promise.
 
 

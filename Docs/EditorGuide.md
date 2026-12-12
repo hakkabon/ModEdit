@@ -1,5 +1,9 @@
 # ModEdit editor guide
 
+## Language Services
+
+The toolbar’s information-circle button opens **Language Services** for the selected language, including its editing profile, available commands, and reasons for unavailable services. It is available even without a preview or inspector. See [the service guide and provider contract](LanguageServices.md) for feedback behavior and the worked Pascal example.
+
 ## Features
 
 * Document-based app (open, save, save a copy, revert, autosave) built on an

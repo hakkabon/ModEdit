@@ -24,6 +24,9 @@ final class EditorModel: ObservableObject {
     @Published private(set) var isDocumentDirty: Bool
     @Published private(set) var lineCount: Int
     /// Revision-bound PL/0 problems and recovery markers drawn over the editor.
+    // Feedback is per command so an empty completion and a failed definition
+    // lookup cannot overwrite one another's popover message.
+    @Published private(set) var languageQueryFeedback: [EditorLanguageService.Kind: String] = [:]
     @Published private(set) var pl0Visualization: PL0EditorVisualization?
     /// Monotonic request used to reveal workbench items in the source editor.
     @Published private(set) var revealRequest: EditorRevealRequest?
@@ -66,7 +69,8 @@ final class EditorModel: ObservableObject {
     @Published private(set) var buildResult: EditorBuildResult?
     @Published private(set) var isBuilding = false
     private var buildID: UUID?
-    private var isFormattingDocument = false
+    @Published private(set) var isFormattingDocument = false
+    @Published private(set) var languageAnalysisFailure: String?
     @Published private(set) var languageAnalysis: LanguageProviderAnalysis?
     private var toolingDocument: LanguageToolingDocument?
     var documentURL: URL? {
@@ -341,6 +345,8 @@ final class EditorModel: ObservableObject {
             replacementLength: (replacement as NSString).length)
         pl0Visualization = nil
         languageAnalysis = nil
+        languageAnalysisFailure = nil
+        languageQueryFeedback = [:]
         clearBuild()
         textRevision = generation
         lineCount = document.numberOfLines
@@ -401,6 +407,8 @@ final class EditorModel: ObservableObject {
         lastSourceEdit = nil
         pl0Visualization = nil
         languageAnalysis = nil
+        languageAnalysisFailure = nil
+        languageQueryFeedback = [:]
         clearBuild()
         toolingDocument = nil
         let wasLaTeX = format.id == "latex"
@@ -430,6 +438,8 @@ final class EditorModel: ObservableObject {
         }
         pl0Visualization = nil
         languageAnalysis = nil
+        languageAnalysisFailure = nil
+        languageQueryFeedback = [:]
         clearBuild()
         toolingDocument = nil
         document.setFormat(newFormat)
@@ -507,6 +517,12 @@ final class EditorModel: ObservableObject {
         requestSourceReplacement(try result.get())
     }
 
+    var problemsStatusTitle: String {
+        if languageAnalysisFailure != nil { return "Check failed" }
+        guard languageAnalysis != nil || buildResult != nil else { return "Problems" }
+        return "\(problemCount) \(problemCount == 1 ? "problem" : "problems")"
+    }
+
     var problemCount: Int {
         (languageAnalysis?.diagnostics.count ?? 0) + (buildResult?.diagnostics.count ?? 0)
     }
@@ -537,6 +553,7 @@ final class EditorModel: ObservableObject {
     func refreshLanguageDiagnostics() async {
         guard let provider = registry.provider(withID: format.id),
               provider.descriptor.capabilities.contains(.diagnostics) else { return }
+        languageAnalysisFailure = nil
         let snapshot = IncrementalParsing.SourceSnapshot(
             text: textSnapshot(), revision: .init(textRevision))
         let session = toolingDocument ?? LanguageToolingDocument(
@@ -571,6 +588,8 @@ final class EditorModel: ObservableObject {
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
             } catch {
+                guard isCurrent(session, revision: snapshot.revision.rawValue), !Task.isCancelled else { return }
+                languageAnalysisFailure = "Could not check the source. Try again."
                 return
             }
         }
@@ -598,30 +617,67 @@ final class EditorModel: ObservableObject {
     }
 
     func goToDefinition() async -> Bool {
-        guard supportsDefinition else { return false }
+        languageQueryFeedback[.definition] = nil
+        guard supportsDefinition else {
+            languageQueryFeedback[.definition] = languageService(.definition).explanation
+            return false
+        }
         let revision = textRevision
         let selected = selection
         if format.id == "latex", let documentURL, let revealProjectTarget {
             let project = await refreshLaTeXProject(source: textSnapshot(), revision: revision)
             let target = project?.definition(in: documentURL.standardizedFileURL.resolvingSymlinksInPath(),
                                              at: selected.location)
-            guard revision == textRevision, selected == selection else { return false }
-            if let target { return await revealProjectTarget(target) }
-            return false
+            guard format.id == "latex", revision == textRevision, selected == selection else { return false }
+            guard project != nil else {
+                languageQueryFeedback[.definition] = "The project could not be checked. Try again."
+                return false
+            }
+            guard let target else {
+                languageQueryFeedback[.definition] = "No definition at this position."
+                return false
+            }
+            let opened = await revealProjectTarget(target)
+            if !opened, format.id == "latex", revision == textRevision {
+                languageQueryFeedback[.definition] = "The definition target could not be opened."
+            }
+            return opened
         }
         await refreshLanguageDiagnostics()
         guard let session = toolingDocument, isCurrent(session, revision: revision),
               selection == selected else { return false }
+        // A failed update must not let queries use the session's older snapshot.
+        guard languageAnalysis?.revision.rawValue == revision else {
+            languageQueryFeedback[.definition] = languageAnalysisFailure ?? "Language analysis is not ready. Try again."
+            return false
+        }
         let map = SourceLineMap(textSnapshot())
-        guard let location = try? await session.definition(at: map.position(of: selected.location)),
-              location.uri == toolingURI, let range = map.sourceRange(location.range),
-              isCurrent(session, revision: revision), selection == selected else { return false }
+        let location: ToolingLocation?
+        do { location = try await session.definition(at: map.position(of: selected.location)) }
+        catch {
+            guard isCurrent(session, revision: revision), selection == selected else { return false }
+            languageQueryFeedback[.definition] = "Definition lookup could not finish. Try again."
+            return false
+        }
+        guard isCurrent(session, revision: revision), selection == selected else { return false }
+        guard let location else {
+            languageQueryFeedback[.definition] = "No definition at this position."
+            return false
+        }
+        guard location.uri == toolingURI, let range = map.sourceRange(location.range) else {
+            languageQueryFeedback[.definition] = "The definition target cannot be opened in this document."
+            return false
+        }
         revealSourceRange(range)
         return true
     }
 
     func completionSuggestions() async -> [EditorCompletionSuggestion] {
-        guard supportsCompletion else { return [] }
+        languageQueryFeedback[.completion] = nil
+        guard supportsCompletion else {
+            languageQueryFeedback[.completion] = languageService(.completion).explanation
+            return []
+        }
         let revision = textRevision
         let selected = selection
         let source = textSnapshot() as NSString
@@ -635,11 +691,21 @@ final class EditorModel: ObservableObject {
         await refreshLanguageDiagnostics()
         guard let session = toolingDocument, isCurrent(session, revision: revision),
               selection == selected else { return [] }
+        guard languageAnalysis?.revision.rawValue == revision else {
+            languageQueryFeedback[.completion] = languageAnalysisFailure ?? "Language analysis is not ready. Try again."
+            return []
+        }
         let position = SourceLineMap(source as String).position(of: selected.location)
-        guard let items = try? await session.completions(at: position),
-              isCurrent(session, revision: revision), selection == selected else { return [] }
+        let items: [ToolingCompletionItem]
+        do { items = try await session.completions(at: position) }
+        catch {
+            guard isCurrent(session, revision: revision), selection == selected else { return [] }
+            languageQueryFeedback[.completion] = "Completion could not finish. Try again."
+            return []
+        }
+        guard isCurrent(session, revision: revision), selection == selected else { return [] }
         let map = SourceLineMap(source as String)
-        return items.compactMap { item -> EditorCompletionSuggestion? in
+        let suggestions: [EditorCompletionSuggestion] = items.compactMap { item -> EditorCompletionSuggestion? in
             if let explicit = item.replacementRange {
                 // A language-owned key/control word can include spaces or a
                 // backslash. Its replacement and filtering must not be reduced
@@ -653,6 +719,8 @@ final class EditorModel: ObservableObject {
             guard item.label.lowercased().hasPrefix(prefix.lowercased()) else { return nil }
             return .init(item: item, revision: revision, selection: selected, range: replacementRange)
         }
+        if suggestions.isEmpty { languageQueryFeedback[.completion] = "No completions at this position." }
+        return suggestions
     }
 
     func acceptCompletion(_ suggestion: EditorCompletionSuggestion) {

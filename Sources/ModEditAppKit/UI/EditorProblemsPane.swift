@@ -37,6 +37,12 @@ struct EditorProblemsPane: View {
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
+                    if let failure = model.languageAnalysisFailure {
+                        HStack {
+                            Text(failure).foregroundStyle(.secondary)
+                            Button("Retry") { Task { await model.refreshLanguageDiagnostics() } }
+                        }
+                    }
                     if let analysis = model.languageAnalysis {
                         let replacements = model.suggestedReplacements
                         let fixes = fixesByRow(analysis, replacements: replacements)
@@ -60,7 +66,7 @@ struct EditorProblemsPane: View {
                             row(problem, source: "Build") { EmptyView() }
                         }
                     }
-                    if model.problemCount == 0 {
+                    if model.problemCount == 0, model.languageAnalysisFailure == nil {
                         Text(model.languageAnalysis == nil ? "Checking source…" : "No problems")
                             .foregroundStyle(.secondary)
                     }

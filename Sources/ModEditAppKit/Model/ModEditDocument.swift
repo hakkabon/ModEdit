@@ -329,6 +329,7 @@ private final class PendingWrite: @unchecked Sendable {
 final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMenuItemValidation {
     private static let previewItem = NSToolbarItem.Identifier("ModEdit.TogglePreview")
     private static let renderedItem = NSToolbarItem.Identifier("ModEdit.ToggleRenderedEditing")
+    private static let servicesItem = NSToolbarItem.Identifier("ModEdit.LanguageServices")
     private static let workbenchItem = NSToolbarItem.Identifier("ModEdit.ToggleWorkbench")
 
     let model: EditorModel
@@ -382,12 +383,19 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(expandSyntaxSelection(_:)), #selector(foldSyntax(_:)):
+            menuItem.toolTip = model.languageService(.structure).explanation
             return model.supportsSyntaxEditing
         case #selector(unfoldAllSyntax(_:)):
+            menuItem.toolTip = model.foldedSourceRanges.isEmpty ? "There are no folded source sections." : "Reveal all folded source sections."
             return !model.foldedSourceRanges.isEmpty
         case #selector(formatDocument(_:)):
+            menuItem.toolTip = model.languageService(.formatting).explanation
             return model.canFormatDocument
         case #selector(exportHTML(_:)), #selector(exportPDF(_:)):
+            if model.canExportPreview { menuItem.toolTip = "Export the rendered preview." }
+            else if model.format is DOTFormat { menuItem.toolTip = "Use SVG/PDF export in the DOT preview after a graph has rendered." }
+            else if !model.format.supportsPreview { menuItem.toolTip = "This format has no rendered preview to export." }
+            else { menuItem.toolTip = "Preview export is unavailable for this document or its size." }
             return model.canExportPreview
         default:
             return true
@@ -450,16 +458,26 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.renderedItem, Self.workbenchItem, Self.previewItem]
+        [.flexibleSpace, Self.servicesItem, Self.renderedItem, Self.workbenchItem, Self.previewItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.renderedItem, Self.workbenchItem, Self.previewItem]
+        [.flexibleSpace, Self.servicesItem, Self.renderedItem, Self.workbenchItem, Self.previewItem]
     }
 
     func toolbar(_ toolbar: NSToolbar,
                  itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        if itemIdentifier == Self.servicesItem {
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Language Services"
+            item.paletteLabel = "Language Services"
+            let view = NSHostingView(rootView: LanguageServicesButton(model: model))
+            view.frame = NSRect(x: 0, y: 0, width: 32, height: 28)
+            item.view = view
+            item.toolTip = "Show services and limits for the selected language"
+            return item
+        }
         if itemIdentifier == Self.renderedItem {
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = "Rendered Editing"
@@ -500,10 +518,13 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
         switch item.itemIdentifier {
         case Self.previewItem:
+            item.toolTip = model.languageService(.preview).explanation
             return model.format.supportsPreview
         case Self.renderedItem:
+            item.toolTip = model.languageService(.renderedEditing).explanation
             return model.canUseRenderedEditing
         case Self.workbenchItem:
+            item.toolTip = model.languageService(.inspector).explanation
             return model.supportsInspector
         default:
             return true

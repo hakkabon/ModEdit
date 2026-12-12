@@ -60,6 +60,8 @@ AppKit delivers character edits to [EditorTextView](Sources/ModEditAppKit/UI/Edi
 
 Formats connect the editor to highlighting, previews and language services. Start with [adding a format](Docs/EditorGuide.md#adding-a-format) to extend the editor.
 
+Click **Language Services** (the toolbar’s information-circle button) to see the selected language’s services, limits and unavailable-command explanations. See [the service guide and provider contract](Docs/LanguageServices.md).
+
 ## Further reading
 
 - [Language-kit authoring surface and Pascal maintenance review](Docs/PascalArchitectureTrial.md#step-1-authoring-surface-consolidation)

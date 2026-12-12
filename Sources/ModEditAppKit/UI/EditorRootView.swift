@@ -81,7 +81,7 @@ private struct EditorStatusBar: View {
     let formatID: Binding<String>
     @State private var completions: [EditorCompletionSuggestion] = []
     @State private var showsCompletions = false
-    @State private var showsMissingDefinition = false
+    @State private var showsDefinitionFeedback = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -123,17 +123,20 @@ private struct EditorStatusBar: View {
                 Button {
                     model.showProblems.toggle()
                 } label: {
-                    Label("\(model.problemCount) problems",
+                    Label(model.problemsStatusTitle,
                           systemImage: model.showProblems ? "chevron.down" : "chevron.up")
                 }
                 .fixedSize()
-                .help(model.showProblems ? "Hide Problems" : "Show Problems")
+                .help(model.languageAnalysisFailure ?? (model.showProblems ? "Hide Problems" : "Show Problems"))
             }
 
             if model.supportsCompletion {
                 Button("Complete") {
                     Task {
-                        completions = await model.completionSuggestions()
+                        let revision = model.textRevision, format = model.format.id, selection = model.selection
+                        let result = await model.completionSuggestions()
+                        guard revision == model.textRevision, format == model.format.id, selection == model.selection else { return }
+                        completions = result
                         showsCompletions = true
                     }
                 }
@@ -141,7 +144,10 @@ private struct EditorStatusBar: View {
                 .popover(isPresented: $showsCompletions) {
                     ScrollView {
                         VStack(alignment: .leading) {
-                            if completions.isEmpty { Text("No completions") }
+                            Text("\(model.format.displayName) — Complete").font(.headline)
+                            if completions.isEmpty {
+                                Text(model.languageQueryFeedback[.completion] ?? "Language analysis is not ready. Try again.")
+                            }
                             ForEach(completions) { suggestion in
                                 Button(suggestion.item.label) {
                                     model.acceptCompletion(suggestion)
@@ -157,10 +163,18 @@ private struct EditorStatusBar: View {
             }
             if model.supportsDefinition {
                 Button("Go to Definition") {
-                    Task { showsMissingDefinition = !(await model.goToDefinition()) }
+                    Task {
+                        let revision = model.textRevision, format = model.format.id, selection = model.selection
+                        let found = await model.goToDefinition()
+                        guard revision == model.textRevision, format == model.format.id, selection == model.selection || found else { return }
+                        showsDefinitionFeedback = !found
+                    }
                 }
-                .popover(isPresented: $showsMissingDefinition) {
-                    Text("No definition at the cursor").padding()
+                .popover(isPresented: $showsDefinitionFeedback) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(model.format.displayName) — Go to Definition").font(.headline)
+                        Text(model.languageQueryFeedback[.definition] ?? "Language analysis is not ready. Try again.")
+                    }.padding()
                 }
             }
 
@@ -175,6 +189,12 @@ private struct EditorStatusBar: View {
                                                        : Color(red: 0.38, green: 0.48, blue: 0.08),
                             in: Capsule())
                 .accessibilityLabel(model.isDocumentDirty ? "Document dirty" : "Document clean")
+        }
+        .onChange(of: model.format.id) { _ in
+            showsCompletions = false; showsDefinitionFeedback = false; completions = []
+        }
+        .onChange(of: model.textRevision) { _ in
+            showsCompletions = false; showsDefinitionFeedback = false; completions = []
         }
         .font(.system(size: 12))
         .padding(.horizontal, 10)
