@@ -120,6 +120,27 @@ struct PascalEditorTrialTests {
         #expect(model.revealRequest?.range.length == 5)
     }
 
+    @Test(arguments: ["items[1].", "node^.Va"])
+    func receiverCompletionUsesTheUnchangedEditorCommand(access: String) async throws {
+        let source = "program Demo; type R = record Value: integer end; "
+            + "var items: array[1..2] of R; node: ^R; begin " + access
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        view.setSelectedRange(NSRange(location: (source as NSString).length, length: 0))
+        let suggestions = await model.completionSuggestions()
+        #expect(suggestions.map { $0.item.label } == ["Value"])
+        let value = try #require(suggestions.first)
+        model.acceptCompletion(value)
+        coordinator.fulfillSourceReplacementRequest()
+        #expect(view.string == source + (access.hasSuffix("Va") ? "lue" : "Value"))
+    }
+
     @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
         let source = try String(contentsOf: exampleURL, encoding: .utf8)
         let store = InMemoryFormatPreferenceStore()

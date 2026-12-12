@@ -405,3 +405,39 @@ Public adoption verification: all **431 editor tests** pass with published
 Pascal **0.10.3** (`d7ec9a9`) and no local overrides. Only the Pascal dependency
 pin changed. ModEdit's manifest, lock, ecosystem snapshot, example, integration
 test and documentation changes remain unstaged, uncommitted and unpushed.
+
+
+## Step 4 — Receiver-aware member completion
+
+Pascal field suggestions now reuse `PascalRecordProjection`'s receiver-shape
+policy. A native Earley prefix forest supplies completed declaration, type and
+variable roles through the authored dot, including when the next field name is
+missing or partially typed. Arrays consume authored index dimensions; pointers
+require explicit dereference; aliases resolve at their declaration scope.
+Unknown or unsupported receivers produce an empty member list, without leaking
+keywords or unrelated lexical symbols.
+
+The editor retains its existing completion command, prefix filtering and edit
+application. No Pascal-specific production code was added to ModEdit. The kit
+adds 54 runtime Swift lines (1,510 → 1,564), including comments, across its
+existing projection, parser/session and provider files. No grammar, shared API
+or new runtime file is required.
+
+This query performs a fresh native prefix recognition on explicit completion
+requests. It does not claim incremental completion computation, mutate the live
+chart, or repair the document. Earlier syntax errors can prevent a receiver
+witness; a full type checker, implicit dereference, variants, `with` and
+function-result receivers remain outside the trial.
+
+
+Validation: all 64 Pascal kit tests and 432 ModEdit tests pass. Coverage includes
+receiver-only suggestions, invalid selector kinds/ranks, incomplete selectors,
+parameter and alias scope, UTF-16 relocation, and live type changes matching a
+fresh session. Native editor tests invoke completion, select a field and apply
+it through the unchanged command for both array and pointer receivers. The old
+lexical-only expectation at a member selector was updated, while retaining the
+check that record fields do not leak into ordinary lexical completion.
+
+Pascal-LanguageKit 0.10.4 is published at `975705e5d73762d1503dd99aa15b98fd90f2ae83`.
+ModEdit consumes the public release through its normal dependency; the temporary
+SwiftPM edit has been removed. ModEdit remains uncommitted and unpushed.

@@ -89,3 +89,12 @@ and recursive record pointers use the same typed-selector projection. Index
 bounds/types and pointer validity are not checked. Invalid selector kinds/arity
 return no field target. Member completion and full type checking remain future
 work; see the authoring review for the measured scope.
+
+
+Receiver-aware completion trial: in `TypedAccess.pas`, place the caret after
+`items[i].` or `node^.` (or type `Va`) and invoke the editor's completion command.
+Only the receiving record's `Value` field should be offered. Accept it through
+the normal completion command. An invalid receiver such as `node.` should offer
+no members, and ordinary completion outside a selector should still offer
+visible names and keywords. ModEdit uses published Pascal-LanguageKit 0.10.4
+through its normal public dependency.
