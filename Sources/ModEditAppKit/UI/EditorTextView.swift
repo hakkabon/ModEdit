@@ -469,13 +469,12 @@ extension EditorTextView {
                 return true
             }
             guard let editor = textView as? EditorNSTextView, !editor.recoveryInsertions.isEmpty else { return false }
-            guard editor.recoveryInsertions.contains(where: {
-                NSLocationInRange($0.offset, chars) && editor.needsGhostLane(at: $0.offset)
-            }) else { return false }
+            guard editor.needsGhostLane(in: chars) else { return false }
             let height = editor.ghostLaneHeight
             rect.pointee.size.height += height
             used.pointee.size.height += height
-            baselineOffset.pointee += height
+            // Put the virtual hint below the real glyphs. Raising the source
+            // baseline made a first-line repair resemble an extra source row.
             return true
         }
 

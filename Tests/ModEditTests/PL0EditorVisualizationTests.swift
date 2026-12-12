@@ -190,13 +190,36 @@ struct PL0EditorVisualizationTests {
             return layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).height
         }
         let normal = height()
+        let baseline = layout.location(forGlyphAt: 0).y
         let marker = try #require(PL0EditorVisualization.Insertion("'semicolon'", at: 5))
         #expect(marker.spelling == ";")
         #expect(PL0EditorVisualization.Insertion("identifier", at: 0) == nil)
         view.recoveryInsertions = [marker]
         #expect(height() >= normal + view.ghostLaneHeight - 1)
+        #expect(layout.location(forGlyphAt: 0).y == baseline)
+        let hint = try #require(view.recoveryHintRect(at: 5, label: "insert ;"))
+        #expect(hint.minY >= normal + view.textContainerOrigin.y - 1)
         view.recoveryInsertions = []
         #expect(height() == normal)
+    }
+
+    @Test func offscreenAndTrailingNewlineGhostsStayAtTheirSourceLine() throws {
+        let source = Array(repeating: "var name;", count: 40).joined(separator: "\n") + "\n"
+        let harness = makeHarness(text: source)
+        let view = harness.textView
+        let layout = try #require(view.layoutManager)
+        let container = try #require(view.textContainer)
+        container.containerSize = NSSize(width: 400, height: CGFloat.greatestFiniteMagnitude)
+        layout.ensureLayout(for: container)
+        let first = try #require(view.recoveryHintRect(at: 0, label: "insert :="))
+        let eof = try #require(view.recoveryHintRect(at: source.utf16.count, label: "insert ."))
+        #expect(eof.minY > first.maxY + 100)
+        #expect(eof.minY >= layout.extraLineFragmentRect.minY + view.textContainerOrigin.y - 1)
+        #expect(view.recoveryHintRect(at: source.utf16.count + 1, label: "insert .") == nil)
+        view.foldedSourceRanges = [NSRange(location: 0, length: 10)]
+        #expect(view.recoveryHintRect(at: 5, label: "insert :=") == nil)
+        #expect(view.string == source)
+        #expect(view.undoManager?.canUndo != true)
     }
 
     private func makeHarness(text: String) -> Harness {

@@ -283,3 +283,80 @@ pass against the staged kit, including the parameterized syntax-error navigation
 checks. The temporary editor override was removed; its public dependency lock
 is byte-for-byte unchanged. Core-boundary, capability-documentation and local
 link checks pass. No new package versions were published in this review.
+
+## Step 2: grammar-driven ordinary declarations and scopes
+
+The ordinary token recognizer has been removed. Eleven explicit grammar roles
+factor existing introductions, declaration/parameter names and excluded
+field/enum/program-file names without changing the accepted language profile. Scope/type/variable/constant
+projection consumes these roles and complete routine bodies from native forests.
+
+Unfinished source uses selected completed grammar islands from Earley's new
+`availableSyntax(stream:rules:)` API. That API shares the ordinary recognizer and
+SPPF extractor, stops at the first unexpected token or EOF, and never claims
+whole-document acceptance. Provisional routine scopes extend to EOF; complete
+bodies give exact boundaries, including a recovered routine END. Higher-order
+signature closure requires an enclosing completed parameter-list witness so
+short optional-prefix alternatives cannot leak inner parameter names.
+
+Ordinary declarations before a lexer error also use a grammar-recognized prefix;
+no declarations are scanned from the unrecognized suffix. Record navigation
+still requires accepted or successfully recovered full syntax. Ordinary reference
+read/write/call classification remains language policy; this is not a full Pascal
+type checker or incremental semantic-computation implementation.
+
+| Step 2 scope work | Before (Step 1 candidate) | After |
+| --- | ---: | ---: |
+| Ordinary declarations/scopes | 201 | 128 |
+| Record projection | 186 | 138 |
+| Shared kit syntax access | 0 | 60 |
+| Parser/session wiring | 311 | 326 |
+| Semantic model/analyzer | 184 | 176 |
+| Whole Pascal runtime | 1,530 | 1,476 |
+
+Counts include comments and every new runtime file. Pascal shrinks by **54 net
+lines**; Earley's shared fragment API adds **15 net lines**, for **39 fewer lines**
+across those two runtimes. The grammar resource grows by eleven named-role lines.
+The earlier Step 1 consolidation remains part of the local Pascal candidate.
+No second declaration parser, new framework or shared repository was introduced.
+
+### First-line recovery-hint presentation
+
+The reported `:=`/`.` marks are consistent with bare recovery insertion glyphs.
+The previous layout raised source baselines to reserve a lane above real text,
+which could make the first source line look like row two. Hints now have an
+explicit `insert …` label and occupy a lane below the source. Source baselines
+stay unchanged, and gutter numbers use the source height rather than the virtual
+callout height. Drawing uses TextKit document geometry for real/offscreen/EOF
+positions, replacing the screen-coordinate IME caret rectangle conversion.
+Hints inside folded source are suppressed rather than painted at collapsed
+zero-height fragments.
+Text storage, saved source and undo remain untouched. The user's exact document
+was not supplied, so this is a verified presentation-path correction rather than
+a claim that its source file was inspected.
+
+This separate UI fix changes three AppKit presentation files (+37 net runtime
+lines), with no Pascal-specific navigation branch. Regression checks cover the
+unchanged first-source baseline, offscreen/trailing-newline EOF hints, source
+integrity, undo and existing cross-format repair behavior.
+
+The standalone releases are published: Earley **0.10.4** (`9785d49`) and Pascal
+**0.10.2** (`b70c787`). ModEdit's manifest and ecosystem snapshot request these
+public releases. Its changes remain uncommitted and unpushed.
+
+Validation for Step 2: all **49 Pascal tests**, **70 Earley tests**, and **430
+editor tests** pass against the staged packages. The final folded-hint guard is
+also covered by the **11 visualization tests**, including first-baseline,
+offscreen EOF, folded-source suppression and storage/undo checks. New scope
+cases cover terminal renaming, provisional declaration/parameter names,
+record/enum/file-name exclusions, incomplete nested/higher-order signatures,
+lexical-error prefixes, repaired routine closure and source-order duplicates.
+Core-boundary, capability-documentation, local-link and whitespace checks pass.
+No Step 2 changes have been committed or pushed by the agent. The earlier Step 1
+documentation commit (`453fe02`) was observed during this work and is preserved.
+
+Public release verification: all **49 Pascal tests** pass with published Earley
+**0.10.4**, and all **430 ModEdit tests** pass with published Pascal **0.10.2**
+and Earley **0.10.4**. ModEdit has no editable dependencies; only those two pins
+changed. Its manifest, ecosystem snapshot, source presentation fixes, tests and
+documentation remain unstaged, uncommitted and unpushed.

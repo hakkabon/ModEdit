@@ -160,25 +160,56 @@ final class EditorNSTextView: NSTextView {
         return ![10, 13].contains(source.character(at: offset))
     }
 
+    func needsGhostLane(in characters: NSRange) -> Bool {
+        recoveryInsertions.contains { NSLocationInRange($0.offset, characters) && needsGhostLane(at: $0.offset) }
+    }
+
     private func drawRecoveryInsertions(in dirtyRect: NSRect) {
-        guard !hasMarkedText(), !recoveryInsertions.isEmpty, let window, let storage = textStorage else { return }
+        guard !hasMarkedText(), !recoveryInsertions.isEmpty else { return }
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: ghostFont, .foregroundColor: NSColor.secondaryLabelColor.withAlphaComponent(0.72)
+            .font: ghostFont, .foregroundColor: NSColor.secondaryLabelColor.withAlphaComponent(0.85)
         ]
         let grouped = Dictionary(grouping: recoveryInsertions, by: \.offset)
-        for (offset, repairs) in grouped where offset >= 0 && offset <= storage.length {
-            let screen = firstRect(forCharacterRange: NSRange(location: offset, length: 0), actualRange: nil)
-            let caret = convert(window.convertFromScreen(screen), from: nil)
-            let label = repairs.map(\.spelling).joined() as NSString
-            let size = label.size(withAttributes: attributes)
-            var y = caret.midY - size.height / 2
-            if needsGhostLane(at: offset), let layout = layoutManager {
-                let glyph = layout.glyphIndexForCharacter(at: offset)
-                y = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + textContainerOrigin.y
-            }
-            let rect = NSRect(x: caret.minX, y: y, width: ceil(size.width), height: ceil(size.height))
-            if rect.intersects(dirtyRect) { label.draw(in: rect, withAttributes: attributes) }
+        for (offset, repairs) in grouped {
+            // Bare punctuation in the reserved lane can look like corrupted
+            // source. Label virtual text explicitly; nothing enters storage.
+            let label = "insert " + repairs.map(\.spelling).joined()
+            guard let rect = recoveryHintRect(at: offset, label: label), rect.intersects(dirtyRect) else { continue }
+            NSColor.controlBackgroundColor.withAlphaComponent(0.9).setFill()
+            NSBezierPath(roundedRect: rect.insetBy(dx: -2, dy: 0), xRadius: 3, yRadius: 3).fill()
+            (label as NSString).draw(in: rect, withAttributes: attributes)
         }
+    }
+
+    /// TextKit document coordinates remain valid for offscreen and EOF hints.
+    /// firstRect(forCharacterRange:) is an IME screen-coordinate API and may
+    /// return an empty/fallback rect for an offscreen range, painting at the top.
+    func recoveryHintRect(at offset: Int, label: String) -> NSRect? {
+        guard let storage = textStorage, offset >= 0, offset <= storage.length,
+              !foldedSourceRanges.contains(where: { NSLocationInRange(offset, $0) }),
+              let layout = layoutManager, let container = textContainer else { return nil }
+        layout.ensureLayout(for: container)
+        let size = (label as NSString).size(withAttributes: [.font: ghostFont])
+        let fragment: NSRect
+        let x: CGFloat
+        if offset == storage.length, layout.extraLineFragmentTextContainer === container,
+           layout.extraLineFragmentRect.height > 0 {
+            fragment = layout.extraLineFragmentRect
+            x = fragment.minX + container.lineFragmentPadding
+        } else if offset < storage.length {
+            let glyph = layout.glyphIndexForCharacter(at: offset)
+            guard glyph < layout.numberOfGlyphs else { return nil }
+            fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            x = fragment.minX + layout.location(forGlyphAt: glyph).x
+        } else if layout.numberOfGlyphs > 0 {
+            let glyph = layout.numberOfGlyphs - 1
+            fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            x = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container).maxX
+        } else { return nil }
+        let y = needsGhostLane(at: offset)
+            ? fragment.maxY - ghostLaneHeight : fragment.midY - size.height / 2
+        return NSRect(x: x + textContainerOrigin.x, y: y + textContainerOrigin.y,
+                      width: ceil(size.width), height: ceil(size.height))
     }
 
     private func drawRenderedImages(intersecting dirtyRect: NSRect) {

@@ -81,11 +81,18 @@ final class LineNumberRulerView: NSRulerView {
         guard let textView, let layoutManager = textView.layoutManager else { return [] }
         var fragments: [LineFragment] = []
         layoutManager.enumerateLineFragments(forGlyphRange: glyphRange) {
-            [lineSource] _, usedRect, _, fragmentGlyphRange, _ in
+            [lineSource, textView] _, usedRect, _, fragmentGlyphRange, _ in
             let character = layoutManager.characterIndexForGlyph(at: fragmentGlyphRange.location)
+            var sourceRect = usedRect
+            if let editor = textView as? EditorNSTextView,
+               editor.needsGhostLane(in: layoutManager.characterRange(
+                    forGlyphRange: fragmentGlyphRange, actualGlyphRange: nil)) {
+                // Number the real source row, not its virtual repair callout.
+                sourceRect.size.height = max(0, sourceRect.height - editor.ghostLaneHeight)
+            }
             fragments.append(LineFragment(character: character,
                                           lineNumber: lineSource.lineNumber(at: character),
-                                          rect: usedRect,
+                                          rect: sourceRect,
                                           isLineStart: lineSource.isLineStart(at: character)))
         }
         return fragments
