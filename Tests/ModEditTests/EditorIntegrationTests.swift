@@ -59,15 +59,38 @@ struct EditorIntegrationTests {
         #expect(harness.model.format.id == "markdown")
     }
 
-    @Test func workbenchLauncherSelectsPL0AndIsVisible() {
-        let harness = makeHarness(text: "var x;")
-        harness.model.setFormat(PlainTextFormat())
+    @Test(arguments: ["pascal", "json", "plainText"])
+    func unsupportedInspectorNeverChangesTheSelectedLanguage(formatID: String) throws {
+        let harness = makeHarness(text: "program Test;\nbegin\n var i: Integer;\nend.")
+        let format: any DocumentFormat = formatID == "plainText" ? PlainTextFormat()
+            : try #require(harness.model.registry.format(withID: formatID))
+        harness.model.setFormat(format)
         harness.model.showWorkbench = false
+        let controller = ModEditWindowController(model: harness.model)
+        let toolbar = try #require(controller.window?.toolbar)
+        let identifier = NSToolbarItem.Identifier("ModEdit.ToggleWorkbench")
+        let item = try #require(controller.toolbar(toolbar, itemForItemIdentifier: identifier,
+                                                   willBeInsertedIntoToolbar: false))
+        #expect(!controller.validateToolbarItem(item))
+        // Even a stale toolbar action must preserve source and language.
+        _ = controller.perform(try #require(item.action), with: item)
+        #expect(harness.model.format.id == format.id)
+        #expect(harness.document.content.format.id == format.id)
+        #expect(!harness.model.showWorkbench)
+        #expect(harness.textView.string.hasPrefix("program Test;"))
+    }
 
-        harness.model.activatePL0Workbench()
-
-        #expect(harness.model.format.id == "pl0")
+    @Test(arguments: ["pl0", "markdown", "latex"])
+    func supportedInspectorTogglesWithoutChangingTheLanguage(formatID: String) throws {
+        let harness = makeHarness(text: "source")
+        harness.model.setFormat(try #require(harness.model.registry.format(withID: formatID)))
+        harness.model.showWorkbench = false
+        #expect(harness.model.supportsInspector)
+        harness.model.toggleInspector()
         #expect(harness.model.showWorkbench)
+        harness.model.toggleInspector()
+        #expect(!harness.model.showWorkbench)
+        #expect(harness.model.format.id == formatID)
     }
 
     @Test func pl0DiagnosticsUpdateWithInspectorClosed() async throws {

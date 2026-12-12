@@ -492,3 +492,26 @@ Public-release verification: all 433 ModEdit tests pass with published Pascal
 0.10.5, no editable package overrides, and all other dependency pins unchanged.
 The release commit is `83880a5903b6ecf8173c33adab7ed65fba67ba6c`.
 ModEdit remains uncommitted and unpushed.
+
+
+## Inspector language isolation
+
+The Parser Inspector toolbar previously acted as a PL/0 launcher for formats
+without an inspector, including Pascal. Clicking it silently selected PL/0 and
+could display assignment/period repair ghosts and a PL/0 CST for Pascal source.
+Inspection now preserves the selected language. The toolbar is disabled where
+there is no matching inspector, with a model-level guard for stale actions.
+Pascal's provider still supplies diagnostics, completion and navigation; a
+Pascal CST inspector is not yet available.
+
+The current compact Pascal grammar places ordinary `var` declarations before
+`begin`. `program Test; var i: Integer; begin end.` is accepted; an inline
+`var` inside the body remains outside this profile and is handled as Pascal
+syntax trouble. This fix changes the editor action, not the Pascal dialect or
+parser packages. Native toolbar and provider regression tests cover the report.
+
+
+Validation: all 435 ModEdit tests pass, including actual toolbar validation and
+stale-action dispatch for Pascal/JSON/plain text, supported inspector toggles,
+and both Pascal declaration placements. No parser packages or dependency pins
+changed. ModEdit remains uncommitted and unpushed.

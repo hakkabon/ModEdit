@@ -171,6 +171,24 @@ struct PascalEditorTrialTests {
         #expect(model.problemCount == 0)
     }
 
+    @Test(arguments: [false, true])
+    func declarationPlacementUsesPascalRatherThanPL0(inline: Bool) async throws {
+        let source = inline ? "program Test;\nbegin\n var i: Integer;\nend."
+            : "program Test;\nvar i: Integer;\nbegin\nend."
+        let provider = try #require(FormatRegistry.standard.provider(withID: "pascal"))
+        let result = try await provider.makeToolingSession().analyze(.init(text: source, revision: .init(1)), change: nil)
+        #expect(result.languageID == "pascal")
+        #expect(result.diagnostics.isEmpty == !inline)
+        // No unrelated PL/0 assignment/period repairs at the program heading.
+        for edit in result.recoveryEdits {
+            switch edit.action {
+            case .insert(_, let offset): #expect(offset >= "program Test;".utf16.count)
+            case .replace(_, let range, _), .delete(_, let range), .skip(_, let range):
+                #expect(range.location >= "program Test;".utf16.count)
+            }
+        }
+    }
+
     @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
         let source = try String(contentsOf: exampleURL, encoding: .utf8)
         let store = InMemoryFormatPreferenceStore()

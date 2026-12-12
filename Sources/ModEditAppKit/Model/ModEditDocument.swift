@@ -446,11 +446,7 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
     }
 
     @objc private func toggleWorkbench(_ sender: Any?) {
-        if model.format.id == "pl0" || model.supportsRenderedEditing {
-            model.showWorkbench.toggle()
-        } else {
-            model.activatePL0Workbench()
-        }
+        model.toggleInspector()
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -480,7 +476,7 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = "Parser Inspector"
             item.paletteLabel = "Parser Inspector"
-            item.toolTip = "Show the LaTeX outline, projection and recovery details, or parser inspector"
+            item.toolTip = "Show inspection details for the selected language (PL/0 or rendered text)"
             item.image = NSImage(systemSymbolName: "waveform.path.ecg.rectangle",
                                  accessibilityDescription: "Parser Inspector")
             item.target = self
@@ -508,7 +504,7 @@ final class ModEditWindowController: NSWindowController, NSToolbarDelegate, NSMe
         case Self.renderedItem:
             return model.canUseRenderedEditing
         case Self.workbenchItem:
-            return model.registry.format(withID: "pl0") != nil
+            return model.supportsInspector
         default:
             return true
         }

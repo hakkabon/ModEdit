@@ -461,14 +461,13 @@ final class EditorModel: ObservableObject {
         showsRenderedEditing.toggle()
     }
 
-    /// Opens the PL/0 workbench from any document. The toolbar item is a
-    /// launcher as well as a visibility toggle, so it must never become a
-    /// disabled dead end while another format is selected.
-    func activatePL0Workbench() {
-        if format.id != "pl0", let pl0 = registry.format(withID: "pl0") {
-            setFormat(pl0)
-        }
-        showWorkbench = true
+    var supportsInspector: Bool { format.id == "pl0" || supportsRenderedEditing }
+
+    /// Inspection is a view action, never a language selection. In particular,
+    /// Pascal source must not be handed to PL/0 merely to open its CST pane.
+    func toggleInspector() {
+        guard supportsInspector else { return }
+        showWorkbench.toggle()
     }
 
     /// Accepts only current PL/0 results. This is the final stale-result guard
