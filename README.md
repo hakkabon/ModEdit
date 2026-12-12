@@ -64,6 +64,7 @@ Formats connect the editor to highlighting, previews and language services. Star
 
 - [Language-kit authoring surface and Pascal maintenance review](Docs/PascalArchitectureTrial.md#step-1-authoring-surface-consolidation)
 
+- [Language-service audit and command boundaries](Docs/LanguageServiceAudit.md)
 - [Tested format capabilities](Docs/Capabilities.md) and [release checks](Docs/ReleaseConsolidation.md)
 - [Editor guide, architecture and known limitations](Docs/EditorGuide.md)
 - [PL/0 workbench](Docs/EditorGuide.md#pl0-parsing-workbench) and [language experiments](Docs/EditorGuide.md#language-experiment-protocol)

@@ -477,9 +477,8 @@ final class EditorModel: ObservableObject {
         pl0Visualization = PL0EditorVisualization(result: result)
     }
 
-    var supportsLanguageQueries: Bool {
-        registry.provider(withID: format.id)?.descriptor.capabilities.contains(.semantics) == true
-    }
+    var supportsCompletion: Bool { registry.provider(withID: format.id)?.supportsCompletion == true }
+    var supportsDefinition: Bool { registry.provider(withID: format.id)?.supportsDefinition == true }
 
     var supportsProblems: Bool {
         registry.provider(withID: format.id)?.descriptor.capabilities.contains(.diagnostics) == true
@@ -599,6 +598,7 @@ final class EditorModel: ObservableObject {
     }
 
     func goToDefinition() async -> Bool {
+        guard supportsDefinition else { return false }
         let revision = textRevision
         let selected = selection
         if format.id == "latex", let documentURL, let revealProjectTarget {
@@ -621,6 +621,7 @@ final class EditorModel: ObservableObject {
     }
 
     func completionSuggestions() async -> [EditorCompletionSuggestion] {
+        guard supportsCompletion else { return [] }
         let revision = textRevision
         let selected = selection
         let source = textSnapshot() as NSString

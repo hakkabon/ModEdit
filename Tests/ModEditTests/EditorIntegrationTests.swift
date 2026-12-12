@@ -490,7 +490,7 @@ struct EditorIntegrationTests {
         let reference = (source as NSString).range(of: "Guide")
         let declaration = (source as NSString).range(of: "manual", options: .backwards)
         harness.textView.setSelectedRange(NSRange(location: reference.location, length: 0))
-        #expect(harness.model.supportsLanguageQueries)
+        #expect(harness.model.supportsDefinition)
         #expect(await harness.model.goToDefinition())
         harness.coordinator.fulfillRevealRequest()
         #expect(harness.textView.selectedRange() == declaration)

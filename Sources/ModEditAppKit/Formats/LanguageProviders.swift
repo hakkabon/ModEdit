@@ -15,9 +15,20 @@ import MarkdownLanguageTooling
 /// language kits and permanent bundled formats occupy the same registry.
 protocol EditorLanguageProvider: LanguageToolingProvider {
     var documentFormat: any DocumentFormat { get }
+    var supportsCompletion: Bool { get }
+    var supportsDefinition: Bool { get }
+}
+
+extension EditorLanguageProvider {
+    // `.semantics` groups several independent services. New adapters opt into
+    // native commands explicitly; a default unsupported session is not a command.
+    var supportsCompletion: Bool { false }
+    var supportsDefinition: Bool { false }
 }
 
 struct PL0EditorLanguageProvider: EditorLanguageProvider {
+    let supportsCompletion = true
+    let supportsDefinition = true
     private let provider = PL0Provider()
     let documentFormat: any DocumentFormat = PL0Format()
 
@@ -74,10 +85,14 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
     let descriptor: LanguageProviderDescriptor
     let documentFormat: any DocumentFormat
 
+    var supportsCompletion: Bool { documentFormat is MarkdownFormat }
+    var supportsDefinition: Bool { documentFormat is MarkdownFormat || documentFormat is LaTeXFormat }
+
     init(format: any DocumentFormat,
          distribution: LanguageProviderDistribution = .bundledPermanent) {
         self.documentFormat = format
-        var capabilities: Set<LanguageProviderCapability> = [.syntaxHighlighting]
+        var capabilities: Set<LanguageProviderCapability> = []
+        if !format.highlightRules.isEmpty || format.scanner != nil { capabilities.insert(.syntaxHighlighting) }
         if format is LaTeXFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
         if format is MarkdownFormat { capabilities.formUnion([.diagnostics, .recovery, .semantics]) }
         if format.supportsPreview { capabilities.insert(.preview) }
@@ -103,6 +118,8 @@ struct BundledFormatLanguageProvider: EditorLanguageProvider {
 }
 
 struct EmbeddedEditorLanguageProvider: EditorLanguageProvider {
+    let supportsCompletion: Bool
+    let supportsDefinition: Bool
     let documentFormat: any DocumentFormat
     private let makeProvider: @Sendable () -> EmbeddedLanguageProvider
 
@@ -110,6 +127,8 @@ struct EmbeddedEditorLanguageProvider: EditorLanguageProvider {
          embedded: [any LanguageToolingProvider],
          resolver: any EmbeddedLanguageRegionResolver) {
         documentFormat = host.documentFormat
+        supportsCompletion = host.supportsCompletion
+        supportsDefinition = host.supportsDefinition
         makeProvider = {
             EmbeddedLanguageProvider(host: host, embedded: embedded.map(CachedIslandProvider.init),
                 resolver: IslandIdentityTracker(host: host.descriptor.id, resolver: resolver))

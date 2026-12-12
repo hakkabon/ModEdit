@@ -22,8 +22,38 @@ language profile; it does not imply complete language-standard conformance.
 | HTML | Rendered | — | Yes | Yes | — | — |
 | Plain Text | — | — | — | — | — | — |
 
+## Native editor commands
+
+These columns describe ModEdit commands, rather than every API in a kit or its LSP server.
+Availability does not guarantee a target or a repair at every caret position.
+
+| Format | Complete | Go to Definition | Inspector | Expand selection / Fold |
+| --- | --- | --- | --- | --- |
+| PL/0 | Yes | Yes | PL/0 CST / trace | Yes |
+| Pascal | Yes | Yes | — | — |
+| BibTeX | — | — | — | — |
+| AsciiDoc | — | — | — | — |
+| Org | — | — | — | — |
+| JSON | — | — | — | — |
+| Grammar | — | — | — | — |
+| Graphviz DOT | — | — | — | — |
+| CSS | — | — | — | — |
+| Markdown | Yes | Yes | Projection / recovery | — |
+| LaTeX | — | Yes | Projection / recovery | Yes |
+| HTML | — | — | — | — |
+| Plain Text | — | — | — | — |
+
 ## Scope and evidence
 
+See [the provider-to-editor audit](LanguageServiceAudit.md) for corrections, evidence and remaining gaps.
+
+- Native completion is available for PL/0, Pascal and Markdown. Native LaTeX provides definition navigation; completion/hover in its standalone LSP server are not wired into the bundled editor adapter.
+- Hover, Find References and Rename have no dedicated native editor commands yet, even where a kit or LSP server implements them. Syntax coloring is not an interactive semantic-token inspector.
+- Expand Selection and Fold apply to PL/0 and LaTeX source mode; they are disabled during hybrid rendered editing. Only LaTeX currently has a section outline in the desktop UI.
+- PL/0 alone has the compile/run workbench. The Inspector never switches languages; Pascal has no CST inspector yet.
+- Plain Text and raw JavaScript islands advertise no syntax coloring. JavaScript islands have coordinates but no JavaScript language kit.
+- Preview/export are host presentation services. Grammar railroad rendering and DOT graph rendering work despite their kit descriptors having no HTML-preview API capability. DOT SVG/PDF export uses its own host path.
+- Repairs are conditional on a supported repair being produced; a diagnostics capability does not promise every malformed input has a quick fix.
 - PL/0 has a syntax/compiler workbench rather than a rendered preview.
 - Pascal is a core-language architectural trial with scoped navigation and kit-owned repairs; it has no formatter, type checker or compiler. See [the Pascal trial](PascalArchitectureTrial.md).
 - Semantics means provider-owned binding services. The precise navigation, reference and rename surface differs by language and transport.

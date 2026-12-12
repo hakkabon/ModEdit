@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "formats": [
     {
       "id": "pl0",
@@ -9,7 +9,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": true,
-      "formatting": true
+      "formatting": true,
+      "highlighting": true,
+      "completion": true,
+      "definition": true,
+      "inspector": "parser",
+      "syntaxEditing": true,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": true,
+      "execution": true
     },
     {
       "id": "pascal",
@@ -19,7 +29,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": true,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": true,
+      "definition": true,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "bibtex",
@@ -29,7 +49,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": false,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "asciidoc",
@@ -39,7 +69,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": true,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "org",
@@ -49,7 +89,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": true,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "json",
@@ -59,7 +109,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": true
+      "formatting": true,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "grammar",
@@ -69,7 +129,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "dot",
@@ -79,7 +149,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "css",
@@ -89,7 +169,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "markdown",
@@ -99,7 +189,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": true,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": true,
+      "definition": true,
+      "inspector": "projection",
+      "syntaxEditing": false,
+      "providerPreview": true,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": true,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "latex",
@@ -109,7 +209,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": true,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": true,
+      "inspector": "projection",
+      "syntaxEditing": true,
+      "providerPreview": true,
+      "incrementalAnalysis": false,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "html",
@@ -119,7 +229,17 @@
       "diagnostics": true,
       "recovery": true,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": true,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": true,
+      "incrementalAnalysis": true,
+      "embeddedLanguages": true,
+      "compilation": false,
+      "execution": false
     },
     {
       "id": "plaintext",
@@ -129,7 +249,17 @@
       "diagnostics": false,
       "recovery": false,
       "semantics": false,
-      "formatting": false
+      "formatting": false,
+      "highlighting": false,
+      "completion": false,
+      "definition": false,
+      "inspector": "none",
+      "syntaxEditing": false,
+      "providerPreview": false,
+      "incrementalAnalysis": false,
+      "embeddedLanguages": false,
+      "compilation": false,
+      "execution": false
     }
   ]
 }
