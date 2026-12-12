@@ -241,3 +241,45 @@ and all 429 ModEdit tests pass with the three public patch releases and no local
 overrides. Only the Parser, Earley and Pascal dependency pins changed. ModEdit's
 implementation, examples, documentation and dependency updates remain local,
 uncommitted and unpushed.
+
+## Step 1: authoring-surface consolidation
+
+The reusable roadmap now has one home in the coordinated workspace:
+`Incremental-Parsing/Docs/LanguageKitAuthoringGuide.md`, linked near the top of
+that project's README. It covers ownership, the six maintenance gates, optional
+branches for different language capabilities, source-mapped recovery, validation
+and an independent-author decision. Pascal is a worked example, not a required
+parser/template for every typed language.
+
+Pascal-LanguageKit's README now leads to `Docs/Authoring.md`. That guide gives a
+reading order, a change-to-file map, before/after counts for all eight runtime
+files, evidence-backed consolidation candidates and explicit compatibility and
+recovery limits. Syntax changes ordinarily start in `Pascal.grammar`; semantics
+remain language policy over grammar-owned structure.
+
+Local consolidation removes **74 net Pascal runtime lines (1,604 → 1,530)**,
+including comments. Cold and incremental lexing now share the existing Lexer
+facade and typed projection; editor and semantic-token APIs share classification
+and Language-Tooling's existing provider encoder; live and recovery parsers use
+one lowered grammar configuration. No shared runtime code, parser algorithm or
+new framework is added, and no ModEdit production code changes.
+
+The existing Language-Tooling **0.10.7** provider encoder is now the accurate
+Pascal dependency minimum. It also fixes Pascal semantic tokens dropping
+multiline comments; a CRLF/Unicode regression verifies per-line tokens. Public
+token/artifact types and fingerprints remain intact. The 201-line declaration
+walk and 186-line record projection are unchanged; ordinary scope migration is
+still Step 2 and the main unresolved maintenance concern.
+
+These implementation changes are staged in Pascal for review. ModEdit keeps its
+normal published Pascal **0.10.1** pin; a future Pascal patch can carry the
+consolidation without another shared-package release. ModEdit documentation
+changes remain uncommitted and unpushed.
+
+Validation: all **38 Pascal tests** pass with public dependencies, including the
+new CRLF/Unicode semantic-token regression and alternating custom-grammar
+clean/recovery/rejected requests. All **5 existing Pascal editor trial tests**
+pass against the staged kit, including the parameterized syntax-error navigation
+checks. The temporary editor override was removed; its public dependency lock
+is byte-for-byte unchanged. Core-boundary, capability-documentation and local
+link checks pass. No new package versions were published in this review.
