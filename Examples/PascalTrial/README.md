@@ -98,3 +98,13 @@ the normal completion command. An invalid receiver such as `node.` should offer
 no members, and ordinary completion outside a selector should still offer
 visible names and keywords. ModEdit uses published Pascal-LanguageKit 0.10.4
 through its normal public dependency.
+
+
+Semantic diagnostic trial: change a `Value` selector in `TypedAccess.pas` to
+`Missing`, keeping the syntax valid. For a known fixed-record receiver the
+Problems pane should show one unknown-field error over that name, with no
+invented recovery action. Select `Missing`, invoke member completion and choose
+`Value`; the problem should clear. Remove the final period to test the deliberate
+recovery gate: syntax problems remain visible, but the new semantic error is
+suppressed until syntax is restored. ModEdit uses published Pascal-LanguageKit
+0.10.5 through its normal public dependency.

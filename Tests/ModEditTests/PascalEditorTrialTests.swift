@@ -141,6 +141,36 @@ struct PascalEditorTrialTests {
         #expect(view.string == source + (access.hasSuffix("Va") ? "lue" : "Value"))
     }
 
+    @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {
+        let source = "{😀} program Demo; type R = record Value: integer end; var item: R; begin item.Missing := 1 end."
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        await model.refreshLanguageDiagnostics()
+        #expect(!model.showWorkbench)
+        #expect(model.problemCount == 1)
+        let issue = try #require(model.languageAnalysis?.diagnostics.first)
+        let missing = (source as NSString).range(of: "Missing")
+        #expect(issue.message == "Unknown Pascal record field 'Missing'.")
+        #expect(issue.range == SourceRange(location: missing.location, length: missing.length))
+        #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
+        // Selecting the unknown name lets the existing completion command
+        // replace it with a member of the same receiver, without a guessed fix.
+        view.setSelectedRange(missing)
+        let suggestions = await model.completionSuggestions()
+        let value = try #require(suggestions.first { $0.item.label == "Value" })
+        model.acceptCompletion(value)
+        coordinator.fulfillSourceReplacementRequest()
+        await model.refreshLanguageDiagnostics()
+        #expect(view.string == source.replacingOccurrences(of: "Missing", with: "Value"))
+        #expect(model.problemCount == 0)
+    }
+
     @Test func sourceCanBeSavedAndReopenedWithoutAPascalDocumentSubclass() async throws {
         let source = try String(contentsOf: exampleURL, encoding: .utf8)
         let store = InMemoryFormatPreferenceStore()

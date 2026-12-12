@@ -441,3 +441,54 @@ check that record fields do not leak into ordinary lexical completion.
 Pascal-LanguageKit 0.10.4 is published at `975705e5d73762d1503dd99aa15b98fd90f2ae83`.
 ModEdit consumes the public release through its normal dependency; the temporary
 SwiftPM edit has been removed. ModEdit remains uncommitted and unpushed.
+
+
+## Step 5 — Narrow semantic diagnostics
+
+The trial adds one check: an unknown explicit member of a known fixed record,
+such as `items[i].Missing` or `node^.Missing`. It reuses the navigation and
+completion receiver policy. One error points to the original identifier; later
+links in an unknown chain do not generate a cascade. No spelling guess or
+semantic repair is invented. ModEdit's existing Problems pane consumes it, and
+selecting the name allows ordinary member completion to replace it.
+
+Negative evidence is restricted to clean, unambiguous accepted syntax without
+duplicate ordinary declarations. Recovery suppresses this new check, while
+navigation keeps its existing source-mapped behavior. Variant-bearing records
+and unresolved/unsupported receiver shapes remain silent. A syntax ambiguity
+anywhere in the native forest currently suppresses the check for the document;
+this deliberately favors missing a diagnostic over issuing an uncertain error.
+
+The kit grows 1,564 → 1,579 runtime Swift lines: **15 added lines**, including
+comments, plus one existing diagnostic aggregation expression updated. No new
+runtime files, grammar rules, shared APIs or ModEdit production code are needed.
+The feature remains a small language-policy extension, not a new type-checking
+framework. It does not validate assignment compatibility, index bounds/types,
+pointer safety, variant arms, `with`, or function-result receivers.
+
+Pascal-LanguageKit 0.10.5 is published at
+`83880a5903b6ecf8173c33adab7ed65fba67ba6c`. ModEdit consumes the public release
+through its normal dependency; the temporary SwiftPM edit is removed. ModEdit
+remains uncommitted and unpushed.
+
+
+Validation: the full 72-test Pascal suite passes; the 9-test diagnostic suite
+also passes after adding the real dangling-else ambiguity case (73 distinct
+Pascal tests overall). All 433 ModEdit tests pass against the local candidate,
+including the Problems → select misspelling → member completion → cleared
+problem workflow. Type/field repair and UTF-16 relocation match fresh analyses;
+existing recovery navigation remains available. Other dependency pins are
+unchanged. Implementation validation made no commits or pushes; the later
+approved release publishes the kit while ModEdit stays uncommitted and unpushed.
+
+The implementation is published as Pascal-LanguageKit 0.10.5.
+The maintenance verdict for this narrow check
+is positive: it extends one existing policy rather than introducing another
+semantic engine. An independent author review remains the next architectural
+gate before expanding into general Pascal type checking.
+
+
+Public-release verification: all 433 ModEdit tests pass with published Pascal
+0.10.5, no editable package overrides, and all other dependency pins unchanged.
+The release commit is `83880a5903b6ecf8173c33adab7ed65fba67ba6c`.
+ModEdit remains uncommitted and unpushed.
