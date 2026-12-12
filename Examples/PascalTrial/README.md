@@ -75,3 +75,17 @@ period. Both should retain their original declaration targets. Apply the
 suggested fix and repeat navigation. You can also try a missing record `end`
 or an extra `+` between `.` and `Value`: where recovery succeeds, removed or
 inserted tokens must not shift the revealed source range.
+
+## Arrays and pointers
+
+Open `TypedAccess.pas` and use Go to Definition on `Value` in `items[i].Value`,
+`node^.Value`, `grid[i,j].Value` and `grid[i][j].Value`. All lead to `TItem.Value`.
+The same provider supplies hover and references. There is no new inspector or
+Pascal-specific editor command. This is a navigation fixture, not a runnable
+program: indices/pointers are not initialized and execution is not offered.
+
+Aliases, nested/multidimensional arrays, arrays of pointers, pointers to arrays
+and recursive record pointers use the same typed-selector projection. Index
+bounds/types and pointer validity are not checked. Invalid selector kinds/arity
+return no field target. Member completion and full type checking remain future
+work; see the authoring review for the measured scope.

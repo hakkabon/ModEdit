@@ -360,3 +360,48 @@ Public release verification: all **49 Pascal tests** pass with published Earley
 and Earley **0.10.4**. ModEdit has no editable dependencies; only those two pins
 changed. Its manifest, ecosystem snapshot, source presentation fixes, tests and
 documentation remain unstaged, uncommitted and unpushed.
+
+## Step 3: array and pointer receiver navigation
+
+The existing Pascal projection now carries array element/dimension and lazy
+pointer target shapes through authored selector roles. It supports
+`items[i].Value`, `node^.Value`, grouped/successive multidimensional access,
+nested arrays, array/pointer mixtures, record-typed parameters and recursive
+record pointers. Lookup remains at the type annotation's lexical scope. Unknown
+or cyclic aliases, wrong selectors and invalid indexing arity give no field
+target; there is no implicit dereference or ordinary-name fallback.
+
+Maintenance cost: **34 net runtime Swift lines**, including comments, in one
+existing projection file (138 → 172). The whole kit grows **1,476 → 1,510** lines.
+One grammar line is added by naming `index_selector`, `field_selector` and
+`dereference_selector`; accepted syntax and lexical rules are unchanged. Shared
+runtime and ModEdit production code both grow by **zero lines**. This is a
+bounded type-shape extension, not a new type-checker or parser infrastructure.
+
+`TypedAccess.pas` is the reviewable editor example. Kit tests cover definition,
+hover, references, classification, aliases/shadowing, recursive targets, nested
+and multidimensional arrays, mixed chains, invalid selector kinds/arity,
+source-mapped repairs, terminal renaming and incremental/fresh rebinding through
+type and Unicode changes. The editor test uses the existing Go to Definition
+command for all four primary access forms.
+
+Limits remain explicit: index types/values/bounds, nil/initialization/runtime
+pointer safety, member completion, `with`, variants and function-result receivers
+are not implemented. The recovery budget is unchanged. A missing `]` or final
+period can retain a mapped field target when the existing bounded search succeeds.
+Pascal 0.10.3 is published at `d7ec9a9`; no shared package release is required
+for this increment. ModEdit's manifest and ecosystem snapshot request that
+public release. Its changes remain uncommitted and unpushed.
+
+Validation: all **55 Pascal tests** and **431 editor tests** pass against the
+staged kit. The native editor test exercises Go to Definition without any new
+production editor code. Six new kit test functions cover the typed-access
+matrix; their 156 lines are separate from runtime cost. Core-boundary,
+capability-documentation and whitespace checks pass. Pascal **0.10.3** publishes this tested candidate; the existing shared releases
+already provide every required API. ModEdit's changes remain local and
+uncommitted.
+
+Public adoption verification: all **431 editor tests** pass with published
+Pascal **0.10.3** (`d7ec9a9`) and no local overrides. Only the Pascal dependency
+pin changed. ModEdit's manifest, lock, ecosystem snapshot, example, integration
+test and documentation changes remain unstaged, uncommitted and unpushed.

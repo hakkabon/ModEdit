@@ -74,6 +74,29 @@ struct PascalEditorTrialTests {
         }
     }
 
+    @Test func typedAccessUsesTheUnchangedEditorNavigationCommand() async throws {
+        let url = exampleURL.deletingLastPathComponent().appendingPathComponent("TypedAccess.pas")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        let declaration = (source as NSString).range(of: "Value: integer").location
+        for access in ["items[i].Value", "node^.Value", "grid[i,j].Value", "grid[i][j].Value"] {
+            let location = (source as NSString).range(of: access).location + access.utf16.count - 5
+            view.setSelectedRange(NSRange(location: location, length: 0))
+            #expect(await model.goToDefinition())
+            #expect(model.revealRequest?.range.location == declaration)
+            #expect(model.revealRequest?.range.length == 5)
+        }
+        #expect(view.string == source)
+        #expect(model.problemCount == 0)
+    }
+
     @Test(arguments: [false, true])
     func goToFieldDefinitionWorksWithVisibleSyntaxProblems(extraToken: Bool) async throws {
         let source = "{😀} program Demo; type R = record Value: integer end; var x: R; begin "
