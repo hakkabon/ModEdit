@@ -515,3 +515,25 @@ Validation: all 435 ModEdit tests pass, including actual toolbar validation and
 stale-action dispatch for Pascal/JSON/plain text, supported inspector toggles,
 and both Pascal declaration placements. No parser packages or dependency pins
 changed. ModEdit remains uncommitted and unpushed.
+
+
+## Empty routine parameter-list adoption
+
+Pascal-LanguageKit 0.10.6 is published at
+`653a4fdb7f86a53e8847a20f6409a13370e816f0`. It retains the reviewed empty
+formal-list helper and supports empty procedure/function call lists while
+preserving legacy bare forms. The extension requires no runtime Swift changes
+in the kit: its implementation remains 1,579 lines. All 78 kit tests pass,
+including permanent recovery, navigation, conformance and incremental/fresh
+regressions. Argument-count and type checking remain outside this extension.
+
+ModEdit's normal public dependency now requests 0.10.6. No editor adapter changes
+are needed to consume the grammar extension. ModEdit remains uncommitted and
+unpushed.
+
+
+Public dependency verification: ModEdit resolves 0.10.6 at the release commit,
+with no editable overrides and all other package pins unchanged. All 444 editor
+tests pass on the full recheck. The initial run hit one existing file-change-feed
+empty-batch assertion; all four feed tests passed independently, and the full
+suite then passed without source changes. ModEdit remains uncommitted and unpushed.
