@@ -15,6 +15,7 @@ import MarkdownLanguageTooling
 /// language kits and permanent bundled formats occupy the same registry.
 protocol EditorLanguageProvider: LanguageToolingProvider {
     var documentFormat: any DocumentFormat { get }
+    var supportsSyntaxInspection: Bool { get }
     var supportsCompletion: Bool { get }
     var supportsDefinition: Bool { get }
 }
@@ -22,6 +23,7 @@ protocol EditorLanguageProvider: LanguageToolingProvider {
 extension EditorLanguageProvider {
     // `.semantics` groups several independent services. New adapters opt into
     // native commands explicitly; a default unsupported session is not a command.
+    var supportsSyntaxInspection: Bool { false }
     var supportsCompletion: Bool { false }
     var supportsDefinition: Bool { false }
 }

@@ -99,7 +99,7 @@ implementation.
 
 The review confirms that generic route interpretation is repeated across the
 native view and export backends. Current ModEdit core files include
-DOTPreviewLayout (106 lines), DOTSVG (143) and DOTPDF (259); Swift-Layout already
+DOTPreviewLayout (114 lines), DOTSVG (143) and DOTPDF (259); Swift-Layout already
 owns route/arrowhead geometry and a generic native visualization. Distinct SVG,
 PDF and native drawing backends are necessary; duplicated routing decisions and
 editor-owned reusable exporters are not.
@@ -537,3 +537,30 @@ with no editable overrides and all other package pins unchanged. All 444 editor
 tests pass on the full recheck. The initial run hit one existing file-change-feed
 empty-batch assertion; all four feed tests passed independently, and the full
 suite then passed without source changes. ModEdit remains uncommitted and unpushed.
+
+
+## Read-only native CST inspection
+
+Pascal now opts into ModEdit's inspector without changing the selected language.
+The [inspector guide](PascalCSTInspector.md) documents its parser-owned structure,
+source mapping, recovery/partial/ambiguity labels and display bounds. Clickable
+locations select source only; there is no second parser, lexer, repair UI or
+Pascal-specific tree projection in ModEdit.
+
+The generic projection lives in Parser (114 lines including its protocol/DTO).
+Pascal adds 26 runtime lines for the cached query and generated-rule metadata,
+increasing its runtime
+from 1,579 to 1,605 lines. The same document session supplies diagnostics,
+navigation and inspection. A small generic editor bridge preserves that session
+identity; other language kits can use the same optional Parser protocol.
+
+Parser, Pascal and editor suites pass 46, 82 and 449 tests respectively.
+Parser 0.12.3 (`817a198`) and Pascal-LanguageKit 0.10.7 (`ba0be8b`) are now
+published. ModEdit uses their public requirements, with temporary local edits
+removed. ModEdit remains uncommitted and unpushed.
+
+
+Standalone public-graph verification passes all 449 ModEdit tests with Parser
+0.12.3 and Pascal-LanguageKit 0.10.7, no editable dependencies and unchanged
+remaining pins. The kit also passes all 82 tests against published Parser.
+ModEdit remains uncommitted and unpushed.

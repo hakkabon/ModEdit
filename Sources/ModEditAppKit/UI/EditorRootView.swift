@@ -47,6 +47,8 @@ struct EditorRootView: View {
                 }
                 if model.showWorkbench, model.supportsRenderedEditing {
                     ProjectionInspector(model: model, inspection: model.projectionInspection)
+                } else if model.showWorkbench, model.supportsSyntaxInspection {
+                    ParserSyntaxInspector(model: model)
                 } else if model.showWorkbench, model.format.id == "pl0" {
                     PL0WorkbenchPane(revision: model.textRevision,
                                      edit: model.lastSourceEdit,

@@ -66,6 +66,7 @@ Click **Language Services** (the toolbar’s information-circle button) to see t
 
 - [Language-kit authoring surface and Pascal maintenance review](Docs/PascalArchitectureTrial.md#step-1-authoring-surface-consolidation)
 
+- [Read-only Pascal CST inspector](Docs/PascalCSTInspector.md)
 - [Language-service audit and command boundaries](Docs/LanguageServiceAudit.md)
 - [Tested format capabilities](Docs/Capabilities.md) and [release checks](Docs/ReleaseConsolidation.md)
 - [Editor guide, architecture and known limitations](Docs/EditorGuide.md)

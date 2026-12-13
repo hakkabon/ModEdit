@@ -26,6 +26,7 @@ struct PascalFormat: DocumentFormat {
 }
 
 struct PascalEditorLanguageProvider: EditorLanguageProvider {
+    let supportsSyntaxInspection = true
     let supportsCompletion = true
     let supportsDefinition = true
     private let provider = PascalProvider()

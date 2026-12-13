@@ -59,7 +59,7 @@ struct EditorIntegrationTests {
         #expect(harness.model.format.id == "markdown")
     }
 
-    @Test(arguments: ["pascal", "json", "plainText"])
+    @Test(arguments: ["json", "plainText"])
     func unsupportedInspectorNeverChangesTheSelectedLanguage(formatID: String) throws {
         let harness = makeHarness(text: "program Test;\nbegin\n var i: Integer;\nend.")
         let format: any DocumentFormat = formatID == "plainText" ? PlainTextFormat()
@@ -80,7 +80,7 @@ struct EditorIntegrationTests {
         #expect(harness.textView.string.hasPrefix("program Test;"))
     }
 
-    @Test(arguments: ["pl0", "markdown", "latex"])
+    @Test(arguments: ["pl0", "pascal", "markdown", "latex"])
     func supportedInspectorTogglesWithoutChangingTheLanguage(formatID: String) throws {
         let harness = makeHarness(text: "source")
         harness.model.setFormat(try #require(harness.model.registry.format(withID: formatID)))

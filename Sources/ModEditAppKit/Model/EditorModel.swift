@@ -9,6 +9,7 @@ import Foundation
 import PL0Language
 import IncrementalParsing
 import LanguageTooling
+import Parser
 
 /// Main-actor view model for one editor window.
 ///
@@ -27,6 +28,9 @@ final class EditorModel: ObservableObject {
     // Feedback is per command so an empty completion and a failed definition
     // lookup cannot overwrite one another's popover message.
     @Published private(set) var languageQueryFeedback: [EditorLanguageService.Kind: String] = [:]
+    @Published private(set) var syntaxInspection: ParseSyntaxInspection?
+    @Published private(set) var syntaxInspectionFailure: String?
+    private var syntaxSession: (any ParseSyntaxInspectionSession)?
     @Published private(set) var pl0Visualization: PL0EditorVisualization?
     /// Monotonic request used to reveal workbench items in the source editor.
     @Published private(set) var revealRequest: EditorRevealRequest?
@@ -345,6 +349,8 @@ final class EditorModel: ObservableObject {
             replacementLength: (replacement as NSString).length)
         pl0Visualization = nil
         languageAnalysis = nil
+        syntaxInspection = nil
+        syntaxInspectionFailure = nil
         languageAnalysisFailure = nil
         languageQueryFeedback = [:]
         clearBuild()
@@ -407,10 +413,13 @@ final class EditorModel: ObservableObject {
         lastSourceEdit = nil
         pl0Visualization = nil
         languageAnalysis = nil
+        syntaxInspection = nil
+        syntaxInspectionFailure = nil
         languageAnalysisFailure = nil
         languageQueryFeedback = [:]
         clearBuild()
         toolingDocument = nil
+        syntaxSession = nil
         let wasLaTeX = format.id == "latex"
         format = document.currentFormat
         if wasLaTeX, format.id != "latex" {
@@ -438,10 +447,13 @@ final class EditorModel: ObservableObject {
         }
         pl0Visualization = nil
         languageAnalysis = nil
+        syntaxInspection = nil
+        syntaxInspectionFailure = nil
         languageAnalysisFailure = nil
         languageQueryFeedback = [:]
         clearBuild()
         toolingDocument = nil
+        syntaxSession = nil
         document.setFormat(newFormat)
         onFormatChange?(newFormat)
         requestPreviewScroll(toLine: cursorLine)
@@ -471,7 +483,8 @@ final class EditorModel: ObservableObject {
         showsRenderedEditing.toggle()
     }
 
-    var supportsInspector: Bool { format.id == "pl0" || supportsRenderedEditing }
+    var supportsSyntaxInspection: Bool { registry.provider(withID: format.id)?.supportsSyntaxInspection == true }
+    var supportsInspector: Bool { format.id == "pl0" || supportsRenderedEditing || supportsSyntaxInspection }
 
     /// Inspection is a view action, never a language selection. In particular,
     /// Pascal source must not be handed to PL/0 merely to open its CST pane.
@@ -482,7 +495,7 @@ final class EditorModel: ObservableObject {
 
     /// Accepts only current PL/0 results. This is the final stale-result guard
     /// between the detached parser and TextKit presentation.
-    func publishPL0Visualization(_ result: ParseResult) {
+    func publishPL0Visualization(_ result: PL0Language.ParseResult) {
         guard format.id == "pl0", result.version == textRevision else { return }
         pl0Visualization = PL0EditorVisualization(result: result)
     }
@@ -556,9 +569,15 @@ final class EditorModel: ObservableObject {
         languageAnalysisFailure = nil
         let snapshot = IncrementalParsing.SourceSnapshot(
             text: textSnapshot(), revision: .init(textRevision))
-        let session = toolingDocument ?? LanguageToolingDocument(
-            provider: provider, documentURI: toolingURI)
-        toolingDocument = session
+        let session: LanguageToolingDocument
+        if let existing = toolingDocument { session = existing }
+        else {
+            let live = provider.makeToolingSession(documentURI: toolingURI)
+            syntaxSession = live as? any ParseSyntaxInspectionSession
+            session = LanguageToolingDocument(provider: EditorSessionProvider(
+                descriptor: provider.descriptor, session: live), documentURI: toolingURI)
+            toolingDocument = session
+        }
         while isCurrent(session, revision: snapshot.revision.rawValue), !Task.isCancelled {
             do {
                 var result: LanguageProviderAnalysis
@@ -584,6 +603,7 @@ final class EditorModel: ObservableObject {
                 languageAnalysis = result
                 pl0Visualization = PL0EditorVisualization(analysis: result,
                     insertionReplacements: suggestedReplacements)
+                if showWorkbench { await refreshSyntaxInspection() }
                 return
             } catch LanguageToolingError.documentUpdateInProgress {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
@@ -593,6 +613,33 @@ final class EditorModel: ObservableObject {
                 return
             }
         }
+    }
+
+    /// Inspection is optional and revision-checked separately from diagnostics.
+    /// A late reply must not restore a tree cleared by an edit or language change.
+    func refreshSyntaxInspection() async {
+        guard showWorkbench, supportsSyntaxInspection, let syntaxSession,
+              let document = toolingDocument, let analysis = languageAnalysis,
+              analysis.revision.rawValue == textRevision else { return }
+        let revision = textRevision
+        do {
+            let result = try await syntaxSession.inspectSyntax()
+            guard isCurrent(document, revision: revision) else { return }
+            if let result, result.revision.rawValue != revision { return }
+            syntaxInspection = result
+            syntaxInspectionFailure = nil
+        } catch {
+            guard isCurrent(document, revision: revision) else { return }
+            syntaxInspection = nil
+            syntaxInspectionFailure = "Syntax inspection could not finish. Problems and editing remain available."
+        }
+    }
+
+    func revealSyntax(_ range: IncrementalParsing.SourceRange, revision: SourceRevision) {
+        guard supportsSyntaxInspection, revision.rawValue == textRevision,
+              let view = syntaxInspection, view.revision == revision,
+              view.rows.contains(where: { $0.range == range }) || view.deletedRanges.contains(range) else { return }
+        revealSourceRange(range)
     }
 
     private func exactChange(

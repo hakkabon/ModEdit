@@ -35,14 +35,14 @@ lines += ['', '## Native editor commands', '',
     '| --- | --- | --- | --- | --- |']
 for row in rows:
     yes = lambda key: 'Yes' if row[key] else '—'
-    inspector = {'none': '—', 'parser': 'PL/0 CST / trace', 'projection': 'Projection / recovery'}[row['inspector']]
+    inspector = {'none': '—', 'parser': 'PL/0 CST / trace', 'syntax': 'Native CST / forest', 'projection': 'Projection / recovery'}[row['inspector']]
     lines.append('| ' + ' | '.join([row['name'], yes('completion'), yes('definition'), inspector, yes('syntaxEditing')]) + ' |')
 lines += ['', '## Scope and evidence', '',
     'See [the provider-to-editor audit](LanguageServiceAudit.md) for corrections, evidence and remaining gaps.', '',
     '- Native completion is available for PL/0, Pascal and Markdown. Native LaTeX provides definition navigation; completion/hover in its standalone LSP server are not wired into the bundled editor adapter.',
     '- Hover, Find References and Rename have no dedicated native editor commands yet, even where a kit or LSP server implements them. Syntax coloring is not an interactive semantic-token inspector.',
     '- Expand Selection and Fold apply to PL/0 and LaTeX source mode; they are disabled during hybrid rendered editing. Only LaTeX currently has a section outline in the desktop UI.',
-    '- PL/0 alone has the compile/run workbench. The Inspector never switches languages; Pascal has no CST inspector yet.',
+    '- PL/0 alone has the compile/run workbench. The Inspector never switches languages. Pascal has a read-only native CST/forest inspector, including recovered and partial syntax.',
     '- Plain Text and raw JavaScript islands advertise no syntax coloring. JavaScript islands have coordinates but no JavaScript language kit.',
     '- Preview/export are host presentation services. Grammar railroad rendering and DOT graph rendering work despite their kit descriptors having no HTML-preview API capability. DOT SVG/PDF export uses its own host path.',
     '- Repairs are conditional on a supported repair being produced; a diagnostics capability does not promise every malformed input has a quick fix.',

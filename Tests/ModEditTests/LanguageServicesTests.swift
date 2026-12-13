@@ -33,8 +33,8 @@ struct LanguageServicesTests {
         #expect(model.languageServiceScope.contains("declarations precede begin"))
         #expect(model.languageServiceScope.contains("not a general type checker"))
         #expect(model.languageService(.completion).enabled)
-        #expect(!model.languageService(.inspector).supported)
-        #expect(model.languageService(.inspector).explanation.contains("PL/0"))
+        #expect(model.languageService(.inspector).supported)
+        #expect(model.languageService(.inspector).enabled)
         #expect(!model.languageService(.formatting).supported)
         #expect(!model.languageService(.rename).supported)
     }
@@ -57,7 +57,7 @@ struct LanguageServicesTests {
     }
 
     @Test(arguments: ["pascal", "plaintext"])
-    func servicesToolbarIsAlwaysAvailableAndExplainsDisabledInspector(id: String) throws {
+    func servicesToolbarIsAlwaysAvailableAndExplainsInspectorAvailability(id: String) throws {
         let model = EditorModel(document: EditorDocument())
         model.setFormat(try #require(model.registry.format(withID: id)))
         let controller = ModEditWindowController(model: model)
@@ -70,7 +70,7 @@ struct LanguageServicesTests {
         #expect(controller.validateToolbarItem(item))
         let inspector = try #require(controller.toolbar(toolbar,
             itemForItemIdentifier: .init("ModEdit.ToggleWorkbench"), willBeInsertedIntoToolbar: false))
-        #expect(!controller.validateToolbarItem(inspector))
+        #expect(controller.validateToolbarItem(inspector) == (id == "pascal"))
         #expect(inspector.toolTip == model.languageService(.inspector).explanation)
         let menu = NSMenuItem(title: "Format", action: #selector(ModEditWindowController.formatDocument(_:)), keyEquivalent: "")
         #expect(!controller.validateMenuItem(menu))

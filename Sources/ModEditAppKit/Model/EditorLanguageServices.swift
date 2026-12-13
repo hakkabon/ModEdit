@@ -83,7 +83,7 @@ extension EditorModel {
             return row(supportsRenderedEditing, enabled: canUseRenderedEditing,
                 canUseRenderedEditing ? "Use Rendered Editing in the toolbar; the caret line stays editable as source." : "This document exceeds the rendered-editing size limit. Source editing remains available.", "This format has no hybrid rendered editing.")
         case .inspector:
-            return row(supportsInspector, "Use Parser Inspector in the toolbar. Inspection preserves the selected language.", "No inspector is connected for this language. It will not be replaced by the PL/0 inspector.")
+            return row(supportsInspector, supportsSyntaxInspection ? "Use Parser Inspector for the native CST/forest. Recovery, partial syntax and ambiguity are labeled; locations select original source." : "Use Parser Inspector in the toolbar. Inspection preserves the selected language.", "No inspector is connected for this language. It will not be replaced by the PL/0 inspector.")
         case .structure:
             return row(["pl0", "latex"].contains(format.id), enabled: supportsSyntaxEditing,
                 isRenderedEditingActive ? "Switch to source editing to expand selections or fold syntax." : "Use the Edit menu to expand a syntax selection or fold source.", "Syntax selection and folding are not connected for this language.")

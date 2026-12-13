@@ -33,7 +33,7 @@
       "highlighting": true,
       "completion": true,
       "definition": true,
-      "inspector": "none",
+      "inspector": "syntax",
       "syntaxEditing": false,
       "providerPreview": false,
       "incrementalAnalysis": true,

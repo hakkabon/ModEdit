@@ -100,8 +100,9 @@ Try this loop with Pascal selected:
 4. Select `Missing`, invoke Complete and choose `Value`.
 5. Verify that the problem clears, then save and reopen the file.
 
-Pascal has no native CST inspector, formatter or build/run workflow. The Services
-summary says so. Opening inspection never changes Pascal to PL/0. Completion and
+Pascal now has a [read-only native CST/forest inspector](PascalCSTInspector.md).
+It still has no formatter or build/run workflow. The Services summary distinguishes
+these facilities. Opening inspection never changes Pascal to PL/0. Completion and
 navigation can remain useful during supported syntax recovery even when the
 negative semantic diagnostic is suppressed.
 

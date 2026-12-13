@@ -47,7 +47,7 @@ changed by this increment.
 - **Structure and inspection:** PL/0 has the CST/compiler workbench. Markdown
   and LaTeX have projection/recovery inspection; LaTeX also has a section outline.
   Expand Selection/Fold are implemented for PL/0 and LaTeX source mode, and are
-  disabled while hybrid rendered editing is active. Pascal has no CST inspector.
+  disabled while hybrid rendered editing is active. Pascal now has a read-only [native CST/forest inspector](PascalCSTInspector.md).
 - **Compilation/execution:** only PL/0 exposes a native build/run workflow. Its
   dedicated compiler/VM integration is separate from generic tooling-session
   query methods. Other languages do not inherit a Run command from `.semantics`.
