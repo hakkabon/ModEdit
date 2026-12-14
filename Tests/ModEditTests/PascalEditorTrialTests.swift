@@ -170,6 +170,8 @@ struct PascalEditorTrialTests {
         for (source, broken) in [
             ("program D; type R = record Name: string[50]; Scores: array[-2..2] of real end; "
              + "var item: R; begin writeln(item.Name:12, item.Scores[-2]:0:1) end.", false),
+            ("program D; var grade: char; begin case grade of 'A', 'B': writeln('Good'); "
+             + "else writeln('Other'); end end.", false),
             ("{😀} program D; procedure P; begin end; var x: integer; begin end.", true)
         ] {
             let document = EditorDocument()
