@@ -78,6 +78,17 @@ checks the ordinary Complete command's results. Standalone adoption needs the
 Earley-Parser 0.10.5 and Pascal-LanguageKit 0.10.8 candidates published first;
 ModEdit's public pins remain on their existing releases until then.
 
+The same Pascal candidate now recognizes `string[50]` and formatted arguments
+such as `writeln(value:0:2)`. A declaration-order failure points to the actual
+misplaced `var`, with readable expectations in Problems, rather than a generic
+recovery-budget message at EOF. Native repair-search prefix reuse lives in
+Earley, with no Pascal-specific editor workaround. Complete original and
+corrected regression programs are retained in Pascal-LanguageKit's
+`Examples/Regression` directory.
+
+The reported-program fixes pass 75 Earley, 90 Pascal and 461 editor tests,
+including the Problems-pane diagnostic location and readable expectations.
+
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider
 nor an external package makes every service mandatory.

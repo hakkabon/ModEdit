@@ -166,6 +166,27 @@ struct PascalEditorTrialTests {
         #expect(model.textSnapshot() == source)
     }
 
+    @Test func reportedSyntaxFormsAndDeclarationOrderReachProblemsUnchanged() async throws {
+        for (source, broken) in [
+            ("program D; type R = record Name: string[50]; Scores: array[-2..2] of real end; "
+             + "var item: R; begin writeln(item.Name:12, item.Scores[-2]:0:1) end.", false),
+            ("{😀} program D; procedure P; begin end; var x: integer; begin end.", true)
+        ] {
+            let document = EditorDocument()
+            document.setText(source)
+            let model = EditorModel(document: document)
+            model.setFormat(PascalFormat())
+            await model.refreshLanguageDiagnostics()
+            #expect((model.problemCount > 0) == broken)
+            if broken {
+                let issue = try #require(model.languageAnalysis?.diagnostics.first)
+                #expect(issue.range.location == (source as NSString).range(of: "var x").location)
+                #expect(issue.expected == ["begin", "function", "procedure"])
+                #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
+            }
+        }
+    }
+
     @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {
         let source = "{😀} program Demo; type R = record Value: integer end; var item: R; begin item.Missing := 1 end."
         let document = EditorDocument()
