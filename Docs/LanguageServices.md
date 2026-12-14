@@ -69,25 +69,26 @@ replacement boundary: for example, `of` after array bounds and `then` after an
 `if` condition. Visible symbols are offered where an identifier is allowed;
 member access still uses receiver-aware completion. Earlier invalid syntax can
 leave no suggestions. This is not type/arity checking, and the editor contains
-no Pascal syntax rules. Package candidates for this behavior are currently
-tested through local SwiftPM edits pending publication.
+no Pascal syntax rules.
 
-The candidate is verified by 73 Earley, 87 Pascal and 460 editor tests. The
-editor regression moves the caret within one unchanged Pascal document and
-checks the ordinary Complete command's results. Standalone adoption needs the
-Earley-Parser 0.10.5 and Pascal-LanguageKit 0.10.8 candidates published first;
-ModEdit's public pins remain on their existing releases until then.
+ModEdit requires the published Earley-Parser 0.10.5 and Pascal-LanguageKit
+0.10.9 releases. These include grammar-sensitive completion, `string[50]`,
+formatted arguments such as `writeln(value:0:2)`, and case `else` default
+branches. The normal app build uses public pins without local package edits.
+The editor regression moves the caret within one unchanged Pascal document
+and checks the ordinary Complete command's results.
 
-The same Pascal candidate now recognizes `string[50]` and formatted arguments
-such as `writeln(value:0:2)`. A declaration-order failure points to the actual
-misplaced `var`, with readable expectations in Problems, rather than a generic
-recovery-budget message at EOF. Native repair-search prefix reuse lives in
-Earley, with no Pascal-specific editor workaround. Complete original and
-corrected regression programs are retained in Pascal-LanguageKit's
-`Examples/Regression` directory.
+A declaration-order failure points to the actual misplaced `var`, with readable
+expectations in Problems. Native repair-search prefix reuse lives in Earley.
+Complete original and corrected programs are retained in Pascal-LanguageKit's
+`Examples/Regression` directory. The release table printed by `make-app.sh`
+reports recorded public tags and lockfile versions; a local development edit
+is not a new public release.
 
-The reported-program fixes pass 75 Earley, 90 Pascal and 461 editor tests,
-including the Problems-pane diagnostic location and readable expectations.
+Public-graph verification passes all 461 editor tests and the normal
+`scripts/make-app.sh` build. The assembled app contains the formatted-argument
+and case-default grammar rules. Both the editor and Pascal test workspaces
+have their temporary package edits removed.
 
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider
