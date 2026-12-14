@@ -400,6 +400,10 @@ final class EditorModel: ObservableObject {
         document.lineAndColumn(at: location)
     }
 
+    func diagnosticExcerpt(in range: SourceRange) -> DiagnosticSourceExcerpt {
+        document.diagnosticExcerpt(in: NSRange(location: range.location, length: range.length), tabWidth: tabSize)
+    }
+
     /// UTF-16 offset of a one-based line start, clamped to the document.
     func lineStart(atLine line: Int) -> Int {
         document.lineStart(atLine: line)

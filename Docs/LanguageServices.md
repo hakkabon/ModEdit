@@ -40,11 +40,43 @@ an endless checking message or claiming the source is valid. The status bar
 shows **Check failed** instead of “0 problems” when analysis fails. Language queries
 require analysis for the current revision.
 
+Each problem uses a Rust-style layout: severity and message, a clickable
+`--> filename:line:column`, then numbered source excerpts and a colored range
+underline. Missing tokens have a `^` at their insertion position, including an
+empty final line. Provider-supplied expected items appear below the excerpt;
+repair buttons retain the same revision checks and undo behavior.
+
+Excerpts use the document's existing line index and bounded buffer slices.
+Long ranges show their first two and final lines with an omission marker;
+long lines are clipped around the range with ellipses. Horizontal scrolling
+keeps code and underlines together. Tabs expand for display, and underlines
+measure the actual source glyphs rather than treating UTF-16 offsets as visual
+columns. This is common editor presentation for every provider and PL/0 build
+diagnostics; no language-specific renderer or parser cache is added.
+
+`DiagnosticSourceExcerptTests` covers UTF-16 spans, tabs, insertion positions,
+line endings, multiline omissions, bounded long-line excerpts and range
+clamping. The full editor suite passes 459 tests with this presentation.
+
 Hover, Find References and Rename currently have no dedicated native commands.
 A kit or standalone language server can expose those APIs independently. Their
 absence is shown in Language Services, rather than inferred from `.semantics`.
 
 ## Responsibilities and optional services
+
+Pascal's ordinary completion uses grammar expectations at the caret's word
+replacement boundary: for example, `of` after array bounds and `then` after an
+`if` condition. Visible symbols are offered where an identifier is allowed;
+member access still uses receiver-aware completion. Earlier invalid syntax can
+leave no suggestions. This is not type/arity checking, and the editor contains
+no Pascal syntax rules. Package candidates for this behavior are currently
+tested through local SwiftPM edits pending publication.
+
+The candidate is verified by 73 Earley, 87 Pascal and 460 editor tests. The
+editor regression moves the caret within one unchanged Pascal document and
+checks the ordinary Complete command's results. Standalone adoption needs the
+Earley-Parser 0.10.5 and Pascal-LanguageKit 0.10.8 candidates published first;
+ModEdit's public pins remain on their existing releases until then.
 
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider

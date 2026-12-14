@@ -111,31 +111,75 @@ struct EditorProblemsPane: View {
         source: String?,
         @ViewBuilder actions: () -> Actions
     ) -> some View {
-        let position = model.lineAndColumn(at: problem.range.location)
-        let severity: (title: String, icon: String, color: Color) = switch problem.severity {
-        case .error: ("Error", "xmark.circle.fill", .red)
-        case .warning: ("Warning", "exclamationmark.triangle.fill", .orange)
-        case .information: ("Information", "info.circle", .secondary)
+        let excerpt = model.diagnosticExcerpt(in: problem.range)
+        let severity: (title: String, color: Color) = switch problem.severity {
+        case .error: ("error", .red)
+        case .warning: ("warning", .orange)
+        case .information: ("info", .secondary)
         }
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 5) {
             Button {
                 model.revealSourceRange(problem.range)
             } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: severity.icon).foregroundStyle(severity.color)
-                        .accessibilityLabel(severity.title)
-                    Text("\(position.line):\(position.column)")
-                        .monospacedDigit().foregroundStyle(.secondary)
-                    if let source { Text(source).foregroundStyle(.secondary) }
-                    Text(problem.message)
+                VStack(alignment: .leading, spacing: 4) {
+                    (Text("\(severity.title): ").foregroundColor(severity.color).bold()
+                        + Text(problem.message))
                         .fixedSize(horizontal: false, vertical: true)
+                    Text("--> \(model.documentURL?.lastPathComponent ?? "Untitled"):\(excerpt.line):\(excerpt.column)"
+                        + (source.map { " [\($0)]" } ?? ""))
+                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Reveal source location")
-            actions()
+            // Horizontal scrolling preserves source indentation instead of
+            // wrapping code independently of its range underline.
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(excerpt.lines.enumerated()), id: \.offset) { index, line in
+                        if index > 0, line.number > excerpt.lines[index - 1].number + 1 {
+                            Text("…").foregroundStyle(.secondary)
+                        }
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("\(line.number) |")
+                                .foregroundStyle(.secondary)
+                                .frame(width: CGFloat(String(excerpt.lines.last?.number ?? 1).count + 2) * 9,
+                                       alignment: .trailing)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(line.prefix + line.marked + line.suffix)
+                                HStack(spacing: 0) {
+                                    // Hidden text measures the same glyphs as
+                                    // the source: emoji and combining marks
+                                    // must not shift the underline to the right.
+                                    Text(line.prefix).hidden()
+                                    if line.insertion {
+                                        Text("^").foregroundStyle(severity.color)
+                                    } else {
+                                        Text(line.marked).hidden()
+                                            .overlay(alignment: .top) {
+                                                Rectangle().fill(severity.color).frame(height: 2)
+                                            }
+                                    }
+                                }
+                                .accessibilityHidden(true)
+                            }
+                        }
+                        .fixedSize()
+                    }
+                }
+                .font(.system(size: 12, design: .monospaced))
+                .padding(.bottom, 3)
+            }
+            .accessibilityLabel("Source excerpt at line \(excerpt.line), column \(excerpt.column)")
+            if !problem.expected.isEmpty {
+                Text("expected: " + problem.expected.joined(separator: ", "))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack { actions() }
         }
+        .padding(.vertical, 4)
     }
 }

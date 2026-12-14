@@ -47,13 +47,38 @@ parser/tooling API or package was introduced for this trial.
 
 ## Grammar maintenance exercise
 
-`PascalAuthoringTrialTests.emptyArgumentListDialectNeedsGrammarEditsOnly` compiles
-an isolated variant allowing empty actual parameter lists. Two EBNF fragments
-change; no runtime Swift implementation changes. It tests recognition and symbol
-navigation through the same provider API. Other tests rename a terminal, alter a
+Empty formal and actual parameter lists are now bundled in Pascal-LanguageKit
+(since 0.10.6). `PascalAuthoringTrialTests.bundledEmptyParameterListsReuseProviderQueries`
+checks recognition, navigation and completion through the ordinary provider API;
+`PascalEmptyParameterListTests` covers compatibility, malformed separators,
+applicable repairs and incremental/fresh binding equivalence. The extension
+required grammar changes only, with no runtime Swift implementation changes.
+Other tests rename a terminal, alter a
 keyword's authored spelling, and replay literal repairs without token-name
 knowledge. This exercises Grammar's real combined grammar reader, Lexer's real
 scanner and the shared Earley engine; it does not install a second pipeline.
+
+### Automatic analysis on opening and paste
+
+`PascalAutomaticAnalysisTests` hosts the real editor window rather than calling
+the diagnostic refresh method. It opens clean and broken `.pas` files from disk
+using extension-based format detection, then exercises AppKit's plain-text paste
+reader with a private clipboard. Replacing a valid program with a broken one
+must populate Problems; replacing it with valid source must clear those issues
+at the current revision. Neither an inspector nor a parser command is required.
+
+The existing `EditorRootView` task schedules analysis on first display and on
+language/revision changes, with a 120 ms debounce. `EditorModel` retains the
+document's tooling session, reuses an unchanged snapshot's analysis and supplies
+source changes on later updates. No additional Pascal cache or scheduling layer
+is needed. Problems visibility remains a user choice; a collapsed pane does not
+disable analysis. These tests cover automatic delivery of diagnostics, not the
+planned richer diagnostic presentation or full Pascal dialect support.
+
+Validation: the focused automatic-analysis suite and the full 451-test editor
+suite pass. Run `swift test --filter PascalAutomaticAnalysisTests` for the
+focused check. Its bounded wait allows other window tests to share the main
+actor; it is not a typing-latency measurement.
 
 ## Code budget and remaining risks
 

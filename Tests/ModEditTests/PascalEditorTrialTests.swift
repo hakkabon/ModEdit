@@ -141,6 +141,31 @@ struct PascalEditorTrialTests {
         #expect(view.string == source + (access.hasSuffix("Va") ? "lue" : "Value"))
     }
 
+    @Test func ordinaryCompleteCommandFollowsTheCaretWithoutEditingSource() async throws {
+        let source = "program Demo; var count: integer; begin if count = 1 then count := 1 end."
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        for (location, required, excluded) in [
+            (0, ["program"], ["count", "begin", "if"]),
+            ((source as NSString).range(of: "if count").location, ["count", "if", "while"], ["program", "var"]),
+            ((source as NSString).range(of: "then").location, ["then"], ["begin", "program", "count"]),
+            (source.utf16.count, [], ["program", "count", "begin"])
+        ] {
+            view.setSelectedRange(NSRange(location: location, length: 0))
+            let labels = await model.completionSuggestions().map { $0.item.label }
+            for name in required { #expect(labels.contains(name)) }
+            for name in excluded { #expect(!labels.contains(name)) }
+        }
+        #expect(view.string == source)
+        #expect(model.textSnapshot() == source)
+    }
+
     @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {
         let source = "{😀} program Demo; type R = record Value: integer end; var item: R; begin item.Missing := 1 end."
         let document = EditorDocument()

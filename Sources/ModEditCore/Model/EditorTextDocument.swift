@@ -93,6 +93,11 @@ public final class EditorTextDocument<Format: Sendable, Catalog: Sendable>: @unc
         lock.withLock { textStorage.string(in: range) }
     }
 
+    /// Capture line numbers and bounded excerpts under the same buffer lock.
+    public func diagnosticExcerpt(in range: NSRange, tabWidth: Int = 4) -> DiagnosticSourceExcerpt {
+        lock.withLock { DiagnosticSourceExcerpt(buffer: textStorage, range: range, tabWidth: tabWidth) }
+    }
+
     /// Only call while holding lock. Whole-document consumers still pay O(n)
     /// once after an edit, but preview, saving and analysis share that result.
     private func materializedText() -> String {
