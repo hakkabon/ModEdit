@@ -410,6 +410,22 @@ def update_siblings(data: dict, root: Path) -> None:
     print(f"Updated {MANIFEST.relative_to(ROOT)} from {root}")
 
 
+def print_development_overrides(workspace: Path | None = None) -> None:
+    # Public lockfile tags are not the build source when SwiftPM edit is active.
+    # Report private workspace state without storing local paths in the snapshot.
+    path = workspace or ROOT / ".build/workspace-state.json"
+    try:
+        dependencies = json.loads(path.read_text())["object"]["dependencies"]
+    except (OSError, ValueError, KeyError):
+        return
+    edited = [item for item in dependencies if item.get("state", {}).get("name") == "edited"]
+    if edited:
+        print("\nLocal build overrides (used instead of public pins above):")
+        for item in edited:
+            source = item["state"].get("path") or ROOT / "Packages" / item["subpath"]
+            print(f"  {item['packageRef']['name']}: {source}")
+
+
 def print_table(data: dict) -> None:
     pins = resolved_pins()
     print(f"{'Component':28} {'Tag':9} {'Layer':5} {'Direct':6} {'Resolved':9}")
@@ -435,6 +451,8 @@ def print_table(data: dict) -> None:
                 f"{component['name']:28} {component['tag']:9} "
                 f"{direct:7} {resolved:9}"
             )
+
+    print_development_overrides()
 
 
 def main(argv: list[str]) -> int:

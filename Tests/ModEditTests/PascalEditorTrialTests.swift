@@ -184,9 +184,24 @@ struct PascalEditorTrialTests {
                 let issue = try #require(model.languageAnalysis?.diagnostics.first)
                 #expect(issue.range.location == (source as NSString).range(of: "var x").location)
                 #expect(issue.expected == ["begin", "function", "procedure"])
+                #expect(issue.message.contains("Variable declarations must precede procedure and function"))
                 #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
             }
         }
+    }
+
+    @Test func misplacedTypeHasAFocusedProblemWithoutAGuessedRepair() async throws {
+        let source = "{😀} program D; var x: integer; type T = integer; begin end."
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        await model.refreshLanguageDiagnostics()
+        #expect(model.problemCount == 1)
+        let issue = try #require(model.languageAnalysis?.diagnostics.first)
+        #expect(issue.message == "Type declarations must precede the var section in this block.")
+        #expect(issue.range.location == (source as NSString).range(of: "type T").location)
+        #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
     }
 
     @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {

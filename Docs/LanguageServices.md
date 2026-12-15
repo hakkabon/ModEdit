@@ -85,10 +85,18 @@ Complete original and corrected programs are retained in Pascal-LanguageKit's
 reports recorded public tags and lockfile versions; a local development edit
 is not a new public release.
 
-Public-graph verification passes all 461 editor tests and the normal
+The published-release adoption check passed all 461 editor tests and the normal
 `scripts/make-app.sh` build. The assembled app contains the formatted-argument
 and case-default grammar rules. Both the editor and Pascal test workspaces
-have their temporary package edits removed.
+had their temporary package edits removed for that check.
+
+The declaration-order development candidate adds focused messages for misplaced
+Pascal sections and skips speculative repair searches when native grammar
+context confirms the mistake. It is tested with local SwiftPM edits pending
+Earley-Parser 0.10.6 and Pascal-LanguageKit 0.10.10 publication. The build report
+now lists active local overrides explicitly, separately from public pins.
+Validation passes 77 Earley, 100 Pascal and 462 editor tests, plus the normal
+app build with both development overrides reported.
 
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider
