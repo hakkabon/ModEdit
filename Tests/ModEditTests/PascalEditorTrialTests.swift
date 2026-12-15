@@ -204,6 +204,27 @@ struct PascalEditorTrialTests {
         #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
     }
 
+    @Test func navigationContinuesPastAMisplacedSectionWithoutEditingSource() async throws {
+        let source = "{😀} program D; procedure P; begin end; var value: integer; begin value := 1 end."
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        view.setSelectedRange((source as NSString).range(of: "value :="))
+        await model.refreshLanguageDiagnostics()
+        #expect(model.problemCount == 1)
+        #expect(model.languageAnalysis?.recoveryEdits.isEmpty == true)
+        #expect(await model.goToDefinition())
+        #expect(model.revealRequest?.range.location == (source as NSString).range(of: "value: integer").location)
+        #expect(view.string == source)
+        #expect(model.textSnapshot() == source)
+        #expect(model.problemCount == 1)
+    }
+
     @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {
         let source = "{😀} program Demo; type R = record Value: integer end; var item: R; begin item.Missing := 1 end."
         let document = EditorDocument()

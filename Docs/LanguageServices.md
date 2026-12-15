@@ -90,13 +90,29 @@ The published-release adoption check passed all 461 editor tests and the normal
 and case-default grammar rules. Both the editor and Pascal test workspaces
 had their temporary package edits removed for that check.
 
-The declaration-order development candidate adds focused messages for misplaced
+The declaration-order diagnosis adds focused messages for misplaced
 Pascal sections and skips speculative repair searches when native grammar
-context confirms the mistake. It is tested with local SwiftPM edits pending
-Earley-Parser 0.10.6 and Pascal-LanguageKit 0.10.10 publication. The build report
+context confirms the mistake. It was released in Earley-Parser 0.10.6 and
+Pascal-LanguageKit 0.10.10. The build report
 now lists active local overrides explicitly, separately from public pins.
 Validation passes 77 Earley, 100 Pascal and 462 editor tests, plus the normal
 app build with both development overrides reported.
+
+The next local candidate continues useful analysis beyond complete misplaced
+declaration sections. Their source and Problems remain unchanged, while the
+native parser retains the diagnosed islands and completed following bodies.
+Ordinary Go to Definition can use the retained declarations and their original
+scopes; the CST inspector remains explicitly partial. No relocation quick fix
+or compilation acceptance is implied. An unfinished section stops continuation,
+and the first subsequent syntax error is reported without broad repair search.
+This increment is tested through local overrides pending Earley-Parser 0.10.7
+and Pascal-LanguageKit 0.10.11 publication; public pins remain unchanged.
+This candidate passes 81 Earley, 107 Pascal and 463 editor tests. It recomputes
+continuation per analysis; it does not claim incremental chart reuse on this
+partial-parse path or newly enable record-member tooling/ordinary completion
+after the unresolved order error.
+The normal app build passes with both local candidates explicitly listed in
+the build report. ModEdit remains uncommitted and unpushed.
 
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider
