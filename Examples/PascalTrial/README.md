@@ -125,3 +125,17 @@ The automatic window regression covers opening and pasting the original,
 continued queries, correction, and completion-based repair at current revisions.
 ModEdit uses published Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12;
 no local overrides are required.
+
+## Missing colon inside a misplaced section
+
+With the local missing-colon candidates installed, open `MissingColon.pas`.
+Problems should contain the order error at `var` and a missing-colon error before
+`integer`. Only the latter has a concrete `:` fix and inline ghost. Apply that
+fix: the order error stays, source remains in place, and Go to Definition on
+the body use of `count` becomes available. Undo restores both errors; an old
+fix must not apply to the new revision. Move the now complete `var` section
+before `procedure P` to clear the final error.
+
+The candidate uses local Earley/Pascal overrides pending publication of
+Earley-Parser 0.10.9 and Pascal-LanguageKit 0.10.13. The public pins remain
+0.10.8 / 0.10.12 until those releases exist.

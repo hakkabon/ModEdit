@@ -214,6 +214,50 @@ extension LivePreviewWindowTests {
         }
     }
 
+    @Test func misplacedPascalColonRepairPreservesOrderErrorAndSupportsUndo() async throws {
+        let clean = "{😀} program D; var count: integer; procedure P; begin end; begin count := 1 end."
+        let broken = "{😀} program D; procedure P; begin end; var count integer; begin count := 1 end."
+        let repaired = broken.replacingOccurrences(of: "count integer", with: "count :integer")
+        try await withRecoveryWindow(.pascalSource, clean) { model, editor, _ in
+            editor.insertText(broken, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            try await waitForRecovery { model.languageAnalysis?.revision.rawValue == model.textRevision }
+            let analysis = try #require(model.languageAnalysis)
+            #expect(model.problemCount == 2)
+            let issue = try #require(analysis.diagnostics.last)
+            #expect(issue.message == "Missing ':' in variable declaration.")
+            let fix = try #require(model.suggestedReplacements.first { $0.value == ":" }?.key)
+            #expect(fix.diagnosticID == issue.id)
+            #expect(fix.diagnosticID != analysis.diagnostics.first?.id)
+            #expect(fix.range.location == (broken as NSString).range(of: "integer").location)
+            try await waitForRecovery { editor.recoveryInsertions.map(\.spelling) == [":"] }
+            #expect(editor.string == broken)
+            editor.breakUndoCoalescing()
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            try await waitForRecovery {
+                editor.string == repaired && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount == 1 && editor.recoveryInsertions.isEmpty
+            }
+            #expect(model.languageAnalysis?.diagnostics.first?.message.contains("Variable declarations must precede") == true)
+            editor.setSelectedRange((repaired as NSString).range(of: "count :="))
+            #expect(await model.goToDefinition())
+            #expect(model.revealRequest?.range.location == (repaired as NSString).range(of: "count :").location)
+            let undo = try #require(editor.undoManager)
+            undo.undo()
+            try await waitForRecovery {
+                editor.string == broken && model.languageAnalysis?.revision.rawValue == model.textRevision
+                    && model.problemCount == 2
+            }
+            model.applySuggestedFix(fix, revision: analysis.revision.rawValue)
+            #expect(model.sourceReplacementRequest == nil)
+            editor.insertText(clean, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            try await waitForRecovery {
+                model.languageAnalysis?.revision.rawValue == model.textRevision && model.problemCount == 0
+                    && editor.recoveryInsertions.isEmpty
+            }
+            #expect(model.format.id == "pascal")
+        }
+    }
+
     private func waitForMarkdown(_ web: WKWebView, bold: [String], first: String) async throws {
         let script = "[document.querySelector('p')?.innerText, ...Array.from(document.querySelectorAll('strong'), e => e.innerText)]"
         for _ in 0..<200 {

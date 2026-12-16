@@ -193,3 +193,25 @@ three automatic Pascal analysis tests. The resolved dependency changes are
 limited to Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12; there are no
 editable package overrides. Capability and ecosystem version checks pass.
 The normal `scripts/make-app.sh` build and app-resource verification also pass.
+
+
+## Local missing-colon recovery candidate
+
+An incomplete misplaced variable section can now report a missing colon with a
+linked insertion while retaining its separate declaration-order Problem.
+Earley's native grammar proves the complete section after one insertion; Pascal
+supplies the grammar role and authored colon spelling. The original snapshot
+stays invalid and no invented declaration is projected into semantics. Applying
+the colon fix triggers ordinary analysis and restores existing continuation;
+reordering the section clears its remaining error.
+
+The native-window regression checks the Problems link, the single colon ghost,
+source preservation, continued navigation after applying the fix, undo and
+stale-action rejection. ModEdit adds no production recognition or repair code.
+The [manual fixture](../Examples/PascalTrial/MissingColon.pas) demonstrates the
+same loop. Local Earley/Pascal overrides are needed pending the 0.10.9 / 0.10.13
+releases; published dependency pins remain unchanged.
+
+Candidate validation: 83 Earley, 117 Pascal and 466 editor tests pass.
+The normal app build and resource verification pass with both local candidates
+reported explicitly. ModEdit remains uncommitted and unpushed.
