@@ -42,6 +42,7 @@ extension LivePreviewWindowTests {
         (.dotSource, "digraph G { a -> b; ", "}", ""),
         (.pl0Source, "var x; begin x := (1+2", ")", "end."),
         (.pascalSource, "program Demo {😀} ", ";", "begin end."),
+        (.pascalSource, "program Demo; begin case 1 ", "of ", "1: writeln(1) end end."),
         (.asciiDocSource, "= Title 😀\n\nA *broken", "*", "\n"),
         (.asciiDocSource, "= Title\n\n----\ncode\n", "----\n", ""),
         (.orgSource, "* TODO Title 😀\n\nA *broken", "*", "\n"),

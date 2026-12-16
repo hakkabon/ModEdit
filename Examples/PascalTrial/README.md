@@ -13,21 +13,11 @@ the ordinary editor; there is no rendered preview or compiler/debug pane.
    apply after another edit.
 4. Save as a `.pas` file and reopen it; the same format and source should return.
 
-The kit's `PascalAuthoringTrialTests` also exercise missing `)`/`]`, EOF repairs,
-Unicode source positions, and a small optional empty-argument-list dialect.
-Run them in Pascal-LanguageKit with `swift test --filter PascalAuthoringTrialTests`.
-
-The dialect exercise changes these two grammar fragments in memory:
-
-```diff
--LEFT_PAREN actual_parameter_list RIGHT_PAREN
-+LEFT_PAREN [ actual_parameter_list ] RIGHT_PAREN
-```
-
-They occur in `procedure_statement` and `function_designator`. A program using
-`Tick()` then parses and retains definition navigation without changing a Swift
-lexer, parser, semantic implementation or editor. The bundled core grammar is
-unchanged; the test is an isolated maintenance exercise, not a Free Pascal claim.
+The bundled grammar supports empty formal and actual parameter lists. Paste
+`program Demo; procedure Tick(); begin end; begin Tick() end.` to try the
+small syntax extension and definition navigation. Its implementation required
+no runtime Swift changes. `PascalEmptyParameterListTests` and
+`PascalAuthoringTrialTests` retain malformed/recovery/provider coverage.
 
 The grammar itself has one owner: Pascal-LanguageKit's
 `Sources/PascalLanguage/Resources/Pascal.grammar`. It is deliberately not copied
@@ -44,8 +34,8 @@ Pascal grammar hot reload. Remove the temporary override with
 `swift package unedit pascal-languagekit --force`; the external kit directory is
 retained. Ordinary builds use the published GitHub dependency.
 
-Unresolved names, type checking, record-field/enumeration binding, rename,
-formatting, compilation and execution are outside this first trial. See the
+General unresolved-name/type checking, enumeration binding, rename, formatting,
+compilation and execution remain outside the compact profile. See the
 [maintenance assessment](../../Docs/PascalArchitectureTrial.md) before treating
 this as proof of a complete Pascal environment.
 
@@ -55,14 +45,15 @@ Open `Records.pas`. Go to Definition on `a.Value` should select `Left.Value`;
 on `b.Value` it should select `Right.Value`. The same distinction holds for
 `destination.Value` and `source.Value` inside `CopyValue`. The `Alias` type and
 `container.Child.Value` chain should lead to the original `Left.Value` field.
-Hover reports a field, and Find References keeps identically named fields in
-different records separate. These use the existing editor commands, not a
-Pascal-specific inspector.
+The provider also supplies field hover/reference queries with distinct record
+identities. The native editor currently exposes Complete and Go to Definition;
+provider support does not imply a native hover/reference command. A read-only
+CST inspector is available separately.
 
-This increment adds navigation for accepted source with fixed record fields,
-inline records, named aliases, nested record selectors and record-typed value
-or `var` parameters. It does not add member completion, variant-arm selection,
-`with` binding, array/pointer traversal or type checking. On malformed source,
+Navigation supports fixed fields, inline records, aliases, nested selectors
+and record-typed value or `var` parameters. Receiver completion and explicit
+array/pointer traversal are also available. Variant arms, `with` and general
+type checking remain unsupported. On malformed source,
 field bindings now remain available when bounded parser recovery succeeds;
 shared Parser source mapping translates repaired positions to original source.
 Lexical errors or failed recovery still clear them; stale targets are not kept.
@@ -87,8 +78,8 @@ program: indices/pointers are not initialized and execution is not offered.
 Aliases, nested/multidimensional arrays, arrays of pointers, pointers to arrays
 and recursive record pointers use the same typed-selector projection. Index
 bounds/types and pointer validity are not checked. Invalid selector kinds/arity
-return no field target. Member completion and full type checking remain future
-work; see the authoring review for the measured scope.
+return no field target. Receiver-aware completion uses the same policy; full
+type checking remains outside this profile.
 
 
 Receiver-aware completion trial: in `TypedAccess.pas`, place the caret after
@@ -96,8 +87,7 @@ Receiver-aware completion trial: in `TypedAccess.pas`, place the caret after
 Only the receiving record's `Value` field should be offered. Accept it through
 the normal completion command. An invalid receiver such as `node.` should offer
 no members, and ordinary completion outside a selector should still offer
-visible names and keywords. ModEdit uses published Pascal-LanguageKit 0.10.4
-through its normal public dependency.
+visible names and keywords. ModEdit uses published Pascal-LanguageKit through its normal dependency.
 
 
 Semantic diagnostic trial: change a `Value` selector in `TypedAccess.pas` to
@@ -107,7 +97,7 @@ invented recovery action. Select `Missing`, invoke member completion and choose
 `Value`; the problem should clear. Remove the final period to test the deliberate
 recovery gate: syntax problems remain visible, but the new semantic error is
 suppressed until syntax is restored. ModEdit uses published Pascal-LanguageKit
-0.10.5 through its normal public dependency.
+0.10.13 through its normal dependency.
 
 ## Declaration-order correction loop
 
@@ -123,12 +113,12 @@ continuation conservatively; there is no guessed relocation repair.
 
 The automatic window regression covers opening and pasting the original,
 continued queries, correction, and completion-based repair at current revisions.
-ModEdit uses published Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12;
+ModEdit uses published Earley-Parser 0.10.9 and Pascal-LanguageKit 0.10.13;
 no local overrides are required.
 
 ## Missing colon inside a misplaced section
 
-With the local missing-colon candidates installed, open `MissingColon.pas`.
+With published Pascal 0.10.13 / Earley 0.10.9, open `MissingColon.pas`.
 Problems should contain the order error at `var` and a missing-colon error before
 `integer`. Only the latter has a concrete `:` fix and inline ghost. Apply that
 fix: the order error stays, source remains in place, and Go to Definition on
@@ -136,6 +126,5 @@ the body use of `count` becomes available. Undo restores both errors; an old
 fix must not apply to the new revision. Move the now complete `var` section
 before `procedure P` to clear the final error.
 
-The candidate uses local Earley/Pascal overrides pending publication of
-Earley-Parser 0.10.9 and Pascal-LanguageKit 0.10.13. The public pins remain
-0.10.8 / 0.10.12 until those releases exist.
+The colon feature needs no local override. The separate Pascal 0.10.14 candidate
+adds missing-`of` case-statement recovery through the same existing repair path.

@@ -25,7 +25,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/hakkabon/Parser.git", .upToNextMinor(from: "0.12.3")),
-        .package(url: "https://github.com/hakkabon/Pascal-LanguageKit.git", .upToNextMinor(from: "0.10.12")),
+        .package(url: "https://github.com/hakkabon/Pascal-LanguageKit.git", .upToNextMinor(from: "0.10.13")),
         .package(url: "https://github.com/hakkabon/Org-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.7")),

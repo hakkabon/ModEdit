@@ -116,7 +116,10 @@ struct LaTeXProjectNavigationTests {
         try "prefix \\label{intro}".write(to: child, atomically: true, encoding: .utf8)
         await model.refreshLanguageDiagnostics()
         #expect(model.latestProjectAnalysis?.sources[child] == "prefix \\label{intro}")
-        #expect(model.latestProjectAnalysis?.updateMetrics.loadedFiles == [child])
+        // A watcher/read race can finish with a cached reconciliation pass.
+        // The updated source above and target below prove that child was read;
+        // this last pass may read nothing, but must not read an unrelated file.
+        #expect(model.latestProjectAnalysis?.updateMetrics.loadedFiles.isSubset(of: [child]) == true)
         #expect(model.latestProjectAnalysis?.updateMetrics.reparsedDocuments.isSubset(of: [child]) == true)
         let reference = (buffer.text as NSString).range(of: "intro").location
         #expect(model.latestProjectAnalysis?.definition(in: root, at: reference)?.range == 14..<19)

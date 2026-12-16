@@ -71,8 +71,8 @@ member access still uses receiver-aware completion. Earlier invalid syntax can
 leave no suggestions. This is not type/arity checking, and the editor contains
 no Pascal syntax rules.
 
-ModEdit now requires published Pascal-LanguageKit 0.10.12, which requires
-Earley-Parser 0.10.8. Its normal dependency graph includes the declaration-order
+ModEdit now requires published Pascal-LanguageKit 0.10.13, which requires
+Earley-Parser 0.10.9. Its normal dependency graph includes the declaration-order
 and continuation fixes; no local overrides are required. Ordinary grammar-context
 completion and positive record-field navigation work after complete diagnosed
 sections. Snapshot-owned parser evidence supplies the query view; only islands
@@ -179,39 +179,27 @@ hover/reference/rename commands or automatic LSP adoption. The iPad client retai
 its separately documented, narrower service surface.
 
 
-## Validation
+## Validation and adoption
 
-The service-discovery regressions cover actual toolbar availability and menu
-explanations, temporary restrictions, empty/unsupported/failed queries,
-successful retry and a late completion failure arriving after a source edit.
-The automatic Pascal window suite also covers the complete declaration-order
-correction loop through published dependencies. Capability documentation is
-checked against all 13 installed providers.
+The automatic Pascal window suite covers opening/paste, current-revision
+Problems, declaration-order correction, completion-based field repair and
+save/reopen. The recovery-window suite covers linked fixes, ghost placement,
+source preservation, apply/undo, continued navigation and stale-action rejection.
+Capability documentation is checked against all 13 installed providers.
 
-Public-release adoption validation: all 465 editor tests pass, including the
-three automatic Pascal analysis tests. The resolved dependency changes are
-limited to Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12; there are no
-editable package overrides. Capability and ecosystem version checks pass.
-The normal `scripts/make-app.sh` build and app-resource verification also pass.
+ModEdit adopts public Pascal 0.10.13 and Earley 0.10.9. The missing-colon facility
+is part of those releases. Only a locally tested Pascal 0.10.14 candidate is
+overridden while checking the newly discovered missing-`of` recovery preference;
+public pins remain on the released packages. No native recognition or repair
+code is added to ModEdit. See the [current architectural verdict](PascalArchitectureTrial.md)
+for the bounded campaign, maintenance review and remaining responsiveness limit.
 
+The closing validation also corrected a race-sensitive LaTeX read-metrics test:
+a final cached reconciliation may report no reads after the changed source has
+already been loaded. Updated-source and definition checks remain, and the last
+pass must exclude unrelated reads. No LaTeX runtime behavior was changed.
 
-## Local missing-colon recovery candidate
-
-An incomplete misplaced variable section can now report a missing colon with a
-linked insertion while retaining its separate declaration-order Problem.
-Earley's native grammar proves the complete section after one insertion; Pascal
-supplies the grammar role and authored colon spelling. The original snapshot
-stays invalid and no invented declaration is projected into semantics. Applying
-the colon fix triggers ordinary analysis and restores existing continuation;
-reordering the section clears its remaining error.
-
-The native-window regression checks the Problems link, the single colon ghost,
-source preservation, continued navigation after applying the fix, undo and
-stale-action rejection. ModEdit adds no production recognition or repair code.
-The [manual fixture](../Examples/PascalTrial/MissingColon.pas) demonstrates the
-same loop. Local Earley/Pascal overrides are needed pending the 0.10.9 / 0.10.13
-releases; published dependency pins remain unchanged.
-
-Candidate validation: 83 Earley, 117 Pascal and 466 editor tests pass.
-The normal app build and resource verification pass with both local candidates
-reported explicitly. ModEdit remains uncommitted and unpushed.
+Final validation passes all 119 Pascal kit tests and 466 editor tests, plus the
+optimized eight-case campaign/provider trace and normal app/resource build.
+Only the Pascal 0.10.14 candidate is overridden; Earley uses public 0.10.9.
+ModEdit remains uncommitted and unpushed.
