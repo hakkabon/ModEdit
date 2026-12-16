@@ -98,19 +98,18 @@ now lists active local overrides explicitly, separately from public pins.
 Validation passes 77 Earley, 100 Pascal and 462 editor tests, plus the normal
 app build with both development overrides reported.
 
-The next local candidate continues useful analysis beyond complete misplaced
+The continuation implementation continues useful analysis beyond complete misplaced
 declaration sections. Their source and Problems remain unchanged, while the
 native parser retains the diagnosed islands and completed following bodies.
 Ordinary Go to Definition can use the retained declarations and their original
 scopes; the CST inspector remains explicitly partial. No relocation quick fix
 or compilation acceptance is implied. An unfinished section stops continuation,
 and the first subsequent syntax error is reported without broad repair search.
-This increment is tested through local overrides pending Earley-Parser 0.10.7
-and Pascal-LanguageKit 0.10.11 publication; public pins remain unchanged.
+This increment shipped in Earley-Parser 0.10.7 and Pascal-LanguageKit 0.10.11;
+the editor public pins remain unchanged.
 This candidate passes 81 Earley, 107 Pascal and 463 editor tests. It recomputes
 continuation per analysis; it does not claim incremental chart reuse on this
-partial-parse path or newly enable record-member tooling/ordinary completion
-after the unresolved order error.
+partial-parse path.
 The normal app build passes with both local candidates explicitly listed in
 the build report. ModEdit remains uncommitted and unpushed.
 
@@ -202,3 +201,22 @@ restrictions, empty/unsupported/failed queries, successful retry and a late
 completion failure arriving after a source edit. No language-kit, parser API,
 package pin or iPad feature changes are included. ModEdit remains uncommitted
 and unpushed.
+
+The subsequent local service candidate (Earley 0.10.8 / Pascal 0.10.12) restores
+ordinary grammar-context completion and positive record-field navigation after
+complete diagnosed sections. Snapshot-owned parser evidence supplies the query
+view; only islands wholly before the caret are included. Array and pointer
+member completion uses the existing receiver policy. Queries inside a section
+or beyond unresolved syntax remain conservative. Unknown-field diagnostics are
+suppressed while this declaration-order continuation is active and return after
+correction. Problems and source text remain unchanged. The editor adds only
+command-level regression coverage; all recognition and mapping remain in the
+language kit and parser. Local overrides are needed until publication.
+
+Service follow-up validation: 82 Earley and 113 Pascal tests pass.
+The full editor rerun passes all 464 tests. One LaTeX file-change assertion
+failed in the first run, passed in isolation, then passed in the full rerun;
+no LaTeX implementation was changed for this service increment.
+The normal `scripts/make-app.sh` build passes with both local candidates
+explicitly reported; public pins are unchanged. ModEdit is uncommitted and
+unpushed.

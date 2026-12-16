@@ -225,6 +225,28 @@ struct PascalEditorTrialTests {
         #expect(model.problemCount == 1)
     }
 
+    @Test func memberCommandsContinuePastMisplacedDeclarations() async throws {
+        let source = "{😀} program D; type R = record Value: integer end; procedure P; begin end; "
+            + "var item: R; begin item.Value := 1 end."
+        let document = EditorDocument()
+        document.setText(source)
+        let model = EditorModel(document: document)
+        model.setFormat(PascalFormat())
+        let coordinator = EditorTextView.Coordinator(model: model)
+        let view = NSTextView()
+        view.string = source
+        coordinator.attach(to: view)
+        view.setSelectedRange((source as NSString).range(of: "Value :="))
+        await model.refreshLanguageDiagnostics()
+        #expect(model.problemCount == 1)
+        let suggestions = await model.completionSuggestions()
+        #expect(suggestions.map { $0.item.label } == ["Value"])
+        #expect(await model.goToDefinition())
+        #expect(model.revealRequest?.range.location == (source as NSString).range(of: "Value: integer").location)
+        #expect(model.textSnapshot() == source)
+        #expect(model.problemCount == 1)
+    }
+
     @Test func unknownRecordFieldUsesTheExistingProblemsAndCompletionLoop() async throws {
         let source = "{😀} program Demo; type R = record Value: integer end; var item: R; begin item.Missing := 1 end."
         let document = EditorDocument()
