@@ -1,5 +1,5 @@
 {
-  "originHash" : "818d419976c3fd3f4298c5565d62c1423819e4c35074d017d2c6416a0b48b39a",
+  "originHash" : "cd62966f0d92d056fc33edac18934e36e35911e9151a322519a66c82f12db42b",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Earley-Parser.git",
       "state" : {
-        "revision" : "0ce9cae7b30ef30d72428ba56ba569c1362437b0",
-        "version" : "0.10.5"
+        "revision" : "28f1bedb586072c9201dcb9281f81cbb7b05685f",
+        "version" : "0.10.8"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "281a6793446fd8381b7cf3d5454dbcc2382eb318",
-        "version" : "0.10.9"
+        "revision" : "ba9a7af769f3f51130be5c12810b189f76086cad",
+        "version" : "0.10.12"
       }
     },
     {

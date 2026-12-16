@@ -1,5 +1,12 @@
 # Pascal: architectural and maintenance trial
 
+For the current shipped services and release requirements, see
+[Language services](LanguageServices.md#responsibilities-and-optional-services).
+The [declaration-order exercise](../Examples/PascalTrial/README.md#declaration-order-correction-loop)
+covers automatic analysis, continued queries, correction, field repair and
+save/reopen against the published packages. The gates below record earlier
+measurements and their limitations at the time of each trial.
+
 ## Purpose and gates
 
 The question is whether an author can evolve a useful language kit without

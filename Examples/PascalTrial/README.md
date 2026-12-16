@@ -108,3 +108,20 @@ invented recovery action. Select `Missing`, invoke member completion and choose
 recovery gate: syntax problems remain visible, but the new semantic error is
 suppressed until syntax is restored. ModEdit uses published Pascal-LanguageKit
 0.10.5 through its normal public dependency.
+
+## Declaration-order correction loop
+
+Open `DeclarationOrder.pas`, or paste its contents into a Pascal document.
+The misplaced `var` section should produce one focused Problem automatically.
+Select `Value` in `items[1].Value` and try Complete and Go to Definition: both
+remain available without accepting the invalid program or moving its source.
+Move the `var` section before `procedure Initialize`; the order Problem should
+clear. Change the selected field to `Missing` to see an ordinary unknown-field
+Problem, then select it and use Complete → Value to clear it. Save and reopen
+to verify the corrected source. An unfinished declaration section still stops
+continuation conservatively; there is no guessed relocation repair.
+
+The automatic window regression covers opening and pasting the original,
+continued queries, correction, and completion-based repair at current revisions.
+ModEdit uses published Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12;
+no local overrides are required.

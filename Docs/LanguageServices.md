@@ -71,47 +71,35 @@ member access still uses receiver-aware completion. Earlier invalid syntax can
 leave no suggestions. This is not type/arity checking, and the editor contains
 no Pascal syntax rules.
 
-ModEdit requires the published Earley-Parser 0.10.5 and Pascal-LanguageKit
-0.10.9 releases. These include grammar-sensitive completion, `string[50]`,
-formatted arguments such as `writeln(value:0:2)`, and case `else` default
-branches. The normal app build uses public pins without local package edits.
-The editor regression moves the caret within one unchanged Pascal document
-and checks the ordinary Complete command's results.
+ModEdit now requires published Pascal-LanguageKit 0.10.12, which requires
+Earley-Parser 0.10.8. Its normal dependency graph includes the declaration-order
+and continuation fixes; no local overrides are required. Ordinary grammar-context
+completion and positive record-field navigation work after complete diagnosed
+sections. Snapshot-owned parser evidence supplies the query view; only islands
+wholly before the caret are included. Array and pointer member completion uses
+the existing receiver policy. Queries inside a section or beyond unresolved
+syntax remain conservative. Unknown-field diagnostics are suppressed while this
+declaration-order continuation is active and return after correction.
 
-A declaration-order failure points to the actual misplaced `var`, with readable
-expectations in Problems. Native repair-search prefix reuse lives in Earley.
-Complete original and corrected programs are retained in Pascal-LanguageKit's
-`Examples/Regression` directory. The release table printed by `make-app.sh`
-reports recorded public tags and lockfile versions; a local development edit
-is not a new public release.
+`PascalAutomaticAnalysisTests.declarationOrderCorrectionRestoresTheOrdinaryAuthoringLoop`
+exercises actual window opening and paste, focused Problems, field completion and
+navigation, declaration-order correction, restoration of semantic diagnostics,
+and completion-based field repair. It never requests a diagnostic refresh or
+opens an inspector. The manual fixture is
+[`DeclarationOrder.pas`](../Examples/PascalTrial/DeclarationOrder.pas).
+Recognition and source mapping remain owned by the published language kit and
+parser. This adoption adds no runtime implementation code.
 
-The published-release adoption check passed all 461 editor tests and the normal
-`scripts/make-app.sh` build. The assembled app contains the formatted-argument
-and case-default grammar rules. Both the editor and Pascal test workspaces
-had their temporary package edits removed for that check.
+The same public releases include `string[50]`, formatted arguments such as
+`writeln(value:0:2)`, and case `else` branches. Problems reports misplaced
+sections at their original ranges; no relocation repair or acceptance is
+implied. The native CST inspector stays explicitly partial for continued
+syntax. An unfinished section stops continuation, and the first subsequent
+syntax error is reported without broad repair search. Continuation charts
+are rebuilt per analysis; incremental chart reuse is not claimed on this path.
 
-The declaration-order diagnosis adds focused messages for misplaced
-Pascal sections and skips speculative repair searches when native grammar
-context confirms the mistake. It was released in Earley-Parser 0.10.6 and
-Pascal-LanguageKit 0.10.10. The build report
-now lists active local overrides explicitly, separately from public pins.
-Validation passes 77 Earley, 100 Pascal and 462 editor tests, plus the normal
-app build with both development overrides reported.
-
-The continuation implementation continues useful analysis beyond complete misplaced
-declaration sections. Their source and Problems remain unchanged, while the
-native parser retains the diagnosed islands and completed following bodies.
-Ordinary Go to Definition can use the retained declarations and their original
-scopes; the CST inspector remains explicitly partial. No relocation quick fix
-or compilation acceptance is implied. An unfinished section stops continuation,
-and the first subsequent syntax error is reported without broad repair search.
-This increment shipped in Earley-Parser 0.10.7 and Pascal-LanguageKit 0.10.11;
-the editor public pins remain unchanged.
-This candidate passes 81 Earley, 107 Pascal and 463 editor tests. It recomputes
-continuation per analysis; it does not claim incremental chart reuse on this
-partial-parse path.
-The normal app build passes with both local candidates explicitly listed in
-the build report. ModEdit remains uncommitted and unpushed.
+The build report from `scripts/make-app.sh` lists public pins and any local
+overrides separately. A local edit is not a public package release.
 
 A language kit supplies language knowledge and source-ranged results. A consumer
 connects the services it actually uses. Neither distribution as a bundled provider
@@ -193,30 +181,15 @@ its separately documented, narrower service surface.
 
 ## Validation
 
-All 444 editor tests pass, including seven service-discovery/feedback tests.
-The seven focused service tests also pass after removing redundant feedback
-notifications. The checked capability documentation still matches all 13 installed providers.
-Coverage includes actual toolbar availability and menu explanations, temporary
-restrictions, empty/unsupported/failed queries, successful retry and a late
-completion failure arriving after a source edit. No language-kit, parser API,
-package pin or iPad feature changes are included. ModEdit remains uncommitted
-and unpushed.
+The service-discovery regressions cover actual toolbar availability and menu
+explanations, temporary restrictions, empty/unsupported/failed queries,
+successful retry and a late completion failure arriving after a source edit.
+The automatic Pascal window suite also covers the complete declaration-order
+correction loop through published dependencies. Capability documentation is
+checked against all 13 installed providers.
 
-The subsequent local service candidate (Earley 0.10.8 / Pascal 0.10.12) restores
-ordinary grammar-context completion and positive record-field navigation after
-complete diagnosed sections. Snapshot-owned parser evidence supplies the query
-view; only islands wholly before the caret are included. Array and pointer
-member completion uses the existing receiver policy. Queries inside a section
-or beyond unresolved syntax remain conservative. Unknown-field diagnostics are
-suppressed while this declaration-order continuation is active and return after
-correction. Problems and source text remain unchanged. The editor adds only
-command-level regression coverage; all recognition and mapping remain in the
-language kit and parser. Local overrides are needed until publication.
-
-Service follow-up validation: 82 Earley and 113 Pascal tests pass.
-The full editor rerun passes all 464 tests. One LaTeX file-change assertion
-failed in the first run, passed in isolation, then passed in the full rerun;
-no LaTeX implementation was changed for this service increment.
-The normal `scripts/make-app.sh` build passes with both local candidates
-explicitly reported; public pins are unchanged. ModEdit is uncommitted and
-unpushed.
+Public-release adoption validation: all 465 editor tests pass, including the
+three automatic Pascal analysis tests. The resolved dependency changes are
+limited to Earley-Parser 0.10.8 and Pascal-LanguageKit 0.10.12; there are no
+editable package overrides. Capability and ecosystem version checks pass.
+The normal `scripts/make-app.sh` build and app-resource verification also pass.
