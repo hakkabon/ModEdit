@@ -375,7 +375,7 @@ ModEditCore (library)
 │               DirtyRange: accumulates pending edits for debouncing       │
 │ Preview       PreviewRenderer → RenderedHTML / LaTeXHTML → PreviewPage   │
 │ Export        PreviewExport → HTMLResourceEmbedder / PDF exporter        │
-│               DOTSVG → preview PDF; DOTPDFRenderer for the iPad          │
+│               DOTRendering → shared SVG/PDF in Swift-Layout          │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 

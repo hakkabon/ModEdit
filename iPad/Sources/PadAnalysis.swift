@@ -1,4 +1,5 @@
 import ModEditCore
+import DOTRendering
 import DOTLanguage
 import IncrementalParsing
 import LanguageTooling
@@ -12,14 +13,14 @@ final class PadAnalysis: ObservableObject {
     @Published private(set) var sourceGeneration: UInt64?
     @Published private(set) var analysis: LanguageProviderAnalysis?
     @Published private(set) var tokens: [LanguageProviderToken] = []
-    @Published private(set) var drawing: DOTPreviewDrawing?
+    @Published private(set) var drawing: DOTDrawing?
     @Published private(set) var message: String?
     @Published private(set) var drawingGeneration: UInt64?
     @Published private(set) var html: String?
     private let document = LanguageToolingDocument(provider: DOTProvider())
     private let markdown = MarkdownAuthoringSession()
     private let graphSession = DOTProviderSession()
-    private let layout = DOTPreviewLayout()
+    private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
     private var request = UUID()
 
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
@@ -53,7 +54,7 @@ final class PadAnalysis: ObservableObject {
                         analysis = result
                         tokens = result.tokens
                         sourceGeneration = generation
-                        guard text.utf16.count <= 65_536 else {
+                        guard text.utf16.count <= DOTPreviewLimits.maximumSourceLength else {
                             message = "Preview is limited to 65,536 UTF-16 units."
                             return
                         }
@@ -64,7 +65,7 @@ final class PadAnalysis: ObservableObject {
                             guard request == id else { return }
                             drawing = next
                             drawingGeneration = generation
-                            message = next.nodes.isEmpty ? "This graph has no nodes." : nil
+                            message = next.scene.nodes.isEmpty ? "This graph has no nodes." : nil
                         case .invalid: message = "Check Problems for the current DOT errors."
                         case .unsupported(let description): message = description
                         }

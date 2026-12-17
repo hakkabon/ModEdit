@@ -55,8 +55,6 @@ let package = Package(
             dependencies: [
                 "RenderedText",
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
-                .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
-                .product(name: "SwiftLayout", package: "Swift-Layout"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
                 .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
@@ -87,7 +85,8 @@ let package = Package(
                     name: "GrammarLanguage",
                     package: "Grammar-LanguageKit"),
                 .product(name: "DOTLanguage", package: "DOT-LanguageKit"),
-                .product(name: "SwiftLayout", package: "Swift-Layout"),
+                .product(name: "SwiftLayoutRendering", package: "Swift-Layout"),
+                .product(name: "DOTRendering", package: "DOT-LanguageKit"),
                 .product(name: "CSSLanguage", package: "CSS-LanguageKit"),
             ]),
         .executableTarget(

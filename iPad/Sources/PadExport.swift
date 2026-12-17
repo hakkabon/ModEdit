@@ -1,4 +1,5 @@
 import ModEditCore
+import DOTRendering
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -52,9 +53,9 @@ struct PadExportDocument: FileDocument {
 
 /// Builds export payloads for the iPad document browser.
 ///
-/// HTML uses the same `DOTSVG` page as the macOS DOT export. PDF uses the
+/// HTML uses the same shared SVG body and editor page shell as the macOS DOT export. PDF uses the
 /// shared Core Graphics renderer because the prototype has no preview web
-/// view; both read the already-laid-out `DOTPreviewDrawing`.
+/// view; both read the already-laid-out `DOTDrawing`.
 @MainActor
 final class PadExporter: ObservableObject {
     @Published var isPresented = false
@@ -64,7 +65,7 @@ final class PadExporter: ObservableObject {
     @Published var errorMessage: String?
 
     func export(_ format: PadExportFormat,
-                drawing: DOTPreviewDrawing,
+                drawing: DOTDrawing,
                 documentName: String) {
         contentType = format.contentType
         filename = Self.filename(for: documentName, format: format)
@@ -73,13 +74,13 @@ final class PadExporter: ObservableObject {
         switch format {
         case .html:
             document = PadExportDocument(
-                data: Data(DOTSVG.page(for: drawing).utf8))
+                data: Data(PreviewPage.wrap(body: drawing.svgBody()).utf8))
             isPresented = true
         case .pdf:
             Task {
                 do {
                     let data = try await Task.detached(priority: .userInitiated) {
-                        try DOTPDFRenderer.pdfData(for: drawing)
+                        try drawing.pdfData(creator: "ModEdit", title: "ModEdit DOT export")
                     }.value
                     document = PadExportDocument(data: data)
                     isPresented = true

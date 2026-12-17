@@ -1,5 +1,6 @@
 import ModEditCore
 import DOTLanguage
+import DOTRendering
 import Foundation
 import IncrementalParsing
 
@@ -9,7 +10,7 @@ import IncrementalParsing
 struct DOTPreviewRenderer: PreviewRenderer {
     /// The native DOT pane refuses larger sources, so export uses the same
     /// limit rather than producing a graph the pane never showed.
-    static let maximumSourceLength = 65_536
+    static let maximumSourceLength = DOTPreviewLimits.maximumSourceLength
 
     func renderHTML(from source: String) async throws -> String {
         try await renderHTML(from: source, baseURL: nil)
@@ -24,8 +25,8 @@ struct DOTPreviewRenderer: PreviewRenderer {
             .init(text: source, revision: .init(0)))
         switch preview {
         case .graph(let graph):
-            let drawing = try await DOTPreviewLayout().draw(graph)
-            return DOTSVG.page(for: drawing)
+            let drawing = try await DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges).draw(graph)
+            return PreviewPage.wrap(body: drawing.svgBody())
         case .invalid:
             throw DOTPreviewExportError.invalid
         case .unsupported(let message):

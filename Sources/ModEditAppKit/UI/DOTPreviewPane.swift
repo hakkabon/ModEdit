@@ -1,22 +1,23 @@
 import ModEditCore
 import DOTLanguage
 import IncrementalParsing
-import SwiftLayout
+import DOTRendering
+import SwiftLayoutRendering
 import SwiftUI
 
 struct DOTPreviewDisplay {
     private(set) var revision: UInt64?
-    private(set) var drawing: DOTPreviewDrawing?
+    private(set) var drawing: DOTDrawing?
     private(set) var message: String?
 
-    mutating func show(_ drawing: DOTPreviewDrawing, revision: UInt64) {
+    mutating func show(_ drawing: DOTDrawing, revision: UInt64) {
         self.drawing = drawing
         self.revision = revision
-        message = drawing.nodes.isEmpty ? "This graph has no nodes." : nil
+        message = drawing.scene.nodes.isEmpty ? "This graph has no nodes." : nil
     }
 
     mutating func report(_ message: String) {
-        self.message = drawing?.nodes.isEmpty == false
+        self.message = drawing?.scene.nodes.isEmpty == false
             ? "Showing the previous graph. \(message)" : message
     }
 
@@ -29,7 +30,7 @@ struct DOTPreviewDisplay {
 struct DOTPreviewPane: View {
     @ObservedObject var model: EditorModel
     @State private var session = DOTProviderSession()
-    @State private var layout = DOTPreviewLayout()
+    @State private var layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
     @State private var display = DOTPreviewDisplay()
 
     var body: some View {
@@ -41,7 +42,7 @@ struct DOTPreviewPane: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
             }
-            if let drawing = display.drawing, !drawing.nodes.isEmpty {
+            if let drawing = display.drawing, !drawing.scene.nodes.isEmpty {
                 graph(drawing)
             } else if display.message == nil {
                 ProgressView("Laying out graph…")
@@ -61,7 +62,7 @@ struct DOTPreviewPane: View {
         do {
             try await Task.sleep(for: .milliseconds(250))
             guard isCurrent(revision) else { return }
-            guard let text = model.previewSnapshot(upTo: 65_536) else {
+            guard let text = model.previewSnapshot(upTo: DOTPreviewLimits.maximumSourceLength) else {
                 display.report("DOT preview is limited to 65,536 UTF-16 units.")
                 return
             }
@@ -87,39 +88,21 @@ struct DOTPreviewPane: View {
             && model.documentTextGeneration == revision
     }
 
-    private func graph(_ drawing: DOTPreviewDrawing) -> some View {
+    private func graph(_ drawing: DOTDrawing) -> some View {
         GeometryReader { viewport in
-            let width = max(viewport.size.width, drawing.bounds.width + 48)
-            let height = max(viewport.size.height, drawing.bounds.height + 48)
-            let offset = CGPoint(x: width / 2 - drawing.bounds.midX,
-                                 y: height / 2 - drawing.bounds.midY)
+            let width = max(viewport.size.width, drawing.scene.bounds.width + 48)
+            let height = max(viewport.size.height, drawing.scene.bounds.height + 48)
+            let offset = CGPoint(x: width / 2 - drawing.scene.bounds.midX,
+                                 y: height / 2 - drawing.scene.bounds.midY)
             ScrollView([.horizontal, .vertical]) {
-                ZStack {
-                    Canvas { context, _ in
-                        var context = context
-                        context.translateBy(x: offset.x, y: offset.y)
-                        for route in drawing.routes { draw(route, directed: drawing.directed, in: context) }
-                    }
-                    ForEach(drawing.routes, id: \.id) { route in
-                        if let label = drawing.edgeLabels[route.id], let center = route.labelPosition {
-                            Text(label)
-                                .font(.system(size: 11))
-                                .lineLimit(1)
-                                .frame(maxWidth: 220)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 3)
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
-                                .fixedSize()
-                                .position(x: CGFloat(center.x) + offset.x, y: CGFloat(center.y) + offset.y)
-                        }
-                    }
-                    ForEach(drawing.nodes) { node in
+                GraphDrawingView(drawing.scene, offset: offset) { node in
+                    if let source = drawing.sources[node.id] {
                         Button {
                             guard display.canReveal(at: model.documentTextGeneration),
                                   model.format is DOTFormat else { return }
-                            model.revealSourceRange(node.source.range)
+                            model.revealSourceRange(source.range)
                         } label: {
-                            Text(String(node.source.label.prefix(160)))
+                            Text(node.label)
                                 .font(.system(size: 13))
                                 .lineLimit(3)
                                 .padding(.horizontal, 8)
@@ -130,9 +113,8 @@ struct DOTPreviewPane: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(!display.canReveal(at: model.textRevision))
-                        .accessibilityLabel(node.source.label.isEmpty ? node.source.id : node.source.label)
-                        .help("Reveal \(node.source.id) in source")
-                        .position(x: node.center.x + offset.x, y: node.center.y + offset.y)
+                        .accessibilityLabel(source.label.isEmpty ? source.id : source.label)
+                        .help("Reveal \(source.id) in source")
                     }
                 }
                 .frame(width: width, height: height)
@@ -140,30 +122,4 @@ struct DOTPreviewPane: View {
         }
     }
 
-    private nonisolated func draw(_ route: FfiEdgeRoute, directed: Bool, in context: GraphicsContext) {
-        var path = Path()
-        for segment in route.segments {
-            switch segment {
-            case .line(let start, let end):
-                path.move(to: Self.point(start))
-                path.addLine(to: Self.point(end))
-            case .cubicCurve(let start, let control1, let control2, let end):
-                path.move(to: Self.point(start))
-                path.addCurve(to: Self.point(end), control1: Self.point(control1), control2: Self.point(control2))
-            }
-        }
-        context.stroke(path, with: .color(.secondary), lineWidth: 1.5)
-        if directed, let arrow = route.arrowhead {
-            var tip = Path()
-            tip.move(to: Self.point(arrow.tip))
-            tip.addLine(to: Self.point(arrow.left))
-            tip.addLine(to: Self.point(arrow.right))
-            tip.closeSubpath()
-            context.fill(tip, with: .color(.secondary))
-        }
-    }
-
-    private nonisolated static func point(_ value: FfiPoint) -> CGPoint {
-        CGPoint(x: CGFloat(value.x), y: CGFloat(value.y))
-    }
 }

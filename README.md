@@ -1,5 +1,7 @@
 # ModEdit
 
+DOT preview/export ownership: [package boundaries and release handoff](Docs/DOTRenderingOwnership.md).
+
 A native macOS text editor for **editing text that renders differently from its
 plain-ASCII source**. You type Markdown or LaTeX on the left; a live preview on
 the right shows it as headings, emphasis, symbols and mathematics.
