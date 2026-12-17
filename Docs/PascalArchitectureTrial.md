@@ -8,7 +8,7 @@ in [the historical trial notes](PascalArchitectureTrialHistory.md).
 
 ## What ModEdit consumes
 
-The published Pascal 0.10.13 / Earley 0.10.9 releases supply grammar-driven
+The published Pascal 0.10.14 / Earley 0.10.9 releases supply grammar-driven
 analysis, native incremental parsing, bounded recovery, mapped syntax inspection,
 scopes, fixed-record navigation and receiver-aware completion. The kit owns
 Pascal's policy; ModEdit owns document lifetime, presentation and source edits.
@@ -37,11 +37,13 @@ The [measurement record](../../Pascal-LanguageKit/Docs/Measurements/PascalCorrec
 keeps timing observations separate from correctness evidence.
 
 The campaign exposed a missing `of` insertion preference for case statements.
-The Pascal 0.10.14 candidate adds that authored keyword to the existing policy;
-it adds no runtime file or shared parser API. A local Pascal override tests that
-candidate through the existing native repair/ghost/undo/stale-action campaign.
-Public pins stay on 0.10.13 until the new package is published. Earley uses its
-public 0.10.9 release; no engine override is needed.
+Pascal 0.10.14 includes the authored keyword in the existing policy; it adds no
+runtime file or shared parser API. ModEdit adopts that public release. The
+current local override is only Earley 0.10.10, whose internal production-hash
+reuse and original-chart probe improve recovery responsiveness. The
+[follow-up measurements](../../Pascal-LanguageKit/Docs/Measurements/RecoveryResponsiveness.md)
+record a 0.44-second edited-analysis median against a 0.58-second baseline,
+with unchanged repair selection and 1,939-state work.
 
 ## What remains a separate decision
 

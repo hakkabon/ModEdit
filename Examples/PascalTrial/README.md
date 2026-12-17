@@ -126,5 +126,5 @@ the body use of `count` becomes available. Undo restores both errors; an old
 fix must not apply to the new revision. Move the now complete `var` section
 before `procedure P` to clear the final error.
 
-The colon feature needs no local override. The separate Pascal 0.10.14 candidate
+The colon feature needs no local override. Published Pascal 0.10.14 also
 adds missing-`of` case-statement recovery through the same existing repair path.

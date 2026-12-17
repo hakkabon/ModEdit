@@ -71,7 +71,7 @@ member access still uses receiver-aware completion. Earlier invalid syntax can
 leave no suggestions. This is not type/arity checking, and the editor contains
 no Pascal syntax rules.
 
-ModEdit now requires published Pascal-LanguageKit 0.10.13, which requires
+ModEdit now requires published Pascal-LanguageKit 0.10.14, which requires
 Earley-Parser 0.10.9. Its normal dependency graph includes the declaration-order
 and continuation fixes; no local overrides are required. Ordinary grammar-context
 completion and positive record-field navigation work after complete diagnosed
@@ -187,10 +187,10 @@ save/reopen. The recovery-window suite covers linked fixes, ghost placement,
 source preservation, apply/undo, continued navigation and stale-action rejection.
 Capability documentation is checked against all 13 installed providers.
 
-ModEdit adopts public Pascal 0.10.13 and Earley 0.10.9. The missing-colon facility
-is part of those releases. Only a locally tested Pascal 0.10.14 candidate is
-overridden while checking the newly discovered missing-`of` recovery preference;
-public pins remain on the released packages. No native recognition or repair
+ModEdit adopts public Pascal 0.10.14 and Earley 0.10.9. The missing-colon and
+missing-`of` facilities are included. Only the Earley 0.10.10 responsiveness
+candidate is overridden during development; public pins remain on released
+packages. No native recognition or repair
 code is added to ModEdit. See the [current architectural verdict](PascalArchitectureTrial.md)
 for the bounded campaign, maintenance review and remaining responsiveness limit.
 
@@ -201,5 +201,27 @@ pass must exclude unrelated reads. No LaTeX runtime behavior was changed.
 
 Final validation passes all 119 Pascal kit tests and 466 editor tests, plus the
 optimized eight-case campaign/provider trace and normal app/resource build.
-Only the Pascal 0.10.14 candidate is overridden; Earley uses public 0.10.9.
+For the earlier closing run, only the Pascal candidate was overridden. The
+current responsiveness run overrides only Earley and uses public Pascal 0.10.14.
 ModEdit remains uncommitted and unpushed.
+
+
+## Recovery responsiveness
+
+The shared Earley candidate caches immutable production hashes in native chart
+items and captures the original recovery chart without a duplicate recognition
+pass. Its measured missing-final-`end` edited-analysis median is about 0.44 s,
+versus 0.58 s in the unchanged baseline run. Repair order, the selected script,
+source mapping and the 1,939-state count remain unchanged. The
+[measurement record](../../Pascal-LanguageKit/Docs/Measurements/RecoveryResponsiveness.md)
+gives build configuration, repeat observations and limits. This is kit-analysis
+time, not a complete native editing-loop or response-time guarantee.
+
+There is no new ModEdit or Pascal production implementation. Only Earley
+0.10.10 needs publication for standalone adoption of this optimization.
+
+Responsiveness validation: all 89 Earley, 119 Pascal and 466 editor tests pass.
+The three repeated optimized campaigns also pass all edited/fresh, repair and
+provider checks. ModEdit remains uncommitted and unpushed.
+The normal app build and packaged-resource verification also pass with the
+engine override explicitly reported.
