@@ -14,9 +14,13 @@ parser.add_argument('--bin-dir', type=Path, required=True)
 parser.add_argument('--app', type=Path, required=True)
 args = parser.parse_args()
 bundles = sorted(args.bin_dir.glob('*.bundle'))
-if not any(bundle.name == 'ModEdit_ModEditCore.bundle' for bundle in bundles):
-    raise SystemExit('Compiled editor resource bundle not found')
+if not any(bundle.name == 'LaTeX-LanguageKit_LaTeXRendering.bundle' for bundle in bundles):
+    raise SystemExit('Compiled LaTeX rendering resource bundle not found')
 errors = []
+math = args.app / 'Contents/Resources/LaTeX-LanguageKit_LaTeXRendering.bundle/KaTeX'
+for name in ('katex-0.19.1.min.js', 'LICENSE'):
+    if not (math / name).is_file():
+        errors.append(f'Missing packaged LaTeX rendering resource: {name}')
 count = 0
 for bundle in bundles:
     for source in bundle.rglob('*'):

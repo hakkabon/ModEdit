@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Testing
+import LaTeXRendering
 @testable import ModEditCore
 @testable import ModEditAppKit
 
@@ -554,44 +555,5 @@ private struct BaseURLProbeRenderer: PreviewRenderer {
     func renderHTML(from source: String, baseURL: URL?) async throws -> String {
         probe.record(baseURL)
         return "<p>\(baseURL?.lastPathComponent ?? "none")</p>"
-    }
-}
-
-@Suite("LaTeXHTML")
-struct LaTeXHTMLTests {
-
-    @Test func mathSymbolsAndScripts() {
-        let html = LaTeXHTML.render("Let $\\alpha^2$.")
-        #expect(html.contains("<msup>"))
-    }
-
-    @Test func braceScripts() {
-        let html = LaTeXHTML.render("$\\sum_{i=1}^{n} x_i$")
-        #expect(html.contains("<msubsup>"))
-        #expect(html.contains("<msub>"))
-    }
-
-    @Test func commentsAreStripped() {
-        let html = LaTeXHTML.render("visible % hidden")
-        #expect(html.contains("visible"))
-        #expect(!html.contains("hidden"))
-    }
-
-    @Test func sourceIsEscaped() {
-        let html = LaTeXHTML.render("<script>alert(1)</script>")
-        #expect(html.contains("&lt;script&gt;"))
-        #expect(!html.contains("<script>"))
-    }
-
-    @Test func sectionsAndTextStyles() {
-        let html = LaTeXHTML.render("\\section{Intro}\nSome \\textbf{bold} text.")
-        #expect(html.contains("<h2>Intro</h2>"))
-        #expect(html.contains("<strong>bold</strong>"))
-    }
-
-    @Test func onlyTheDocumentBodyIsShown() {
-        let html = LaTeXHTML.render("\\documentclass{article}\n\\begin{document}\nHello\n\\end{document}")
-        #expect(html.contains("Hello"))
-        #expect(!html.contains("documentclass"))
     }
 }

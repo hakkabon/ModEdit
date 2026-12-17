@@ -19,7 +19,7 @@ struct CoreSmokeTests {
     }
     @Test func sharedPreviewEscapesSourceAndTypesetsMath() {
         #expect(MarkdownHTML.render("**shared** and $x^2$").contains("<strong>shared</strong>"))
-        #expect(LaTeXHTML.render("\\textbf{shared}").contains("<strong>shared</strong>"))
+        #expect(MarkdownHTML.render("**shared** and $x^2$").contains("<msup>"))
     }
 }
 

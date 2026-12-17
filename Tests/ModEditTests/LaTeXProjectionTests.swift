@@ -1,5 +1,6 @@
 import Foundation
 import LaTeXLanguage
+import LaTeXRendering
 import RenderedText
 import Testing
 @testable import ModEditCore

@@ -1,5 +1,6 @@
 import ModEditCore
 import Foundation
+import LaTeXRendering
 
 /// Runs a renderer away from the main actor.
 ///
@@ -38,7 +39,7 @@ struct MarkdownPreviewRenderer: PreviewRenderer {
     }
 }
 
-/// LaTeX preview: a lightweight rendering of common constructs (see `LaTeXHTML`).
+/// Hosts the kit-owned HTML conversion inside the editor's shared page policy.
 struct LaTeXPreviewRenderer: PreviewRenderer {
     /// One incremental parser for the lifetime of this renderer, which the
     /// editor keeps for as long as the document is open.

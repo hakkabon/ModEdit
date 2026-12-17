@@ -55,10 +55,11 @@ let package = Package(
             dependencies: [
                 "RenderedText",
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
+                .product(name: "LaTeXRendering", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
                 .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
-            ], resources: [.copy("Resources/KaTeX")]),
+            ]),
         .target(
             name: "ModEditAppKit",
             dependencies: [
@@ -70,6 +71,7 @@ let package = Package(
                 .product(name: "AsciiDocLanguage", package: "AsciiDoc-LanguageKit"),
                 .product(name: "BibTeXLanguage", package: "BibTeX-LanguageKit"),
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
+                .product(name: "LaTeXRendering", package: "LaTeX-LanguageKit"),
                 .product(name: "PL0Language", package: "PL0-LanguageKit"),
                 .product(name: "PL0FrontendConformance", package: "PL0-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
@@ -108,6 +110,7 @@ let package = Package(
             dependencies: [
                 "ModEditCore", "ModEditAppKit",
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
+                .product(name: "LaTeXRendering", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
             ]),

@@ -373,7 +373,7 @@ ModEditCore (library)
 │               EditorTheme: TokenKind → fonts/colours (AppKit)            │
 │               StorageHighlighter: applies tokens to NSTextStorage        │
 │               DirtyRange: accumulates pending edits for debouncing       │
-│ Preview       PreviewRenderer → RenderedHTML / LaTeXHTML → PreviewPage   │
+│ Preview       PreviewRenderer → RenderedHTML / kit LaTeXHTML → PreviewPage   │
 │ Export        PreviewExport → HTMLResourceEmbedder / PDF exporter        │
 │               DOTRendering → shared SVG/PDF in Swift-Layout          │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -960,9 +960,9 @@ Sources/
     IO/TextIO.swift
     Export/                         preview HTML/PDF export, resource embedding, page options
     Model/                          EditorDocument, EditorModel, LineIndex, LineNumberSource
-    Preview/                        PreviewRenderer, RenderedHTML, MarkdownHTML, LaTeXHTML,
+    Preview/                        PreviewRenderer, RenderedHTML, MarkdownHTML, MarkdownMath,
                                     escaping, page, limits, web-view security config,
-                                    DOT layout/SVG/PDF projections
+                                    kit-owned DOT/LaTeX conversion is hosted by AppKit
     Workbench/                      PL/0 parser inspector
     UI/                             root/status bar, editor/gutter, preview
   RenderedText/                     compatibility exports for MarkdownLanguage and RenderedTextCore
@@ -1107,7 +1107,8 @@ Tests/ModEditTests/                 Swift Testing suites
   `data:image` payloads or local destinations in documents with a file location;
   remote images and images in untitled documents keep their alt text. Table
   column alignment and embedded-language highlighting remain roadmap work.
-  Markdown and LaTeX previews use bundled KaTeX 0.19.1 to produce static MathML.
+  Markdown and LaTeX previews use LaTeX-LanguageKit’s `LaTeXRendering` product
+  and its bundled KaTeX 0.19.1 to produce static MathML.
   Fractions, radicals, and scripts work offline in WebKit and HTML/PDF exports.
   Incomplete expressions use delimiter recovery or display their source.
 * **Preview resources are local-only.** The base URL is the document directory,

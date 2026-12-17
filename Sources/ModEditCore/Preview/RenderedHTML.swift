@@ -131,7 +131,7 @@ public enum RenderedHTML {
             lastImageRun = nil
         }
 
-        let (prose, equations) = TypesetMath.inline(effective, source: source)
+        let (prose, equations) = MarkdownMath.inline(effective, source: source)
         for run in prose {
             guard !run.displayText.isEmpty else { continue }
 
