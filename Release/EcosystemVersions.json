@@ -42,7 +42,7 @@
     {"name":"CYK-Parser","swiftPMIdentity":"cyk-parser","tag":"0.3.3","layer":1,"role":"engine","directDependency":false},
     {"name":"RNGLR-Parser","swiftPMIdentity":"rnglr-parser","tag":"0.10.1","layer":1,"role":"engine","directDependency":false},
     {"name":"Railroad","swiftPMIdentity":"railroad","tag":"0.1.0","layer":1,"role":"support","directDependency":true},
-    {"name":"Swift-Layout","swiftPMIdentity":"swift-layout","tag":"0.0.3","layer":1,"role":"support","directDependency":true},
+    {"name":"Swift-Layout","swiftPMIdentity":"swift-layout","tag":"0.0.7","layer":1,"role":"support","directDependency":true},
     {"name":"GrammarDiagram","swiftPMIdentity":"grammardiagram","tag":"0.1.1","layer":1,"role":"support","directDependency":false},
     {"name":"TerminalColors","swiftPMIdentity":"terminalcolors","tag":"0.1.0","layer":1,"role":"support","directDependency":false},
     {"name":"Grammar-DiagramKit","swiftPMIdentity":"grammar-diagramkit","tag":"0.1.0","layer":1,"role":"support","directDependency":false},
