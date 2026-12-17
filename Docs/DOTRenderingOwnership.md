@@ -29,27 +29,13 @@ no layout or UI dependency; SwiftPM still resolves package-level dependencies,
 including Layout, when resolving DOT-LanguageKit. The new rendering product
 requires the package's iOS minimum to rise from 14 to 15 (ModEdit requires 16).
 
-## Local integration and release handoff
+## Published integration
 
-The extraction introduces products absent from the published tags. Development
-currently uses SwiftPM edits of DOT-LanguageKit and Swift-Layout. Do not remove
-those edits or publish ModEdit's integration before publishing the packages.
-No package has been published by this increment.
-
-Suggested order:
-
-1. Release Swift-Layout 0.0.8, retaining its native Layout 0.0.7 binary dependency.
-2. Set DOT-LanguageKit's Swift-Layout minimum to 0.0.8 and release DOT-LanguageKit
-   0.3.0 (new optional rendering product and iOS deployment change).
-3. Set ModEdit's manifest, iPad project and `Release/EcosystemVersions.json` to
-   those releases; unedit both packages, resolve and verify clean standalone
-   builds. Preserve the resolved public revisions rather than using local tags.
-
-Until then the existing version requirements describe published releases, not a
-claim that those releases contain the new products. Local edits supply them.
-For iPad candidate validation, an external temporary Xcode workspace references
-the iPad project and both local packages; it does not change their Git remotes or
-publish temporary tags.
+ModEdit requires Swift-Layout 0.0.8 and DOT-LanguageKit 0.3.0, which provide the
+new rendering products. The manifest, ecosystem version snapshot and iPad project
+all require those releases. Standard builds use public GitHub dependencies;
+local SwiftPM edits and the candidate Xcode workspace are no longer required.
+The native Layout binary remains 0.0.7.
 
 ## Verification
 
@@ -60,10 +46,15 @@ edges, self-loops, direction, budgets, cancellation and real-layout PDF checks.
 ModEdit retains preview revision/selection, invalid input, source limit and HTML
 page-policy integration tests. Run `swift test` in each repository and
 `python3 scripts/verify-core-boundary.py` in ModEdit; also build the iPad consumer
-against the candidate package products before release.
+against the published package products.
 
 Validated in this increment: 36 Swift-Layout tests, 10 DOT-LanguageKit tests,
 463 editor tests and a final five-test DOT integration rerun. The iPad simulator
 app builds for arm64 and x86_64 against the local candidates. Existing native
 rendering snapshots remain unchanged. This is build/test evidence, not a claim
 of manual visual validation on an iPad device.
+
+After publication, the normal `scripts/make-app.sh` and `scripts/build-ipad.sh`
+builds and five DOT integration tests pass against Swift-Layout 0.0.8 and
+DOT-LanguageKit 0.3.0, with no editable dependencies. Both tracked lockfiles
+record the public release revisions.

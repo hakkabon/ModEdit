@@ -30,7 +30,7 @@ DFF89AC9E5FEB816A81F8148 = { isa = PBXFileReference; lastKnownFileType = sourcec
 240368A56917CEC58173C1C9 = { isa = PBXBuildFile; fileRef = DFF89AC9E5FEB816A81F8148; };
 DF29FCF7648CB1860D18D058 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/PadExport.swift"; sourceTree = "<group>"; };
 81ABE50A637E638191ABCA40 = { isa = PBXBuildFile; fileRef = DF29FCF7648CB1860D18D058; };
-7406A545EE6E1008B609D9D3 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/DOT-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.2.5; }; };
+7406A545EE6E1008B609D9D3 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/DOT-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.3.0; }; };
 D07A00000000000000000001 = { isa = XCSwiftPackageProductDependency; package = 7406A545EE6E1008B609D9D3; productName = "DOTRendering"; };
 D07A00000000000000000002 = { isa = PBXBuildFile; productRef = D07A00000000000000000001; };
 177694E689B6B61004D902FF = { isa = XCSwiftPackageProductDependency; package = 7406A545EE6E1008B609D9D3; productName = "DOTLanguage"; };
@@ -41,7 +41,7 @@ E192E36DC6212C180E29B83B = { isa = XCSwiftPackageProductDependency; package = 76
 FECB32C3544A61E89E34FA4A = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/Incremental-Parsing.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.33.0; }; };
 131E78EDD14D70243CC337AD = { isa = XCSwiftPackageProductDependency; package = FECB32C3544A61E89E34FA4A; productName = "IncrementalParsing"; };
 9313106D82F90635BEA18D00 = { isa = PBXBuildFile; productRef = 131E78EDD14D70243CC337AD; };
-C8D3202F40DE3D346D3A0273 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/Swift-Layout.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.0.3; }; };
+C8D3202F40DE3D346D3A0273 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/Swift-Layout.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.0.8; }; };
 9C712CF782849E8A3A544087 = { isa = XCSwiftPackageProductDependency; package = C8D3202F40DE3D346D3A0273; productName = "SwiftLayoutRendering"; };
 B75E98C2C403D8497B2FF039 = { isa = PBXBuildFile; productRef = 9C712CF782849E8A3A544087; };
 A172CEDCAE47474B615C54D5 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = "ModEdit-iPad.app"; sourceTree = BUILT_PRODUCTS_DIR; };

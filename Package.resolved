@@ -1,5 +1,5 @@
 {
-  "originHash" : "c1170d035d43a128061ce88011d5173bbcbc7483d4a1f90713d361fc2d8fb69f",
+  "originHash" : "07d996a2c4940df30dd138cf6257265185731b650458836c07fc43f43bcebdf9",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/DOT-LanguageKit.git",
       "state" : {
-        "revision" : "ffb228c5e51663ae387a1bea83570ee44cf78640",
-        "version" : "0.2.5"
+        "revision" : "df8f782e17cdda8e9fb9c7c63f7d517e962ca7f6",
+        "version" : "0.3.0"
       }
     },
     {
@@ -303,8 +303,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Swift-Layout.git",
       "state" : {
-        "revision" : "ccf0a784dedc8fbde00a1f14406e97cc2e092679",
-        "version" : "0.0.7"
+        "revision" : "76c9c2b8b142f57e1f385feafa6ce7e71f9a1570",
+        "version" : "0.0.8"
       }
     },
     {
