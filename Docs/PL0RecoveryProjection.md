@@ -17,5 +17,5 @@ initializers. Parser tests also exercise another token type with integer IDs.
 
 ## Release handoff
 
-ModEdit uses published Parser 0.12.4 and PL0-LanguageKit 0.18.0 through normal
+ModEdit uses published Parser 0.12.4 and PL0-LanguageKit 0.18.1 through normal
 SwiftPM dependencies. The temporary local overrides have been removed.
