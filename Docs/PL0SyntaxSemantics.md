@@ -23,3 +23,6 @@ ModEdit remains uncommitted and unpushed.
 Published-release verification: normal macOS packaging/resource checks, the
 normal iPad simulator build and all 30 PL/0-focused editor tests pass with
 0.17.1 and no editable dependencies.
+
+The subsequent [syntax-directed compiler](PL0SyntaxCompilation.md) consumes
+these semantic facts without a parallel compiler token parser.
