@@ -1,5 +1,5 @@
 {
-  "originHash" : "13e93fe05aa8ee4cc63c3c724b199ad141a31faea8fe7f067d7e111463175809",
+  "originHash" : "3fe9f93307ec63c97e27189ab815403617d9ba21dc73483a280ef20c90e05ea0",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -222,8 +222,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Parser.git",
       "state" : {
-        "revision" : "817a198712cf3fadd2221d87b8e7abb4b84eccd2",
-        "version" : "0.12.3"
+        "revision" : "6c3aff2ac41198d6054fb95b90a4cd9276572014",
+        "version" : "0.12.4"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "6560a35139d7a3cab9a4bfd45669437c0946cb7f",
-        "version" : "0.17.2"
+        "revision" : "fe3af3ee44e1f92435207b821ed27dfc3ef8e61e",
+        "version" : "0.17.3"
       }
     },
     {
