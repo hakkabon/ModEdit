@@ -1,5 +1,5 @@
 {
-  "originHash" : "9ce8b5a16a430e77bf1bab0cec5d2efbfc410f092cf3b423ed48dd7dece5824d",
+  "originHash" : "3659954afb543460539f37afd935690afe7727d8951185493b4179e61f7836d1",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Markdown-LanguageKit.git",
       "state" : {
-        "revision" : "a3a0a4d2f55de2f7531045c40f6ab367a1836768",
-        "version" : "0.2.3"
+        "revision" : "770e15468f588507daeeeb2e05bf34f9e9258ee3",
+        "version" : "0.2.4"
       }
     },
     {

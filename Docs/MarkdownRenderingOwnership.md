@@ -48,25 +48,11 @@ SwiftPM still resolves LaTeX as a package-level dependency, even when a consumer
 selects only a parser product; parser/LSP targets do not link JavaScriptCore or
 the rendering resources. There is no deployment-target change.
 
-## Release handoff
+## Published integration
 
-The LaTeX 0.4.8 handoff is completed here: ModEdit's minimum and ecosystem
-snapshot name that public release, and its old LaTeX edit is removed.
-
-`MarkdownRendering` is a local candidate for Markdown-LanguageKit **0.2.4**.
-ModEdit temporarily edits only Markdown-LanguageKit. The public Markdown
-minimum remains 0.2.3 until a new release exists; that tag does not contain the
-new product. The candidate therefore requires the temporary override.
-
-After publication:
-
-1. Raise ModEdit's Markdown minimum and ecosystem snapshot to the new tag.
-2. Unedit Markdown-LanguageKit, resolve and retain its public lockfile revision.
-3. Build the normal iPad project and retain its updated public lockfile.
-4. Run app packaging/resource verification and preview integration checks.
-
-Candidate iPad builds use a temporary workspace referencing the iPad project
-and local Markdown kit. No public tags or Git remotes are modified.
+ModEdit requires published Markdown-LanguageKit **0.2.4** and LaTeX-LanguageKit
+**0.4.8**. The manifest, ecosystem snapshot and public lockfiles record these
+releases. No editable dependency or temporary Xcode workspace is required.
 
 ## Validation
 
@@ -79,5 +65,8 @@ seven bundles and ten files and rejects a missing KaTeX license. No manual
 visual validation on a device is claimed.
 
 After declaring the test target's kit dependency explicitly, both focused
-hosting checks pass again. LaTeX 0.4.8 uses its public GitHub revision; only
-Markdown-LanguageKit is edited locally.
+hosting checks pass again. LaTeX 0.4.8 uses its public GitHub revision; Markdown-LanguageKit now also uses its public 0.2.4 release.
+
+Published-release verification: normal macOS app packaging, the normal iPad
+simulator build and both focused hosting tests pass with Markdown-LanguageKit
+0.2.4 and no editable dependencies.
