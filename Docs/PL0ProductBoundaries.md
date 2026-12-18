@@ -14,8 +14,8 @@ No compiler or parser algorithm was moved into ModEdit.
 
 The reference LL, generated SLR and Earley editing parsers remain available.
 This step isolates runtime and comparison responsibilities; it does not rewrite
-PL/0 semantics or bytecode lowering. Those token-walking implementations remain
-candidates for the next syntax-driven simplification phase.
+PL/0 semantics or bytecode lowering. The subsequent [semantic projection](PL0SyntaxSemantics.md) removes the semantic
+token walker; the compiler lowerer remains the next candidate.
 
 ## Published integration
 
