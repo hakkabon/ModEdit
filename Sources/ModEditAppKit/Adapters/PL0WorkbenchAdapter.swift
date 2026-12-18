@@ -1,3 +1,5 @@
+import PL0Experiments
+import PL0Execution
 import ModEditCore
 import Foundation
 import PL0Language
@@ -29,11 +31,13 @@ struct PL0WorkbenchExecution: Sendable {
 /// engine dependencies. ModEdit supplies snapshots and renders returned data.
 actor PL0WorkbenchAdapter {
     private let session: PL0LanguageSession
+    private var experiments: PL0ExperimentSession?
     private var cachedVersion: UInt64?
     private var cachedAnalysis: PL0WorkbenchAnalysis?
 
     init(engine: ParserEngine = .referenceLL) {
-        session = PL0LanguageSession(engine: engine)
+        let editing = PL0LanguageSession(engine: engine)
+        session = editing
     }
 
     func analyze(
@@ -81,7 +85,11 @@ actor PL0WorkbenchAdapter {
     }
 
     func compare(_ snapshot: SourceSnapshot) async throws -> EcosystemParserComparison {
-        try await session.compare(snapshot)
+        // Keep native comparison state once requested, without constructing
+        // the all-engine laboratory during ordinary editing or compilation.
+        let comparison = experiments ?? PL0ExperimentSession(editing: session)
+        experiments = comparison
+        return try await comparison.compare(snapshot)
     }
 
     func compileAndRun(_ snapshot: SourceSnapshot) async throws -> PL0WorkbenchExecution {

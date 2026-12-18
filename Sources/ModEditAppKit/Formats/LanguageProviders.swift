@@ -1,3 +1,4 @@
+import PL0Execution
 import ModEditCore
 import BibTeXLanguage
 import CSSLanguage
@@ -31,7 +32,7 @@ extension EditorLanguageProvider {
 struct PL0EditorLanguageProvider: EditorLanguageProvider {
     let supportsCompletion = true
     let supportsDefinition = true
-    private let provider = PL0Provider()
+    private let provider = PL0ExecutableProvider()
     let documentFormat: any DocumentFormat = PL0Format()
 
     var descriptor: LanguageProviderDescriptor { provider.descriptor }

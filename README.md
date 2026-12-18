@@ -1,5 +1,7 @@
 # ModEdit
 
+[PL/0 editing, execution and experiment ownership](Docs/PL0ProductBoundaries.md).
+
 Preview ownership: [DOT rendering/export](Docs/DOTRenderingOwnership.md) and
 [LaTeX conversion and math](Docs/LaTeXRenderingOwnership.md), and
 [Markdown/projected-text HTML](Docs/MarkdownRenderingOwnership.md).
