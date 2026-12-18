@@ -7,7 +7,8 @@ parser syntax to HTML and static MathML. ModEdit hosts the output.
 | --- | --- |
 | `LaTeXLanguage` | Source parsing, incremental syntax reuse and delimiter recovery. |
 | `LaTeXRendering` | `LaTeXHTML.render`, `LaTeXMath.formulas`, bounded formula cache, JavaScriptCore/KaTeX execution and the licensed KaTeX resource bundle. |
-| ModEditCore | Markdown's run-to-formula adapter, generic snapshot diff, retained preview parser session and shared HTML page/security policy. |
+| Markdown-LanguageKit / `MarkdownRendering` | Markdown run-to-formula adapter and projected-text HTML conversion. |
+| ModEditCore | Generic snapshot diff, retained preview parser session and shared HTML page/security policy. |
 | ModEditAppKit | Preview scheduling, WebKit presentation, cancellation, document URL and export UI. |
 
 The small public rendering API has two entry points:
@@ -31,11 +32,10 @@ JavaScript/license files have been removed from ModEdit. There is one source
 copy, in the kit. Parser and language-server targets do not depend on the
 rendering target or acquire its JavaScriptCore dependency.
 
-`MarkdownMath` remains a small adapter in ModEditCore because it works with
-Markdown rendered runs: it excludes code/images/HTML, translates paragraph-local
-formula ranges and preserves Markdown attributes. It delegates actual TeX
-parsing to `LaTeXParser` and formula conversion to `LaTeXMath`. Moving it into the
-LaTeX kit would introduce a dependency on Markdown's projection model.
+`MarkdownMath` now lives in Markdown-LanguageKit's optional `MarkdownRendering`
+product. It works with Markdown runs, excludes code/images/HTML and translates
+formula coordinates while delegating TeX conversion to `LaTeXMath`. The LaTeX
+kit remains independent of Markdown's projection model.
 
 The existing `LaTeXPreviewSession` stays with the client. It converts the editor's
 whole-source snapshots into incremental parser calls and caches identical
@@ -54,25 +54,11 @@ ModEdit's resource verifier now requires the kit bundle, JavaScript and license
 and compares packaged resources with build products. After switching ownership,
 a clean build removes any obsolete ModEditCore resource bundle from old builds.
 
-## Release handoff
+## Published integration
 
-This is a local candidate for **LaTeX-LanguageKit 0.4.8**, not a published API.
-ModEdit temporarily edits that dependency to the sibling checkout. Its public
-minimum remains 0.4.7 until a release is available; the new product does not exist
-in that published tag. Do not remove the override or publish this ModEdit
-integration before publishing the kit.
-
-After publishing 0.4.8:
-
-1. Raise ModEdit's `Package.swift` minimum and `Release/EcosystemVersions.json`
-   entry to 0.4.8.
-2. Unedit LaTeX-LanguageKit, resolve and commit the public `Package.resolved`.
-3. Build the normal iPad project and retain its updated public lockfile.
-4. Run the standard app packaging/resource check and preview integration tests.
-
-Candidate checks use the edited SwiftPM dependency and a temporary Xcode
-workspace referencing the iPad project and local kit. No local tags or public
-Git remotes are modified.
+LaTeX-LanguageKit 0.4.8 contains the rendering product. ModEdit requires that
+public release and its old local LaTeX edit has been removed. The current
+Markdown extraction has its own [release handoff](MarkdownRenderingOwnership.md).
 
 ## Candidate validation
 
@@ -81,6 +67,5 @@ and formula-cache cases moved to the kit rather than being duplicated in the
 editor. The packaged resource check passes with seven bundles and ten files,
 and rejects a missing KaTeX license. These are automated checks, not a claim of
 manual visual testing on a device.
-The iPad simulator app also builds for arm64 and x86_64 against the local
-rendering candidate. Public lockfiles are retained until the kit release is
-available; the temporary SwiftPM edit is still required.
+The original candidate also built for arm64 and x86_64 iPad simulators.
+That LaTeX candidate is now published as 0.4.8.

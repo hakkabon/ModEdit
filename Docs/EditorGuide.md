@@ -373,7 +373,7 @@ ModEditCore (library)
 │               EditorTheme: TokenKind → fonts/colours (AppKit)            │
 │               StorageHighlighter: applies tokens to NSTextStorage        │
 │               DirtyRange: accumulates pending edits for debouncing       │
-│ Preview       PreviewRenderer → RenderedHTML / kit LaTeXHTML → PreviewPage   │
+│ Preview       PreviewRenderer → kit HTML conversion → PreviewPage   │
 │ Export        PreviewExport → HTMLResourceEmbedder / PDF exporter        │
 │               DOTRendering → shared SVG/PDF in Swift-Layout          │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -960,9 +960,9 @@ Sources/
     IO/TextIO.swift
     Export/                         preview HTML/PDF export, resource embedding, page options
     Model/                          EditorDocument, EditorModel, LineIndex, LineNumberSource
-    Preview/                        PreviewRenderer, RenderedHTML, MarkdownHTML, MarkdownMath,
+    Preview/                        preview session and page/security policy,
                                     escaping, page, limits, web-view security config,
-                                    kit-owned DOT/LaTeX conversion is hosted by AppKit
+                                    kit-owned DOT/LaTeX/Markdown conversion is hosted by clients
     Workbench/                      PL/0 parser inspector
     UI/                             root/status bar, editor/gutter, preview
   RenderedText/                     compatibility exports for MarkdownLanguage and RenderedTextCore

@@ -28,7 +28,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/Pascal-LanguageKit.git", .upToNextMinor(from: "0.10.14")),
         .package(url: "https://github.com/hakkabon/Org-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
-        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.7")),
+        .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.8")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.16.6")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
@@ -55,10 +55,10 @@ let package = Package(
             dependencies: [
                 "RenderedText",
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
-                .product(name: "LaTeXRendering", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
                 .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
+                .product(name: "MarkdownRendering", package: "Markdown-LanguageKit"),
             ]),
         .target(
             name: "ModEditAppKit",
@@ -77,6 +77,7 @@ let package = Package(
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),
                 .product(name: "LanguageTooling", package: "Language-Tooling"),
                 .product(name: "MarkdownLanguageTooling", package: "Markdown-LanguageKit"),
+                .product(name: "MarkdownRendering", package: "Markdown-LanguageKit"),
                 .product(
                     name: "ModEditBundledLanguages",
                     package: "ModEdit-Bundled-Languages"),
@@ -109,6 +110,7 @@ let package = Package(
             name: "ModEditTests",
             dependencies: [
                 "ModEditCore", "ModEditAppKit",
+                .product(name: "MarkdownRendering", package: "Markdown-LanguageKit"),
                 .product(name: "LaTeXLanguage", package: "LaTeX-LanguageKit"),
                 .product(name: "LaTeXRendering", package: "LaTeX-LanguageKit"),
                 .product(name: "IncrementalParsing", package: "Incremental-Parsing"),

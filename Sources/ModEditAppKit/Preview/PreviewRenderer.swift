@@ -1,3 +1,4 @@
+import MarkdownRendering
 import ModEditCore
 import Foundation
 import LaTeXRendering

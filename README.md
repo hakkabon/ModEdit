@@ -1,7 +1,8 @@
 # ModEdit
 
 Preview ownership: [DOT rendering/export](Docs/DOTRenderingOwnership.md) and
-[LaTeX conversion and math](Docs/LaTeXRenderingOwnership.md).
+[LaTeX conversion and math](Docs/LaTeXRenderingOwnership.md), and
+[Markdown/projected-text HTML](Docs/MarkdownRenderingOwnership.md).
 
 A native macOS text editor for **editing text that renders differently from its
 plain-ASCII source**. You type Markdown or LaTeX on the left; a live preview on

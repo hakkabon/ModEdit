@@ -17,9 +17,12 @@ struct CoreSmokeTests {
         #expect(read.text == "Café 😀\r\n")
         #expect(try TextIO.encode(read.text, as: read.encoding, byteOrderMark: read.byteOrderMark) == bytes)
     }
-    @Test func sharedPreviewEscapesSourceAndTypesetsMath() {
-        #expect(MarkdownHTML.render("**shared** and $x^2$").contains("<strong>shared</strong>"))
-        #expect(MarkdownHTML.render("**shared** and $x^2$").contains("<msup>"))
+    @Test func sharedPreviewEscapesSourceAndTypesetsMath() async throws {
+        let session = MarkdownAuthoringSession()
+        let result = try await session.update(.init(text: "**shared** and $x^2$", revision: .init(1)))
+        let html = try #require(result.previewHTML)
+        #expect(html.contains("<strong>shared</strong>"))
+        #expect(html.contains("<msup>"))
     }
 }
 

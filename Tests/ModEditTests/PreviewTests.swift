@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Testing
+import MarkdownRendering
 import LaTeXRendering
 @testable import ModEditCore
 @testable import ModEditAppKit
@@ -32,290 +33,6 @@ struct PreviewPageTests {
     @Test func imagesFitThePreviewWidth() {
         let html = PreviewPage.wrap(body: "<p>x</p>")
         #expect(html.contains("img { max-width: 100%; height: auto; }"))
-    }
-}
-
-@Suite("MarkdownHTML")
-struct MarkdownHTMLTests {
-
-    @Test func incompleteMathRecoversBeforeTheNextParagraph() {
-        let source = "$x^2\n\nFollowing paragraph"
-        for html in [MarkdownHTML.render(source), LaTeXHTML.render(source)] {
-            #expect(html.contains("<msup>"))
-            #expect(html.contains("<p>Following paragraph</p>"))
-        }
-    }
-
-    @Test func headings() {
-        #expect(MarkdownHTML.render("# Title").contains("<h1>Title</h1>"))
-        #expect(MarkdownHTML.render("### Deep").contains("<h3>Deep</h3>"))
-    }
-
-    @Test func hashInsideAWordIsNotAHeading() {
-        let html = MarkdownHTML.render("C# (language)")
-        #expect(!html.contains("<h1>"))
-        #expect(html.contains("<p>C# (language)</p>"))
-    }
-
-    @Test func emphasis() {
-        let html = MarkdownHTML.render("**bold** and *it*")
-        #expect(html.contains("<strong>bold</strong>"))
-        #expect(html.contains("<em>it</em>"))
-    }
-
-    @Test func spacedAsterisksAreLiteral() {
-        #expect(MarkdownHTML.render("2 * 3 * 4").contains("2 * 3 * 4"))
-    }
-
-    @Test func codeSpansAreNotReinterpreted() {
-        let html = MarkdownHTML.render("`*x*`")
-        #expect(html.contains("<code>*x*</code>"))
-        #expect(!html.contains("<em>"))
-    }
-
-    @Test func rawHTMLIsEscaped() {
-        let html = MarkdownHTML.render("<script>alert(1)</script>")
-        #expect(html.contains("&lt;script&gt;"))
-        #expect(!html.contains("<script>"))
-    }
-
-    @Test func listsAndParagraphs() {
-        let html = MarkdownHTML.render("- a\n- b\n\ntext")
-        #expect(html == "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<p>text</p>")
-    }
-
-    @Test func fencedCodeIsEscapedVerbatim() {
-        let html = MarkdownHTML.render("```\n<b>\n```")
-        #expect(html == "<pre><code>&lt;b&gt;</code></pre>")
-    }
-
-    @Test func blockQuote() {
-        #expect(MarkdownHTML.render("> hi").contains("<blockquote>hi</blockquote>"))
-    }
-
-    @Test func onlySafeLinkSchemesBecomeLinks() {
-        #expect(MarkdownHTML.render("[x](https://a.b)").contains("<a href=\"https://a.b\">x</a>"))
-        #expect(!MarkdownHTML.render("[x](javascript:alert(1))").contains("<a "))
-        #expect(!MarkdownHTML.render("[x](data:text/html,hello)").contains("<a "))
-        #expect(MarkdownHTML.render("[x](mailto:user@example.com)")
-            .contains("<a href=\"mailto:user@example.com\">x</a>"))
-    }
-
-    @Test func linkDestinationsAreNotRewrittenAsEmphasis() {
-        let html = MarkdownHTML.render("[docs](https://example.com/a*b*c)")
-        #expect(html == "<p><a href=\"https://example.com/a*b*c\">docs</a></p>")
-        #expect(!html.contains("<em>"))
-    }
-
-    @Test func linkDestinationsMayContainBalancedParentheses() {
-        let html = MarkdownHTML.render("[wiki](https://example.com/Foo_(bar))")
-        #expect(html == "<p><a href=\"https://example.com/Foo_(bar)\">wiki</a></p>")
-    }
-
-    @Test func linkLabelsStillRenderEmphasisAndCode() {
-        let html = MarkdownHTML.render("[**bold** and `x*y`](https://example.com)")
-        #expect(html.contains("<a href=\"https://example.com\"><strong>bold</strong> and <code>x*y</code></a>"))
-    }
-
-    @Test func ampersandsInLinkDestinationsAreEscapedOnce() {
-        let html = MarkdownHTML.render("[q](https://example.com/?a=1&b=2)")
-        #expect(html.contains("href=\"https://example.com/?a=1&amp;b=2\""))
-    }
-
-    @Test func linkSyntaxInsideCodeSpansStaysLiteral() {
-        let html = MarkdownHTML.render("`[x](https://a.b)`")
-        #expect(html == "<p><code>[x](https://a.b)</code></p>")
-        #expect(!html.contains("<a "))
-    }
-
-    @Test func windowsLineEndings() {
-        let html = MarkdownHTML.render("# A\r\n\r\ntext")
-        #expect(html.contains("<h1>A</h1>"))
-        #expect(html.contains("<p>text</p>"))
-    }
-
-    @Test func sourceAnchorsTrackOneBasedBlockLines() {
-        let source = """
-            # A
-
-            text
-
-            - one
-            - two
-
-            ```
-            code
-            ```
-            """
-        let html = MarkdownHTML.render(source, sourceAnchors: true)
-
-        #expect(html.contains("<h1 data-source-line=\"1\">A</h1>"))
-        #expect(html.contains("<p data-source-line=\"3\">text</p>"))
-        #expect(html.contains("<ul data-source-line=\"5\">"))
-        #expect(html.contains("<li data-source-line=\"5\">one</li>"))
-        #expect(html.contains("<li data-source-line=\"6\">two</li>"))
-        #expect(html.contains("<pre data-source-line=\"8\"><code>code</code></pre>"))
-    }
-
-    @Test func sourceAnchorsCanBeOmitted() {
-        let html = MarkdownHTML.render("# A\n\ntext")
-        #expect(!html.contains("data-source-line"))
-    }
-
-    @Test func sharedProjectionAddsSetextHeadings() {
-        let html = MarkdownHTML.render("Title\n=====\n\nSub\n---")
-        #expect(html.contains("<h1>Title</h1>"))
-        #expect(html.contains("<h2>Sub</h2>"))
-    }
-
-    @Test func sharedProjectionAddsTables() {
-        let html = MarkdownHTML.render("| a | b |\n|---|---|\n| 1 | 2 |")
-        #expect(html.contains("<table>"))
-        #expect(html.contains("<thead><tr><th>a</th><th>b</th></tr></thead>"))
-        #expect(html.contains("<tr><td>1</td><td>2</td></tr>"))
-        #expect(!html.contains("---"))
-    }
-
-    @Test func sharedProjectionAddsNestedLists() {
-        let html = MarkdownHTML.render("- one\n  - nested\n- two")
-        #expect(html.contains("<li>one\n<ul>\n<li>nested</li>\n</ul></li>"))
-        #expect(html.contains("<li>two</li>"))
-    }
-
-    @Test func sharedProjectionAddsListsInsideBlockQuotes() {
-        let onlyList = MarkdownHTML.render("> - one\n> - two")
-        #expect(onlyList == "<blockquote>\n<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n</blockquote>")
-
-        let withProse = MarkdownHTML.render("> intro\n>\n> - one\n>   - nested")
-        #expect(withProse.contains("<p>intro</p>"))
-        #expect(withProse.contains("<li>one\n<ul>\n<li>nested</li>\n</ul></li>"))
-    }
-
-    @Test func escapedPipesStayInsideASingleCell() {
-        let html = MarkdownHTML.render("| a | b |\n|---|---|\n| 1 | \\| |")
-        #expect(html.contains("<tr><td>1</td><td>|</td></tr>"))
-        #expect(!html.contains("<td></td>"))
-    }
-
-    @Test func sharedProjectionAddsStrikethroughAndTaskLists() {
-        let html = MarkdownHTML.render("~~gone~~\n\n- [ ] todo\n- [x] done")
-        #expect(html.contains("<del>gone</del>"))
-        #expect(html.contains("<input type=\"checkbox\" disabled> todo"))
-        #expect(html.contains("<input type=\"checkbox\" disabled checked> done"))
-    }
-
-    @Test func orderedListsKeepANonDefaultStart() {
-        let html = MarkdownHTML.render("3. three\n4. four")
-        #expect(html.contains("<ol start=\"3\">"))
-    }
-
-    @Test func hardBreaksBecomeLineBreaks() {
-        let html = MarkdownHTML.render("line  \nbreak")
-        #expect(html.contains("line<br>break"))
-    }
-
-    @Test func sourceAnchorsCoverListsTablesAndQuotes() {
-        let source = """
-            > quote
-
-            | a | b |
-            |---|---|
-            | 1 | 2 |
-
-            3. three
-            4. four
-            """
-        let html = MarkdownHTML.render(source, sourceAnchors: true)
-
-        #expect(html.contains("<blockquote data-source-line=\"1\">"))
-        #expect(html.contains("<table data-source-line=\"3\">"))
-        #expect(html.contains("<ol data-source-line=\"7\" start=\"3\">"))
-        #expect(html.contains("<li data-source-line=\"7\">three</li>"))
-        #expect(html.contains("<li data-source-line=\"8\">four</li>"))
-    }
-
-    @Test func unresolvedImagesKeepAltTextAndUnsafeLinksStayText() {
-        let html = MarkdownHTML.render("[x](javascript:alert(1)) ![alt](pic.png)")
-        #expect(!html.contains("<a "))
-        #expect(!html.contains("<img "))
-        #expect(html.contains("x alt"))
-    }
-
-    @Test func relativeImagesNeedADocumentDirectory() {
-        let source = "![alt](pic.png)"
-        let without = MarkdownHTML.render(source)
-        #expect(!without.contains("<img "))
-        #expect(without.contains("alt"))
-
-        let with = MarkdownHTML.render(
-            source, baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-        #expect(with == "<p><img src=\"pic.png\" alt=\"alt\"></p>")
-    }
-
-    @Test func absoluteAndLocalFileImagesNeedADocumentDirectory() {
-        for destination in ["/tmp/pic.png", "file:///tmp/pic.png"] {
-            let source = "![alt](\(destination))"
-            #expect(!MarkdownHTML.render(source).contains("<img "))
-
-            let html = MarkdownHTML.render(
-                source, baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-            #expect(html.contains("<img src=\"\(destination)\" alt=\"alt\">"))
-        }
-    }
-
-    @Test func formattedAltTextBecomesOneImage() {
-        let html = MarkdownHTML.render(
-            "![a **b** and `code`](pic.png)",
-            baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-
-        #expect(html == "<p><img src=\"pic.png\" alt=\"a b and code\"></p>")
-    }
-
-    @Test func adjacentImagesWithTheSameDestinationStaySeparate() {
-        let html = MarkdownHTML.render(
-            "![a](pic.png)![b](pic.png)",
-            baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-
-        #expect(html == "<p><img src=\"pic.png\" alt=\"a\"><img src=\"pic.png\" alt=\"b\"></p>")
-    }
-
-    @Test func emptyAltTextStaysEmpty() {
-        let html = MarkdownHTML.render(
-            "![](pic.png)",
-            baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-
-        #expect(html == "<p><img src=\"pic.png\" alt=\"\"></p>")
-    }
-
-    @Test func dataImagesWorkWithoutADocumentDirectory() {
-        let source = "![alt](data:image/png;base64,AAAA)"
-        let html = MarkdownHTML.render(source)
-
-        #expect(html == "<p><img src=\"data:image/png;base64,AAAA\" alt=\"alt\"></p>")
-    }
-
-    @Test func remoteAndUnsafeImageDestinationsStayAltText() {
-        let baseURL = URL(fileURLWithPath: "/tmp/docs", isDirectory: true)
-        for destination in [
-            "https://example.com/pic.png",
-            "//example.com/pic.png",
-            "javascript:alert(1)",
-            "data:text/html,hello",
-            "file://remotehost/pic.png",
-        ] {
-            let html = MarkdownHTML.render("![alt](\(destination))", baseURL: baseURL)
-            #expect(!html.contains("<img "), "unexpected image for \(destination)")
-            #expect(html.contains("alt"))
-        }
-    }
-
-    @Test func imageDestinationsAreEscapedOnce() {
-        let html = MarkdownHTML.render(
-            "![alt](pic.png?a=1&b=2)",
-            baseURL: URL(fileURLWithPath: "/tmp/docs", isDirectory: true))
-
-        #expect(html.contains("src=\"pic.png?a=1&amp;b=2\""))
-        #expect(!html.contains("&amp;amp;"))
     }
 }
 
@@ -555,5 +272,19 @@ private struct BaseURLProbeRenderer: PreviewRenderer {
     func renderHTML(from source: String, baseURL: URL?) async throws -> String {
         probe.record(baseURL)
         return "<p>\(baseURL?.lastPathComponent ?? "none")</p>"
+    }
+}
+
+@Suite("Markdown rendering host")
+struct MarkdownRenderingHostTests {
+    @Test func wrapsKitOutputWithSourceAnchorsAndPagePolicy() async throws {
+        let source = "# Heading\n\n**bold** $x^2$ ![alt](image.png)"
+        let base = URL(fileURLWithPath: "/tmp/docs", isDirectory: true)
+        let html = try await MarkdownPreviewRenderer().renderHTML(from: source, baseURL: base)
+        #expect(html == PreviewPage.wrap(body: MarkdownHTML.render(source, sourceAnchors: true, baseURL: base)))
+        #expect(html.contains(PreviewPage.contentSecurityPolicy))
+        #expect(html.contains("data-source-line=\"1\""))
+        #expect(html.contains("<msup>"))
+        #expect(html.contains("<img "))
     }
 }
