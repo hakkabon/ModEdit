@@ -488,7 +488,7 @@ struct PL0WorkbenchPane: View {
             GeometryReader { geometry in
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Earley · \(artifact.trace.count) events · reused \(artifact.reusedChartColumnCount) columns · \(artifact.forest?.nodes.count ?? 0) forest nodes · \(artifact.forest?.packedAlternativeCount ?? 0) packed alternatives")
+                        Text("Earley · \(artifact.trace.count) events · reused \(artifact.reusedChartColumnCount) columns · \(artifact.forest?.nodes.count ?? 0) forest nodes · \(artifact.forest?.nodes.filter { $0.kind == .packed }.count ?? 0) packed alternatives")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                         ForEach(artifact.trace) { event in
