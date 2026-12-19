@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "a06baf9f8123007bd73593aef10cf7d10eb4f734",
-        "version" : "0.18.5"
+        "revision" : "acdee3ff81242dba2381982300b2cc761bfe8173",
+        "version" : "0.18.6"
       }
     },
     {
