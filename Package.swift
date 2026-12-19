@@ -30,7 +30,7 @@ let package = Package(
         .package(url: "https://github.com/hakkabon/AsciiDoc-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
         .package(url: "https://github.com/hakkabon/LaTeX-LanguageKit.git", .upToNextMinor(from: "0.4.8")),
         .package(url: "https://github.com/hakkabon/BibTeX-LanguageKit.git", .upToNextMinor(from: "0.1.1")),
-        .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.18.3")),
+        .package(url: "https://github.com/hakkabon/PL0-LanguageKit.git", .upToNextMinor(from: "0.18.4")),
         .package(url: "https://github.com/hakkabon/Incremental-Parsing.git", .upToNextMinor(from: "0.33.0")),
         .package(url: "https://github.com/hakkabon/Language-Tooling.git", .upToNextMinor(from: "0.10.8")),
         .package(url: "https://github.com/hakkabon/ModEdit-Bundled-Languages.git", .upToNextMinor(from: "0.1.0")),
