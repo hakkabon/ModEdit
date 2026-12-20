@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Lexer.git",
       "state" : {
-        "revision" : "f81a435b2c0684fde4f967b08f87fc697e2b6de9",
-        "version" : "0.12.5"
+        "revision" : "5aa76178d5f9524682ad184896c5a206e7f17e7c",
+        "version" : "0.12.6"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "318f883c9e9751f8aeca165673f8f6c537bc5491",
-        "version" : "0.10.18"
+        "revision" : "7a188c4df660490859f71f8d1406d9406fa2f074",
+        "version" : "0.10.19"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "231632bc2f9530811487bf188b81276846f13e8a",
-        "version" : "0.18.8"
+        "revision" : "67646330bac84ae53fbbef211e355cb8710e528f",
+        "version" : "0.18.9"
       }
     },
     {
