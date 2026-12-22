@@ -8,13 +8,13 @@ import Testing
 @Suite("PL/0 workbench adapter", .serialized)
 struct PL0WorkbenchAdapterTests {
     @Test func projectsEngineResultsWithoutOwningParserStateInTheView() async {
-        let adapter = PL0WorkbenchAdapter(engine: .referenceLL)
+        let adapter = PL0WorkbenchAdapter(engine: .grammarLL)
         let analysis = await adapter.analyze(SourceSnapshot(
             version: 1, text: "var x; begin x := 1 end."))
 
         #expect(analysis.parse.version == 1)
         #expect(analysis.recognizers.map(\.id) == [
-            "reference-ll", "generated-slr", "earley-chart",
+            "canonical-ll", "generated-slr", "earley-chart",
         ])
         #expect(analysis.recognizers.allSatisfy { $0.accepted })
     }
@@ -47,7 +47,7 @@ struct PL0WorkbenchAdapterTests {
 
         let full = await adapter.analyze(snapshot, includeRecognizers: true)
         #expect(full.recognizers.map(\.id) == [
-            "reference-ll", "generated-slr", "earley-chart",
+            "canonical-ll", "generated-slr", "earley-chart",
         ])
         #expect(full.recognizers.allSatisfy { $0.accepted })
     }

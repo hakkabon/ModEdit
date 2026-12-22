@@ -22,7 +22,7 @@ struct PL0WorkbenchPane: View {
     @State private var selectedView = WorkbenchView.syntaxTree
     @State private var collapsedSyntaxNodes: Set<String> = []
     @State private var showsTokenColumn = false
-    @State private var selectedEngine = ParserEngine.referenceLL
+    @State private var selectedEngine = ParserEngine.grammarLL
     @State private var adapter = PL0WorkbenchAdapter()
     @State private var runtime = RuntimeState.idle
     @State private var grammarWorkbenchSession: GrammarWorkbenchHotReloadSession?

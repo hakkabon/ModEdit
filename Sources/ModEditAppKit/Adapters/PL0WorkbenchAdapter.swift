@@ -35,7 +35,7 @@ actor PL0WorkbenchAdapter {
     private var cachedVersion: UInt64?
     private var cachedAnalysis: PL0WorkbenchAnalysis?
 
-    init(engine: ParserEngine = .referenceLL) {
+    init(engine: ParserEngine = .grammarLL) {
         let editing = PL0LanguageSession(engine: engine)
         session = editing
     }
@@ -72,9 +72,9 @@ actor PL0WorkbenchAdapter {
         let lr = LRPL0Parser().recognize(input)
         let earley = EarleyPL0Parser().recognize(input)
         return [
-            .init(id: "reference-ll", name: "Reference LL",
+            .init(id: "canonical-ll", name: "Canonical LL",
                   accepted: parse.diagnostics.isEmpty,
-                  detail: "normalized CST and recovery oracle"),
+                  detail: "canonical editing syntax, recovery and bindings"),
             .init(id: "generated-slr", name: "Generated SLR(1)",
                   accepted: lr.accepted,
                   detail: "\(lr.configurationCount) actions · stack \(lr.maximumFrontierSize) · consumed \(lr.consumedTokenCount)"),

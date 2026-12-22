@@ -9,8 +9,10 @@ import Testing
 @MainActor
 struct PL0EditorVisualizationTests {
     @Test func parseResultProjectsProblemsAndBothRecoveryKinds() {
+        // Exercise parser repairs with lexically valid garbage. Lexical faults
+        // may provide diagnostics without a validated insertion/deletion repair.
         let result = PL0Frontend().parse(SourceSnapshot(
-            version: 7, text: "var x; begin x := @ 1; if odd x x := 2 end."))
+            version: 7, text: "var x; begin 123; if odd x x := 2 end."))
         let visualization = PL0EditorVisualization(result: result)
 
         #expect(visualization.version == 7)
@@ -40,7 +42,7 @@ struct PL0EditorVisualizationTests {
     }
 
     @Test func temporaryAttributesVisualizeProblemsWithoutChangingStorage() throws {
-        let source = "var x; if odd @ 1 x := 1."
+        let source = "var x; begin 123; if odd x x := 1 end."
         let harness = makeHarness(text: source)
         let result = PL0Frontend().parse(SourceSnapshot(
             version: harness.model.textRevision, text: source))

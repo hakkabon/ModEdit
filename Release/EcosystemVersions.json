@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-16",
+  "snapshotDate": "2026-12-22",
   "repositoryRoot": "https://github.com/hakkabon",
   "note": "Current published tags for the ModEdit ecosystem. This is a tag snapshot, not a compatibility guarantee; Grammar-Workbench/Packaging/EcosystemCompatibility.json remains the downstream compatibility lock.",
   "knownModEditDrift": {
@@ -35,7 +35,7 @@
     {"name":"Lexer","swiftPMIdentity":"lexer","tag":"0.12.6","layer":0,"role":"foundation","directDependency":false},
     {"name":"Parser","swiftPMIdentity":"parser","tag":"0.12.5","layer":0,"role":"foundation","directDependency":true},
 
-    {"name":"LL-Parsing","swiftPMIdentity":"ll-parsing","tag":"0.5.4","layer":1,"role":"engine","directDependency":false},
+    {"name":"LL-Parsing","swiftPMIdentity":"ll-parsing","tag":"0.5.14","layer":1,"role":"engine","directDependency":false},
     {"name":"LR-Parsing","swiftPMIdentity":"lr-parsing","tag":"0.8.3","layer":1,"role":"engine","directDependency":false},
     {"name":"Earley-Parser","swiftPMIdentity":"earley-parser","tag":"0.10.9","layer":1,"role":"engine","directDependency":false},
     {"name":"Earley-TableParser","swiftPMIdentity":"earley-tableparser","tag":"0.3.3","layer":1,"role":"engine","directDependency":false},
@@ -56,7 +56,7 @@
     {"name":"Org-LanguageKit","swiftPMIdentity":"org-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"AsciiDoc-LanguageKit","swiftPMIdentity":"asciidoc-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.18.12","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.19.0","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.10.19","layer":3,"role":"language-kit","directDependency":true},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Grammar-LanguageKit","swiftPMIdentity":"grammar-languagekit","tag":"0.3.1","layer":3,"role":"language-kit","directDependency":true},
