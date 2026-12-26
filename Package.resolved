@@ -1,5 +1,5 @@
 {
-  "originHash" : "51a2b77d7c8ce98217a3855050b7d954a1d794654dc81ed9c200cb6fd4d1af32",
+  "originHash" : "4d52bf53c6094e34bc9627d8ed2008eb015f18501227ad6303adbf7385df2347",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "baec651611d12acdc0de3e7fec9f7048973f218b",
-        "version" : "0.19.12"
+        "revision" : "0ac5c3a2e43f086fe80f2fe076843954f5bc02ed",
+        "version" : "0.19.13"
       }
     },
     {
