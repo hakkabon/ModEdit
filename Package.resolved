@@ -1,5 +1,5 @@
 {
-  "originHash" : "b41bb4d3a9e6103cb1bd3b0d8ef1dd888808302fced97697b55e663eb5e6d352",
+  "originHash" : "ff12a5f8fdf6f808989e5f26af409351fd819c2c9a67a8043ba706131a6dcbfb",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Language-Tooling.git",
       "state" : {
-        "revision" : "f84eb50204fbc1456097b00925c0534f9ab1a5b8",
-        "version" : "0.10.9"
+        "revision" : "dd3ea81178934cf2843f3cb9245d140da1a6e390",
+        "version" : "0.10.10"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "8d564e592201049ca9a7795850cea98679d0fe30",
-        "version" : "0.10.21"
+        "revision" : "093537b6cac5a46d30ba67c3cd9cdce902fbfba1",
+        "version" : "0.10.22"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "3771711738beb69c077d48bbed8eed5d4c968872",
-        "version" : "0.19.11"
+        "revision" : "baec651611d12acdc0de3e7fec9f7048973f218b",
+        "version" : "0.19.12"
       }
     },
     {
