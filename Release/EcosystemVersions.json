@@ -5,8 +5,8 @@
   "note": "Current published tags for the ModEdit ecosystem. This is a tag snapshot, not a compatibility guarantee; Grammar-Workbench/Packaging/EcosystemCompatibility.json remains the downstream compatibility lock.",
   "knownModEditDrift": {
     "incremental-parsing": {
-      "resolved": "0.33.1",
-      "reason": "Published dependencies constrain Incremental-Parsing to 0.33.x. ModEdit uses the compatible 0.33.1 patch release."
+      "resolved": "0.33.2",
+      "reason": "Published dependencies constrain Incremental-Parsing to 0.33.x. ModEdit uses the compatible 0.33.2 patch release."
     }
   },
   "externalDependencies": [
@@ -56,8 +56,8 @@
     {"name":"Org-LanguageKit","swiftPMIdentity":"org-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"AsciiDoc-LanguageKit","swiftPMIdentity":"asciidoc-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"BibTeX-LanguageKit","swiftPMIdentity":"bibtex-languagekit","tag":"0.1.1","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.19.16","layer":3,"role":"language-kit","directDependency":true},
-    {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.10.29","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"PL0-LanguageKit","swiftPMIdentity":"pl0-languagekit","tag":"0.19.17","layer":3,"role":"language-kit","directDependency":true},
+    {"name":"Pascal-LanguageKit","swiftPMIdentity":"pascal-languagekit","tag":"0.10.30","layer":3,"role":"language-kit","directDependency":true},
     {"name":"JSON-LanguageKit","swiftPMIdentity":"json-languagekit","tag":"0.2.2","layer":3,"role":"language-kit","directDependency":true},
     {"name":"Grammar-LanguageKit","swiftPMIdentity":"grammar-languagekit","tag":"0.3.1","layer":3,"role":"language-kit","directDependency":true},
     {"name":"ModEdit-Bundled-Languages","swiftPMIdentity":"modedit-bundled-languages","tag":"0.1.0","layer":3,"role":"language-kit","directDependency":true},
