@@ -1,5 +1,5 @@
 {
-  "originHash" : "a9f3c0b71f788faa973b06a7cd54ecba5be0710814b6a5a5dd6cdad34cff67f2",
+  "originHash" : "e264d6926809621db77560ac9fee34ae706ea2af447f68d512dce624e3940244",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Incremental-Parsing.git",
       "state" : {
-        "revision" : "d4995a0efaa386b7e678118d4ab747aaf089b2d0",
-        "version" : "0.33.0"
+        "revision" : "014c116e42d70dcc7b3faa24a27c5f50e6995f3f",
+        "version" : "0.33.1"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "09cf65e05c6ca286af78653f8b71db517fefc0a4",
-        "version" : "0.10.27"
+        "revision" : "4eb66e8c3e27181dd6322ed69959d4f9744181fd",
+        "version" : "0.10.28"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "7ff7bc43d4011b1ed9a814c7904c2f8ee11bd64d",
-        "version" : "0.19.14"
+        "revision" : "57c5279f248c3414aa2abd41320dead042319f28",
+        "version" : "0.19.15"
       }
     },
     {
