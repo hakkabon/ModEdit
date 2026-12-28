@@ -1,5 +1,5 @@
 {
-  "originHash" : "a31f971f372def1677ab584df115328edaaa1259e378848dbde8e6f3fac28ead",
+  "originHash" : "d34250981aa853739bd83a04ea05825169e52ad2be83c944e00a673ed4d2d53c",
   "pins" : [
     {
       "identity" : "asciidoc-languagekit",
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "e730ca56f1d82177da5b30607a8cc239e84b7636",
-        "version" : "0.10.34"
+        "revision" : "60311d344d3d939fa46a377083057cdc8f9d76bd",
+        "version" : "0.10.35"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "e10e50dbc29df517aab8f9546bde7b25fdceecad",
-        "version" : "0.19.28"
+        "revision" : "375753d75f39380252d2463abf8957cb2e20c93a",
+        "version" : "0.19.29"
       }
     },
     {
