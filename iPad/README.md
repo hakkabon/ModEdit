@@ -1,8 +1,9 @@
 # Native iPad editor
 
-The iPadOS 17 client supports **Markdown and DOT**. In the native document
-browser, choose Create Document and then **Markdown document** or **DOT graph**.
-Open existing `.md`, `.markdown`, `.mdown`, `.dot` and `.gv` files from Files.
+The iPadOS 17 client supports **Markdown, DOT and Pascal**. In the native document
+browser, choose Create Document and then **Markdown document**, **DOT graph** or
+**Pascal source**. Open existing `.md`, `.markdown`, `.mdown`, `.dot`, `.gv`,
+`.pas` and `.p` files from Files.
 Unknown text extensions retain the original DOT fallback. TextIO detects the
 encoding and byte-order mark; saves preserve them. New documents use UTF-8.
 
@@ -40,6 +41,14 @@ vector PDF. Export is enabled only when its graph matches the source generation.
 During an invalid edit, the previous graph can remain visible, but its source
 links and export are disabled. DOT retains the desktop graph/source limits.
 
+## Pascal source editing
+
+The source editor uses the desktop Pascal provider for highlighting and live
+diagnostics. Tap a diagnostic in **Problems** to select its source range, or
+apply a repair from the same pane. Repairs participate in native undo and redo.
+Pascal uses the full editor width and saves through the same document browser
+as Markdown and DOT.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced
@@ -58,8 +67,8 @@ in narrow windows. Preview and Problems can each be hidden.
 ## Build and test
 
 Xcode 16.3 or newer and iPadOS 17 or newer are required. The local ModEdit package
-resolves published GitHub dependencies; no package edits or deployment overrides
-are needed.
+resolves GitHub dependencies. A clean iPad build requires the Pascal-LanguageKit
+release with an explicit iOS deployment target in its package manifest.
 
 ```sh
 scripts/build-ipad.sh
@@ -68,7 +77,9 @@ scripts/build-ipad.sh 'platform=iOS Simulator,id=YOUR-IPAD-SIMULATOR-ID' test
 ```
 
 The UI suite exercises DOT creation/repair/save/reopen and Markdown creation,
-metadata diagnostics, preview, repair, undo/redo, save and reopen. Core tests also
+metadata diagnostics, preview, repair, undo/redo, save and reopen. The Pascal
+test covers live errors, a provider repair, undo/redo and saving and reopening
+a `.pas` file. Core tests also
 cover Unicode/CRLF ranges, canonically equivalent source spellings, incremental
 versus fresh preview, unchanged revisions, and atomic rejection of stale edits.
 

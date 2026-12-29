@@ -3,6 +3,7 @@ import DOTRendering
 import DOTLanguage
 import IncrementalParsing
 import LanguageTooling
+import PascalLanguage
 import SwiftUI
 
 /// Presentation state belongs to the native client. Every request has its own
@@ -17,7 +18,8 @@ final class PadAnalysis: ObservableObject {
     @Published private(set) var message: String?
     @Published private(set) var drawingGeneration: UInt64?
     @Published private(set) var html: String?
-    private let document = LanguageToolingDocument(provider: DOTProvider())
+    private let dot = LanguageToolingDocument(provider: DOTProvider())
+    private let pascal = LanguageToolingDocument(provider: PascalProvider())
     private let markdown = MarkdownAuthoringSession()
     private let graphSession = DOTProviderSession()
     private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
@@ -46,6 +48,7 @@ final class PadAnalysis: ObservableObject {
                         message = html == nil ? "Preview exceeds the source-length limit." : nil
                         sourceGeneration = generation
                     } else {
+                        let document = format == .pascal ? pascal : dot
                         let previous = await document.snapshot
                         let change = try EditorSourceTransition.change(from: previous, to: snapshot)
                         let result = try await document.update(snapshot, change: change)
@@ -54,6 +57,7 @@ final class PadAnalysis: ObservableObject {
                         analysis = result
                         tokens = result.tokens
                         sourceGeneration = generation
+                        guard format == .dot else { return }
                         guard text.utf16.count <= DOTPreviewLimits.maximumSourceLength else {
                             message = "Preview is limited to 65,536 UTF-16 units."
                             return

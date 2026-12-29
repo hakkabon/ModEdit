@@ -8,7 +8,7 @@ import UIKit
 final class PadFileDocument: UIDocument, @unchecked Sendable {
     nonisolated let store: EditorTextDocument<PadFormat, [PadFormat]>
     override init(fileURL url: URL) {
-        store = .init(registry: [.dot, .markdown], format: .forURL(url))
+        store = .init(registry: [.dot, .markdown, .pascal], format: .forURL(url))
         super.init(fileURL: url)
     }
     nonisolated override func load(fromContents contents: Any, ofType typeName: String?) throws {
@@ -82,7 +82,7 @@ struct PadDocumentBrowser: UIViewControllerRepresentable {
     let incoming: PadOpenRequest?
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIViewController(context: Context) -> UIDocumentBrowserViewController {
-        let browser = UIDocumentBrowserViewController(forOpening: [.markdownSource, .dotSource, .data])
+        let browser = UIDocumentBrowserViewController(forOpening: [.markdownSource, .dotSource, .pascalSource, .data])
         browser.allowsDocumentCreation = true
         browser.allowsPickingMultipleItems = false
         browser.delegate = context.coordinator
@@ -116,7 +116,8 @@ struct PadDocumentBrowser: UIViewControllerRepresentable {
         func documentBrowser(_ controller: UIDocumentBrowserViewController,
                              didRequestDocumentCreationWithHandler handler: @escaping (URL?, UIDocumentBrowserViewController.ImportMode) -> Void) {
             let sheet = UIAlertController(title: "New document", message: nil, preferredStyle: .actionSheet)
-            for (name, format, ext) in [("Markdown document", PadFormat.markdown, "md"), ("DOT graph", .dot, "dot")] {
+            for (name, format, ext) in [("Markdown document", PadFormat.markdown, "md"), ("DOT graph", .dot, "dot"),
+                                        ("Pascal source", .pascal, "pas")] {
                 sheet.addAction(UIAlertAction(title: name, style: .default) { _ in
                     do {
                         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -25,7 +25,7 @@ struct PadEditor: View {
             // a multitasking window changes between regular and narrow widths.
             editorLayout {
                 source
-                if showPreview {
+                if format != .pascal && showPreview {
                     Color.secondary.opacity(0.25)
                         .frame(width: sizeClass == .regular ? 1 : nil,
                                height: sizeClass == .regular ? nil : 1)
@@ -47,8 +47,10 @@ struct PadEditor: View {
                 Button { showProblems.toggle() } label: {
                     Label("Problems", systemImage: "exclamationmark.bubble")
                 }
-                Button { showPreview.toggle() } label: {
-                    Label("Preview", systemImage: "sidebar.right")
+                if format != .pascal {
+                    Button { showPreview.toggle() } label: {
+                        Label("Preview", systemImage: "sidebar.right")
+                    }
                 }
             }
         }
@@ -148,7 +150,7 @@ struct PadEditor: View {
                             .buttonStyle(.plain)
                         }
                         ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
-                            if format == .dot || MarkdownAuthoringSession.replacement(for: edit) != nil {
+                            if replacement(edit) != nil {
                                 Button(repairTitle(edit)) { apply(edit) }
                                     .disabled(textActions.isComposing)
                             }
@@ -165,14 +167,16 @@ struct PadEditor: View {
     private func repairTitle(_ edit: LanguageProviderRecoveryEdit) -> String {
         switch edit.action {
         case .insert(let text, _): "Insert “\(text)”"
+        case .replace(_, let range, let text) where range.length == 0: "Insert “\(text)”"
         case .replace(let old, _, let text): "Replace “\(old)” with “\(text)”"
         case .delete(let text, _): "Remove “\(text)”"
         case .skip: "Remove unexpected text"
         }
     }
 
-    private func replacement(_ edit: LanguageProviderRecoveryEdit) -> String {
-        switch edit.action {
+    private func replacement(_ edit: LanguageProviderRecoveryEdit) -> String? {
+        if format == .markdown { return MarkdownAuthoringSession.replacement(for: edit) }
+        return switch edit.action {
         case .insert(let text, _), .replace(_, _, let text): text
         case .delete, .skip: ""
         }
@@ -183,11 +187,7 @@ struct PadEditor: View {
               services.analysis?.recoveryEdits.contains(edit) == true else { return }
         let range = NSRange(location: edit.range.location, length: edit.range.length)
         guard NSMaxRange(range) <= (text as NSString).length else { return }
-        let value: String
-        if format == .markdown {
-            guard let spelling = MarkdownAuthoringSession.replacement(for: edit) else { return }
-            value = spelling
-        } else { value = replacement(edit) }
+        guard let value = replacement(edit) else { return }
         textActions.replace(range, with: value, expectedSource: snapshot.text)
     }
 }

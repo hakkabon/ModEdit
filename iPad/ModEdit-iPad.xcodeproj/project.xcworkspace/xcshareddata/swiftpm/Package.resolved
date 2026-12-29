@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Grammar.git",
       "state" : {
-        "revision" : "29218dde4b62a7fe8b3871788ebb2f3e536d3209",
-        "version" : "0.9.2"
+        "revision" : "4fd1572e292d2000dae315cffdb3f43b7ac53992",
+        "version" : "0.9.4"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Incremental-Parsing.git",
       "state" : {
-        "revision" : "d4995a0efaa386b7e678118d4ab747aaf089b2d0",
-        "version" : "0.33.0"
+        "revision" : "fb42c384cc55e0c7f41cd5c149227f304ef0f4f9",
+        "version" : "0.33.2"
       }
     },
     {
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Language-Tooling.git",
       "state" : {
-        "revision" : "903be05a3f1c3299c0e02bc92902b284f53d4870",
-        "version" : "0.10.8"
+        "revision" : "901a2f3bb8b9049e883dfeff26e0cf6eeadd4eaf",
+        "version" : "0.10.12"
       }
     },
     {
@@ -177,8 +177,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LL-Parsing.git",
       "state" : {
-        "revision" : "cb877e01ab05aa94679d38b71dff90a3ccf86f19",
-        "version" : "0.5.4"
+        "revision" : "dc3ea4806746347138719a6247b16b51f8f9d668",
+        "version" : "0.5.14"
       }
     },
     {
@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/LR-Parsing.git",
       "state" : {
-        "revision" : "b33c39719ebee5d944b6c8a08955e271c3e49715",
-        "version" : "0.8.3"
+        "revision" : "14f6563485b013cb4d8c5d97289cf5306fbc0a24",
+        "version" : "0.8.4"
       }
     },
     {
@@ -222,8 +222,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Parser.git",
       "state" : {
-        "revision" : "3b377df1d1eb367be08e7fbd2e1878a32ec40972",
-        "version" : "0.12.5"
+        "revision" : "c4fb240d4bc491769374c4e64cb66d4542d94199",
+        "version" : "0.12.6"
       }
     },
     {
@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "7a188c4df660490859f71f8d1406d9406fa2f074",
-        "version" : "0.10.19"
+        "revision" : "e2bc5ee7a7dd4e7e57c3eb41d9d534dec2b83c47",
+        "version" : "0.10.38"
       }
     },
     {
@@ -240,8 +240,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/PL0-LanguageKit.git",
       "state" : {
-        "revision" : "8a308682e47a9f64b426c971a1d0d7a16953a79a",
-        "version" : "0.18.12"
+        "revision" : "cf216c5a8fb33ba94781a64f4fe3ec7fce292734",
+        "version" : "0.19.30"
       }
     },
     {

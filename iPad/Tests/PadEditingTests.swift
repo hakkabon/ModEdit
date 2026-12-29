@@ -70,6 +70,48 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalRepairUndoRedoAndReopen() throws {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        let noProblems = app.staticTexts["No problems"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+
+        let broken = "program Trial;\nbegin\nend"
+        replaceText(in: editor, app: app, with: broken)
+        XCTAssertEqual(editor.value as? String, broken)
+        let repair = app.buttons["Insert “.”"]
+        XCTAssertTrue(repair.waitForExistence(timeout: 15), app.debugDescription)
+        repair.tap()
+        let repaired = broken + "."
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertTrue(repair.waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+
+        let title = (app.navigationBars.firstMatch.identifier as NSString).deletingPathExtension
+        app.buttons["CloseDocument"].tap()
+        // Files may display the extension as part of the Pascal filename.
+        let saved = app.cells.matching(NSPredicate(format: "identifier IN %@",
+            [title + ", pas", title + ".pas, pas"])).firstMatch
+        guard saved.waitForExistence(timeout: 20) else {
+            return XCTFail(app.debugDescription)
+        }
+        saved.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
