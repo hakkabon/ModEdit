@@ -87,6 +87,10 @@ ranges. Tapping an entry navigates to that range. Missing tokens also appear
 as dimmed inline hints in the source editor. Tap a hint to apply its provider
 repair, or use **Problems**. Undo restores the original source and its hint.
 
+Pascal diagnostics are underlined at their reported source ranges. Tap an
+underline to open **Problems** and select its diagnostic. Tap a Problems
+row to reveal the same source range.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced

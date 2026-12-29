@@ -41,6 +41,10 @@ private final class PadPascalTextView: UITextView {
     private var hints: [PadRecoveryHint] = []
     private var hintButtons: [UIButton] = []
     var applyRecoveryHint: ((LanguageProviderRecoveryEdit) -> Void)?
+    var revealDiagnostic: ((LanguageProviderDiagnostic) -> Void)?
+    private var diagnostics: [LanguageProviderDiagnostic] = []
+    private var activeDiagnosticID: String?
+    private var underlines: [String: [UIButton]] = [:]
     private var folded: [NSRange] = []
     private let hintFont = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     var ghostLaneHeight: CGFloat { ceil(hintFont.lineHeight) + 2 }
@@ -72,6 +76,77 @@ private final class PadPascalTextView: UITextView {
         setNeedsLayout()
     }
 
+    func setDiagnostics(_ diagnostics: [LanguageProviderDiagnostic], activeID: String?) {
+        guard diagnostics != self.diagnostics || activeID != activeDiagnosticID else { return }
+        if diagnostics != self.diagnostics {
+            underlines.values.flatMap { $0 }.forEach { $0.removeFromSuperview() }
+            underlines.removeAll()
+            self.diagnostics = diagnostics
+        }
+        activeDiagnosticID = activeID
+        setNeedsLayout()
+    }
+
+    private func underlineRects(for range: SourceRange) -> [CGRect] {
+        guard markedTextRange == nil, range.upperBound <= textStorage.length,
+              !folded.contains(where: {
+                  NSLocationInRange(range.location, $0) ||
+                    NSIntersectionRange($0, NSRange(location: range.location, length: range.length)).length > 0
+              }),
+              let start = position(from: beginningOfDocument, offset: range.location) else { return [] }
+        if range.isEmpty {
+            let caret = caretRect(for: start)
+            return [CGRect(x: max(textContainerInset.left, caret.minX - 8),
+                           y: caret.minY, width: 8, height: caret.height)]
+        }
+        guard let end = position(from: start, offset: range.length),
+              let span = textRange(from: start, to: end) else { return [] }
+        return selectionRects(for: span).map(\.rect)
+    }
+
+    private func layoutDiagnosticUnderlines() {
+        let lineHeight = font?.lineHeight ?? 18
+        for diagnostic in diagnostics {
+            let rects = underlineRects(for: diagnostic.range).filter { $0.width > 0 && $0.intersects(bounds) }
+            var buttons = underlines[diagnostic.id, default: []]
+            while buttons.count < rects.count {
+                let button = UIButton(type: .custom)
+                button.accessibilityIdentifier = "PascalDiagnostic-\(diagnostic.id)"
+                button.accessibilityLabel = diagnostic.message
+                button.accessibilityHint = "Shows this diagnostic in Problems"
+                button.addAction(UIAction { [weak self] _ in
+                    guard let self, markedTextRange == nil, diagnostics.contains(diagnostic) else { return }
+                    revealDiagnostic?(diagnostic)
+                }, for: .touchUpInside)
+                // A small hit area sits at the baseline so taps on the text
+                // itself still use UITextView’s normal caret placement.
+                let stroke = CALayer()
+                stroke.name = "Diagnostic underline"
+                button.layer.addSublayer(stroke)
+                addSubview(button)
+                buttons.append(button)
+            }
+            underlines[diagnostic.id] = buttons
+            for (index, button) in buttons.enumerated() {
+                button.isHidden = index >= rects.count
+                guard index < rects.count else { continue }
+                let rect = rects[index]
+                let bottom = min(rect.maxY, rect.minY + lineHeight)
+                button.frame = CGRect(x: rect.minX, y: bottom - 6, width: rect.width, height: 9)
+                let color: UIColor = switch diagnostic.severity {
+                case .error: .systemRed
+                case .warning: .systemOrange
+                default: .systemBlue
+                }
+                let weight: CGFloat = activeDiagnosticID == diagnostic.id ? 3 : 2
+                if let stroke = button.layer.sublayers?.first(where: { $0.name == "Diagnostic underline" }) {
+                    stroke.frame = CGRect(x: 0, y: 6 - weight, width: rect.width, height: weight)
+                    stroke.backgroundColor = color.resolvedColor(with: traitCollection).cgColor
+                }
+            }
+        }
+    }
+
     func needsGhostLane(in range: NSRange) -> Bool {
         hints.contains { NSLocationInRange($0.offset, range) && needsGhostLane(at: $0.offset) }
     }
@@ -84,6 +159,7 @@ private final class PadPascalTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        layoutDiagnosticUnderlines()
         // Buttons are scroll-content adornments. Text storage and the native
         // selection stay in original source coordinates.
         for (hint, button) in zip(hints, hintButtons) {
@@ -167,6 +243,9 @@ struct PadTextView: UIViewRepresentable {
     let foldedRanges: [NSRange]
     let recoveryHints: [PadRecoveryHint]
     let applyRecoveryHint: (LanguageProviderRecoveryEdit) -> Void
+    let diagnostics: [LanguageProviderDiagnostic]
+    let activeDiagnosticID: String?
+    let revealDiagnostic: (LanguageProviderDiagnostic) -> Void
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -187,6 +266,9 @@ struct PadTextView: UIViewRepresentable {
             context.coordinator.pascalView = pascalView
             pascalView.applyRecoveryHint = { [weak coordinator = context.coordinator] edit in
                 coordinator?.parent.applyRecoveryHint(edit)
+            }
+            pascalView.revealDiagnostic = { [weak coordinator = context.coordinator] diagnostic in
+                coordinator?.parent.revealDiagnostic(diagnostic)
             }
             view = pascalView
         } else {
@@ -218,12 +300,14 @@ struct PadTextView: UIViewRepresentable {
         // before styling. SwiftUI may deliver older model values mid-composition.
         guard view.markedTextRange == nil else {
             context.coordinator.pascalView?.setRecoveryHints([], folded: foldedRanges)
+            context.coordinator.pascalView?.setDiagnostics([], activeID: nil)
             return
         }
         let textChanged = !view.text.utf8.elementsEqual(text.utf8)
         if textChanged { view.text = text; view.undoManager?.removeAllActions() }
         context.coordinator.updateFolds(foldedRanges, in: view)
         context.coordinator.pascalView?.setRecoveryHints(recoveryHints, folded: foldedRanges)
+        context.coordinator.pascalView?.setDiagnostics(diagnostics, activeID: activeDiagnosticID)
         let range = NSRange(location: min(selection.location, view.textStorage.length),
                             length: min(selection.length, max(0, view.textStorage.length - selection.location)))
         if view.selectedRange != range {
@@ -369,6 +453,7 @@ struct PadTextView: UIViewRepresentable {
             guard !updating else { return }
             if !parent.text.utf8.elementsEqual(view.text.utf8) {
                 pascalView?.setRecoveryHints([], folded: [])
+                pascalView?.setDiagnostics([], activeID: nil)
                 updateFolds([], in: view)
                 parent.text = view.text
             }

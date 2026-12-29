@@ -639,6 +639,48 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalDiagnosticUnderlineOpensMatchingProblem() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "program Demo; + type R = record Value: integer end; var x: R; begin x.Value := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+
+        let underline = app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard underline.waitForExistence(timeout: 15), problem.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(underline.label, problem.label)
+        let toggle = app.buttons["ToggleProblems"]
+        if toggle.exists {
+            toggle.tap()
+        } else {
+            app.buttons["more"].tap()
+            let problems = app.buttons["Problems"]
+            guard problems.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+            problems.tap()
+        }
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 10))
+
+        let screenshot = XCTAttachment(screenshot: editor.screenshot())
+        screenshot.name = "Pascal diagnostic underline on skipped operator"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        underline.tap()
+        let selectedProblem = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.0", "Selected problem")).firstMatch
+        guard selectedProblem.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, broken)
+
+        // Typing proves that the tap selected only the provider's reported span.
+        editor.typeText(" ")
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "+", with: " "))
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15))
+        XCTAssertTrue(underline.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

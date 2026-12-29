@@ -22,6 +22,7 @@ struct PadEditor: View {
     @State private var showFoldUnavailable = false
     @State private var showExpansionUnavailable = false
     @State private var showProblems = true
+    @State private var activeProblemID: String?
     @State private var lookingUpPascalLocation = false
     @State private var sourceLocations: SourceLocations?
     @State private var syntaxPresentation: PadSyntaxPresentation?
@@ -103,6 +104,7 @@ struct PadEditor: View {
         .onChange(of: generation) { _, _ in
             foldedRanges = []
             stickyRoutine = nil
+            activeProblemID = nil
         }
         .onChange(of: selection) { _, range in
             foldedRanges.removeAll {
@@ -205,6 +207,7 @@ struct PadEditor: View {
             Button { showProblems.toggle() } label: {
                 Label("Problems", systemImage: "exclamationmark.bubble")
             }
+            .accessibilityIdentifier("ToggleProblems")
             if format != .pascal {
                 Button { showPreview.toggle() } label: {
                     Label("Preview", systemImage: "sidebar.right")
@@ -581,6 +584,9 @@ struct PadEditor: View {
                     supportsFolding: format == .pascal,
                     foldedRanges: activeFolds, recoveryHints: pascalRecoveryHints,
                     applyRecoveryHint: apply,
+                    diagnostics: format == .pascal && services.sourceGeneration == currentGeneration()
+                        ? services.analysis?.diagnostics ?? [] : [],
+                    activeDiagnosticID: activeProblemID, revealDiagnostic: revealProblem,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -632,27 +638,44 @@ struct PadEditor: View {
         VStack(alignment: .leading) {
             Text("Problems").font(.headline)
             if services.sourceGeneration == currentGeneration(), let analysis = services.analysis {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(analysis.diagnostics) { diagnostic in
-                            Button(diagnostic.message) {
-                                selection = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(analysis.diagnostics) { diagnostic in
+                                let selected = activeProblemID == diagnostic.id
+                                Button(diagnostic.message) { revealProblem(diagnostic) }
+                                    .buttonStyle(.plain)
+                                    .background(selected ? Color.accentColor.opacity(0.22) : .clear)
+                                    .accessibilityIdentifier("Problem-\(diagnostic.id)")
+                                    .accessibilityAddTraits(selected ? .isSelected : [])
+                                    .accessibilityValue(selected ? "Selected problem" : "")
+                                    .id(diagnostic.id)
                             }
-                            .buttonStyle(.plain)
-                        }
-                        ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
-                            if replacement(edit) != nil {
-                                Button(repairTitle(edit)) { apply(edit) }
-                                    .disabled(textActions.isComposing)
+                            ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
+                                if replacement(edit) != nil {
+                                    Button(repairTitle(edit)) { apply(edit) }
+                                        .disabled(textActions.isComposing)
+                                }
                             }
-                        }
-                        if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                            if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .onChange(of: activeProblemID, initial: true) { _, id in
+                        if let id { proxy.scrollTo(id, anchor: .top) }
+                    }
                 }
             } else {
                 Text("Checking…").foregroundStyle(.secondary)
             }
         }.padding()
+    }
+
+    private func revealProblem(_ diagnostic: LanguageProviderDiagnostic) {
+        guard services.sourceGeneration == currentGeneration(), !textActions.isComposing,
+              services.analysis?.diagnostics.contains(diagnostic) == true else { return }
+        showProblems = true
+        activeProblemID = diagnostic.id
+        selection = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
     }
 
     private func repairTitle(_ edit: LanguageProviderRecoveryEdit) -> String {
