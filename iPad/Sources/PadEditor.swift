@@ -9,6 +9,7 @@ struct PadEditor: View {
     let format: PadFormat
     let snapshot: SourceSnapshot
     let currentGeneration: () -> UInt64
+    let diagnosticExcerpt: (NSRange, UInt64) -> DiagnosticSourceExcerpt?
     private var generation: UInt64 { snapshot.revision.rawValue }
     let documentName: String
     @StateObject private var services = PadAnalysis()
@@ -642,13 +643,7 @@ struct PadEditor: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(analysis.diagnostics) { diagnostic in
-                                let selected = activeProblemID == diagnostic.id
-                                Button(diagnostic.message) { revealProblem(diagnostic) }
-                                    .buttonStyle(.plain)
-                                    .background(selected ? Color.accentColor.opacity(0.22) : .clear)
-                                    .accessibilityIdentifier("Problem-\(diagnostic.id)")
-                                    .accessibilityAddTraits(selected ? .isSelected : [])
-                                    .accessibilityValue(selected ? "Selected problem" : "")
+                                problemRow(diagnostic)
                                     .id(diagnostic.id)
                             }
                             ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
@@ -660,6 +655,7 @@ struct PadEditor: View {
                             if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .accessibilityIdentifier("PadProblemsList")
                     .onChange(of: activeProblemID, initial: true) { _, id in
                         if let id { proxy.scrollTo(id, anchor: .top) }
                     }
@@ -668,6 +664,23 @@ struct PadEditor: View {
                 Text("Checking…").foregroundStyle(.secondary)
             }
         }.padding()
+    }
+
+    @ViewBuilder
+    private func problemRow(_ diagnostic: LanguageProviderDiagnostic) -> some View {
+        let selected = activeProblemID == diagnostic.id
+        let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
+        if format == .pascal, let excerpt = diagnosticExcerpt(range, generation) {
+            PadDiagnosticRow(diagnostic: diagnostic, excerpt: excerpt, documentName: documentName,
+                             selected: selected, reveal: { revealProblem(diagnostic) })
+        } else {
+            Button(diagnostic.message) { revealProblem(diagnostic) }
+                .buttonStyle(.plain)
+                .background(selected ? Color.accentColor.opacity(0.22) : .clear)
+                .accessibilityIdentifier("Problem-\(diagnostic.id)")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityValue(selected ? "Selected problem" : "")
+        }
     }
 
     private func revealProblem(_ diagnostic: LanguageProviderDiagnostic) {

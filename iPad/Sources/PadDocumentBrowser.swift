@@ -68,6 +68,9 @@ private struct PadDocumentScreen: View {
                       format: model.file.store.content.format,
                       snapshot: .init(text: model.content.text, revision: .init(model.content.generation)),
                       currentGeneration: { model.file.store.textGeneration },
+                      diagnosticExcerpt: { range, generation in
+                          model.file.store.diagnosticExcerpt(in: range, ifGeneration: generation)
+                      },
                       documentName: model.file.fileURL.lastPathComponent)
                 .navigationTitle(model.file.fileURL.lastPathComponent)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Documents", action: close).accessibilityIdentifier("CloseDocument") } }

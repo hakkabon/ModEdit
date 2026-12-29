@@ -1,0 +1,95 @@
+import IncrementalParsing
+import ModEditCore
+import SwiftUI
+
+/// The shared excerpt owns clipping, tab expansion and source coordinates.
+struct PadDiagnosticRow: View {
+    let diagnostic: LanguageProviderDiagnostic
+    let excerpt: DiagnosticSourceExcerpt
+    let documentName: String
+    let selected: Bool
+    let reveal: () -> Void
+
+    private var severity: (title: String, color: Color) {
+        switch diagnostic.severity {
+        case .error: ("error", .red)
+        case .warning: ("warning", .orange)
+        case .information: ("info", .secondary)
+        }
+    }
+
+    private var sourceLocation: String { "--> \(documentName):\(excerpt.line):\(excerpt.column)" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Button(action: reveal) {
+                VStack(alignment: .leading, spacing: 3) {
+                    (Text("\(severity.title): ").bold().foregroundColor(severity.color)
+                        + Text(diagnostic.message))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(sourceLocation)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(diagnostic.message)
+            .accessibilityHint("\(severity.title), \(sourceLocation)")
+            .accessibilityIdentifier("Problem-\(diagnostic.id)")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityValue(selected ? "Selected problem" : "")
+
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(excerpt.lines.enumerated()), id: \.element.number) { index, line in
+                        if index > 0, line.number > excerpt.lines[index - 1].number + 1 {
+                            Text("…").foregroundStyle(.secondary)
+                        }
+                        excerptLine(line)
+                    }
+                }
+                .font(.system(.caption, design: .monospaced))
+            }
+            if !diagnostic.expected.isEmpty {
+                Text("expected: " + diagnostic.expected.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 4)
+        .background(selected ? Color.accentColor.opacity(0.22) : .clear)
+    }
+
+    private func excerptLine(_ line: DiagnosticSourceExcerpt.Line) -> some View {
+        let gutterWidth = CGFloat(String(excerpt.lines.last?.number ?? 1).count + 2) * 9
+        return HStack(alignment: .top, spacing: 8) {
+            Text("\(line.number) |")
+                .foregroundStyle(.secondary)
+                .frame(width: gutterWidth, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(line.prefix + line.marked + line.suffix)
+                    .accessibilityIdentifier("ProblemExcerpt-\(diagnostic.id)-\(line.number)")
+                HStack(spacing: 0) {
+                    // Measure the displayed glyphs so emoji, tabs and
+                    // combining marks do not move the underline.
+                    Text(line.prefix).hidden().accessibilityHidden(true)
+                    if line.insertion {
+                        Text("^").foregroundStyle(severity.color)
+                    } else {
+                        Text(line.marked).hidden()
+                            .overlay(alignment: .top) {
+                                Rectangle().fill(severity.color).frame(height: 2)
+                            }
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(line.insertion ? "Insertion point" : "Underlined \(line.marked)")
+                .accessibilityIdentifier("ProblemRange-\(diagnostic.id)-\(line.number)")
+            }
+        }
+        .fixedSize()
+    }
+}

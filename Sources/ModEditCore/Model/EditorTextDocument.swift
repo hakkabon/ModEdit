@@ -98,6 +98,15 @@ public final class EditorTextDocument<Format: Sendable, Catalog: Sendable>: @unc
         lock.withLock { DiagnosticSourceExcerpt(buffer: textStorage, range: range, tabWidth: tabWidth) }
     }
 
+    /// Refuse to excerpt source ranges from analysis of an older revision.
+    public func diagnosticExcerpt(in range: NSRange, tabWidth: Int = 4,
+                                  ifGeneration expected: UInt64) -> DiagnosticSourceExcerpt? {
+        lock.withLock {
+            guard generation == expected else { return nil }
+            return DiagnosticSourceExcerpt(buffer: textStorage, range: range, tabWidth: tabWidth)
+        }
+    }
+
     /// Only call while holding lock. Whole-document consumers still pay O(n)
     /// once after an edit, but preview, saving and analysis share that result.
     private func materializedText() -> String {

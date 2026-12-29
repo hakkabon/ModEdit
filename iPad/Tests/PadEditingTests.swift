@@ -590,6 +590,10 @@ final class PadEditingTests: XCTestCase {
         let hint = app.buttons["PascalRecoveryHint-\(broken.utf16.count)"]
         guard hint.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(hint.label, "insert .")
+        let insertion = app.descendants(matching: .any)["ProblemRange-pascal.syntax.0-3"].firstMatch
+        XCTAssertTrue(insertion.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(insertion.label, "Insertion point")
+        XCTAssertEqual(app.staticTexts["ProblemExcerpt-pascal.syntax.0-3"].label, "end")
         XCTAssertEqual(editor.value as? String, broken)
         let screenshot = XCTAttachment(screenshot: editor.screenshot())
         screenshot.name = "Virtual Pascal period at EOF"
@@ -671,6 +675,14 @@ final class PadEditingTests: XCTestCase {
         let selectedProblem = app.buttons.matching(NSPredicate(
             format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.0", "Selected problem")).firstMatch
         guard selectedProblem.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-1"]
+        XCTAssertEqual(excerpt.label, broken)
+        let range = app.descendants(matching: .any)["ProblemRange-pascal.syntax.0-1"].firstMatch
+        XCTAssertEqual(range.label, "Underlined +")
+        let problemScreenshot = XCTAttachment(screenshot: app.scrollViews["PadProblemsList"].screenshot())
+        problemScreenshot.name = "Pascal Problems excerpt and range underline"
+        problemScreenshot.lifetime = .keepAlways
+        add(problemScreenshot)
         XCTAssertEqual(editor.value as? String, broken)
 
         // Typing proves that the tap selected only the provider's reported span.

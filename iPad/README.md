@@ -89,7 +89,9 @@ repair, or use **Problems**. Undo restores the original source and its hint.
 
 Pascal diagnostics are underlined at their reported source ranges. Tap an
 underline to open **Problems** and select its diagnostic. Tap a Problems
-row to reveal the same source range.
+row to reveal the same source range. Pascal Problems rows include severity,
+file and position, and a source excerpt. An underline marks a reported
+range and a caret marks a missing token’s insertion point.
 
 ## Shared services and native responsibilities
 
