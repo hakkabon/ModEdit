@@ -639,19 +639,28 @@ struct PadEditor: View {
         VStack(alignment: .leading) {
             Text("Problems").font(.headline)
             if services.sourceGeneration == currentGeneration(), let analysis = services.analysis {
+                let repairs = problemRepairs(in: analysis)
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(analysis.diagnostics) { diagnostic in
-                                problemRow(diagnostic)
+                                if format == .pascal {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        problemRow(diagnostic)
+                                        repairButtons(repairs.linked[diagnostic.id] ?? [])
+                                            .controlSize(.small)
+                                    }
+                                    .accessibilityElement(children: .contain)
+                                    .accessibilityIdentifier("ProblemGroup-\(diagnostic.id)")
                                     .id(diagnostic.id)
-                            }
-                            ForEach(Array(analysis.recoveryEdits.enumerated()), id: \.offset) { _, edit in
-                                if replacement(edit) != nil {
-                                    Button(repairTitle(edit)) { apply(edit) }
-                                        .disabled(textActions.isComposing)
+                                } else {
+                                    problemRow(diagnostic).id(diagnostic.id)
                                 }
                             }
+                            if format == .pascal, !repairs.unlinked.isEmpty {
+                                Text("Other repairs").foregroundStyle(.secondary)
+                            }
+                            repairButtons(repairs.unlinked)
                             if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -664,6 +673,31 @@ struct PadEditor: View {
                 Text("Checking…").foregroundStyle(.secondary)
             }
         }.padding()
+    }
+
+    private func problemRepairs(in analysis: LanguageProviderAnalysis)
+        -> (linked: [String: [LanguageProviderRecoveryEdit]], unlinked: [LanguageProviderRecoveryEdit]) {
+        let available = analysis.recoveryEdits.filter { replacement($0) != nil }
+        guard format == .pascal else { return ([:], available) }
+        let diagnosticIDs = Set(analysis.diagnostics.map(\.id))
+        var linked: [String: [LanguageProviderRecoveryEdit]] = [:]
+        var unlinked: [LanguageProviderRecoveryEdit] = []
+        var seen: Set<LanguageProviderRecoveryEdit> = []
+        for edit in available where seen.insert(edit).inserted {
+            if let id = edit.diagnosticID, diagnosticIDs.contains(id) {
+                linked[id, default: []].append(edit)
+            } else {
+                unlinked.append(edit)
+            }
+        }
+        return (linked, unlinked)
+    }
+
+    private func repairButtons(_ edits: [LanguageProviderRecoveryEdit]) -> some View {
+        ForEach(Array(edits.enumerated()), id: \.offset) { _, edit in
+            Button(repairTitle(edit)) { apply(edit) }
+                .disabled(textActions.isComposing)
+        }
     }
 
     @ViewBuilder

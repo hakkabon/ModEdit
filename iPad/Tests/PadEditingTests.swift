@@ -693,6 +693,33 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalQuickFixAppearsUnderItsLinkedDiagnostic() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        // The provider identifies a declaration-order error and separately
+        // offers a local fix for the missing colon.
+        let broken = "program D; procedure P; begin end; var count integer; begin count := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+
+        let order = app.descendants(matching: .any)["ProblemGroup-pascal.syntax.0"].firstMatch
+        let missingColon = app.descendants(matching: .any)["ProblemGroup-pascal.syntax.1"].firstMatch
+        let fix = missingColon.buttons["Insert “:”"]
+        guard fix.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(order.exists)
+        XCTAssertFalse(order.buttons["Insert “:”"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "Insert “:”").count, 1)
+        fix.tap()
+
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "count integer", with: "count :integer"))
+        XCTAssertTrue(order.waitForExistence(timeout: 10))
+        XCTAssertTrue(fix.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Problem-pascal.syntax.0"].label.contains("Variable declarations must precede"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
