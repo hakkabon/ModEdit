@@ -7,11 +7,18 @@ struct PadSyntaxPresentation {
     let revision: UInt64
     let inspection: ParseSyntaxInspection?
     let lineMap: SourceLineMap
+    let source: NSString
+    let tokens: [LanguageProviderToken]
 
-    init(snapshot: SourceSnapshot, inspection: ParseSyntaxInspection?) {
+    init(snapshot: SourceSnapshot, inspection: ParseSyntaxInspection?, tokens: [LanguageProviderToken]) {
         revision = snapshot.revision.rawValue
         lineMap = SourceLineMap(snapshot.text)
         self.inspection = inspection
+        source = snapshot.text as NSString
+        // The provider supplies the lexical ranges and classifications. Retain
+        // only nonempty ranges that can be revealed in this source revision.
+        self.tokens = tokens.filter { !$0.range.isEmpty && $0.range.upperBound <= snapshot.utf16Count }
+            .sorted { $0.range.location < $1.range.location }
     }
 }
 
@@ -26,25 +33,121 @@ struct PadSyntaxInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Pascal CST").font(.headline)
-                Spacer()
-                Button("Close Syntax Tree", systemImage: "xmark") { close() }
-                    .labelStyle(.iconOnly)
-            }
-            .padding(8)
-            Divider()
             if let presentation {
-                if let inspection = presentation.inspection, !inspection.rows.isEmpty {
-                    tree(inspection, map: presentation.lineMap)
-                } else {
-                    ContentUnavailableView("No syntax tree available", systemImage: "point.3.connected.trianglepath.dotted")
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        paneTitle("Pascal CST")
+                        Divider()
+                        if let inspection = presentation.inspection, !inspection.rows.isEmpty {
+                            tree(inspection, map: presentation.lineMap)
+                        } else {
+                            ContentUnavailableView("No syntax tree available", systemImage: "point.3.connected.trianglepath.dotted")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            paneTitle("Token Stream")
+                            Spacer(minLength: 0)
+                            Button("Close Syntax Tree", systemImage: "xmark") { close() }
+                                .labelStyle(.iconOnly)
+                                .padding(.trailing, 8)
+                        }
+                        Divider()
+                        tokenStream(presentation)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             } else {
+                HStack {
+                    paneTitle("Pascal CST")
+                    Spacer()
+                    Button("Close Syntax Tree", systemImage: "xmark") { close() }
+                        .labelStyle(.iconOnly)
+                        .padding(.trailing, 8)
+                }
                 ProgressView("Updating syntax tree…").frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .onChange(of: presentation?.revision) { _, _ in collapsed = [] }
+    }
+
+    private func paneTitle(_ title: String) -> some View {
+        Text(title).font(.headline).lineLimit(1).padding(8)
+    }
+
+    @ViewBuilder
+    private func tokenStream(_ presentation: PadSyntaxPresentation) -> some View {
+        let tokens = presentation.tokens
+        let selected = selectedTokens(in: tokens)
+        if tokens.isEmpty {
+            ContentUnavailableView("No tokens", systemImage: "text.line.first.and.arrowtriangle.forward")
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView([.horizontal, .vertical]) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(tokens.indices, id: \.self) { index in
+                            let token = tokens[index]
+                            let position = location(token.range, map: presentation.lineMap)
+                            let prefix = presentation.source.substring(with: NSRange(
+                                location: token.range.location, length: min(token.range.length, 96)))
+                            let lexeme = String(reflecting: String(prefix.prefix(48)))
+                            let truncated = token.range.length > prefix.utf16.count || prefix.count > 48
+                            let highlighted = selected.contains(index)
+                            Button {
+                                reveal(token.range)
+                            } label: {
+                                Text("\(position)  \(token.classification)  \(lexeme)\(truncated ? "…" : "")")
+                                    .font(.system(.callout, design: .monospaced))
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .frame(minHeight: 34, alignment: .leading)
+                                    .padding(.horizontal, 8)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .background(highlighted ? Color.accentColor.opacity(0.22) : .clear)
+                            .accessibilityIdentifier("PascalToken-\(position)")
+                            .accessibilityAddTraits(highlighted ? .isSelected : [])
+                            .accessibilityValue(highlighted ? "Current source selection" : "")
+                            .id(index)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                }
+                .accessibilityIdentifier("PascalTokenList")
+                .onChange(of: selected.first, initial: true) { _, index in
+                    if let index { proxy.scrollTo(index, anchor: .topLeading) }
+                }
+            }
+        }
+    }
+
+    private func selectedTokens(in tokens: [LanguageProviderToken]) -> Range<Int> {
+        // Provider lexical ranges are ordered and disjoint. Find the overlap
+        // without walking the whole token stream on every caret move.
+        func firstIndex(where condition: (SourceRange) -> Bool) -> Int {
+            var lower = 0
+            var upper = tokens.count
+            while lower < upper {
+                let middle = (lower + upper) / 2
+                if condition(tokens[middle].range) { upper = middle } else { lower = middle + 1 }
+            }
+            return lower
+        }
+        let lower = firstIndex { $0.upperBound > selection.location }
+        if selection.length > 0 {
+            return lower..<firstIndex { $0.location >= NSMaxRange(selection) }
+        }
+        if lower < tokens.count, tokens[lower].range.location <= selection.location {
+            return lower..<(lower + 1)
+        }
+        if lower > 0, tokens[lower - 1].range.upperBound == selection.location {
+            return (lower - 1)..<lower
+        }
+        return lower..<lower
     }
 
     private func tree(_ inspection: ParseSyntaxInspection, map: SourceLineMap) -> some View {

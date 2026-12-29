@@ -442,6 +442,11 @@ final class PadEditingTests: XCTestCase {
         branch.tap()
         XCTAssertTrue(header.waitForExistence(timeout: 5))
         header.tap()
+        let covered = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND value == %@",
+            "PascalToken-", "Current source selection"))
+        XCTAssertTrue(covered["PascalToken-2:1"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(covered["PascalToken-2:11"].exists)
         XCTAssertTrue(app.staticTexts["Pascal CST"].exists)
 
         // The inspector is read-only. Typing afterwards proves the exact range
@@ -478,6 +483,10 @@ final class PadEditingTests: XCTestCase {
             "PascalCSTNode-", "-1:14", "Current source selection")).firstMatch
         guard separator.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertTrue(separator.label.contains("SEMICOLON"), separator.debugDescription)
+        let token = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "PascalToken-1:14", "Current source selection"))
+            .firstMatch
+        XCTAssertTrue(token.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(editor.value as? String, source)
 
         // Type without refocusing the source view after the inspector follows.
@@ -485,6 +494,33 @@ final class PadEditingTests: XCTestCase {
         guard let edited = editor.value as? String else { return XCTFail(app.debugDescription) }
         XCTAssertTrue(edited.split(separator: "\n").first?.contains("X") == true)
         XCTAssertTrue(app.staticTexts["Pascal CST"].exists)
+    }
+
+    @MainActor
+    func testPascalTokenStreamRevealsSourceAndHighlightsCST() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = "program Trial;\nprocedure Work;\nbegin end;\nbegin Work end."
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalSyntaxTree"].tap()
+        XCTAssertTrue(app.staticTexts["Token Stream"].waitForExistence(timeout: 10), app.debugDescription)
+
+        let end = app.buttons["PascalToken-4:12"]
+        guard end.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        end.tap()
+        let node = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@ AND value == %@",
+            "PascalCSTNode-", "-4:12", "Current source selection")).firstMatch
+        XCTAssertTrue(node.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(node.label.contains("END"))
+        XCTAssertEqual(editor.value as? String, source)
+        editor.typeText("END")
+        XCTAssertEqual(editor.value as? String, String(source.dropLast(4)) + "END.")
     }
 
     @MainActor

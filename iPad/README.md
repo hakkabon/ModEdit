@@ -79,8 +79,9 @@ at the top of the source editor while you are inside that routine.
 
 **Syntax Tree** shows the read-only Pascal CST beside the source at regular
 widths and below it in narrow windows. The inspector highlights the node at
-the caret while the source editor keeps focus. Expand or collapse branches,
-or tap a node to reveal its original source range.
+the caret while the source editor keeps focus. The adjacent **Token Stream**
+shows the provider’s tokens and highlights those covered by the selection.
+Tap a node or token to reveal its original source range.
 
 ## Shared services and native responsibilities
 
