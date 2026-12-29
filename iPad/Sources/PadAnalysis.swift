@@ -93,6 +93,25 @@ final class PadAnalysis: ObservableObject {
         }.min { $0.length < $1.length }
     }
 
+    func pascalExpandedSelection(_ selection: NSRange, in snapshot: SourceSnapshot) async throws -> NSRange? {
+        guard sourceGeneration == snapshot.revision.rawValue,
+              let syntax = try await pascalSession.inspectSyntax(),
+              syntax.revision == snapshot.revision else { return nil }
+
+        let candidates = syntax.rows.compactMap { row -> NSRange? in
+            let range = row.range
+            guard (row.kind == .rule || row.kind == .terminal), !row.missing, !range.isEmpty,
+                  range.upperBound <= snapshot.utf16Count, range.length > selection.length,
+                  range.location <= selection.location, NSMaxRange(selection) <= range.upperBound else { return nil }
+            return NSRange(location: range.location, length: range.length)
+        }
+        // Prefer the right-hand range when equally small spans share a caret boundary.
+        return candidates.min {
+            ($0.length, NSMaxRange($0) == selection.location ? 1 : 0, $0.location)
+                < ($1.length, NSMaxRange($1) == selection.location ? 1 : 0, $1.location)
+        }
+    }
+
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }
         let id = UUID()

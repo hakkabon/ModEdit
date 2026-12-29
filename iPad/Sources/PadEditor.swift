@@ -19,6 +19,7 @@ struct PadEditor: View {
     @State private var foldedRanges: [NSRange] = []
     @State private var foldGeneration: UInt64?
     @State private var showFoldUnavailable = false
+    @State private var showExpansionUnavailable = false
     @State private var showProblems = true
     @State private var lookingUpPascalLocation = false
     @State private var sourceLocations: SourceLocations?
@@ -57,6 +58,11 @@ struct PadEditor: View {
                     }
                     .accessibilityIdentifier("PascalDocumentOutline")
                     .disabled(services.sourceGeneration != generation || textActions.isComposing)
+                    Button("Expand Selection", systemImage: "arrow.up.left.and.arrow.down.right") {
+                        Task { await expandPascalSelection() }
+                    }
+                    .accessibilityIdentifier("ExpandPascalSelection")
+                    .disabled(pascalNavigationDisabled)
                     Button("Fold Syntax", systemImage: "chevron.up.chevron.down") {
                         Task { await foldPascalSyntax() }
                     }
@@ -131,6 +137,11 @@ struct PadEditor: View {
         } message: {
             Text("Place the caret on a Pascal name declared in this file and try again.")
         }
+        .alert("No larger syntax selection", isPresented: $showExpansionUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Place the caret inside a Pascal construct to expand its selection.")
+        }
         .alert("No fold at this position", isPresented: $showFoldUnavailable) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -189,6 +200,24 @@ struct PadEditor: View {
 
     private var activeFolds: [NSRange] {
         foldGeneration == generation ? foldedRanges : []
+    }
+
+    @MainActor
+    private func expandPascalSelection() async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let range = try? await services.pascalExpandedSelection(origin, in: snapshot)
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+        guard let range else {
+            showExpansionUnavailable = true
+            return
+        }
+        selection = range
     }
 
     @MainActor

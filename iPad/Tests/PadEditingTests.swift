@@ -346,6 +346,40 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalExpandSelectionGrowsThroughParserRanges() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let routine = "procedure Work;\nbegin\nend"
+        let source = "program Trial;\n" + routine + ";\nbegin Work end."
+        replaceText(in: editor, app: app, with: source)
+        let expand = app.buttons["ExpandPascalSelection"]
+        let outline = app.buttons["PascalDocumentOutline"]
+        let declaration = app.buttons["PascalDeclaration-2:11"]
+
+        // Replacing the selection proves its exact bounds without relying on
+        // screen coordinates or UIKit’s selection handles.
+        for (steps, selected) in [(1, "procedure Work"), (2, routine)] {
+            guard app.staticTexts["No problems"].waitForExistence(timeout: 15) else {
+                return XCTFail(app.debugDescription)
+            }
+            outline.tap()
+            guard declaration.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+            declaration.tap()
+            XCTAssertTrue(declaration.waitForNonExistence(timeout: 10))
+            for _ in 0..<steps { expand.tap() }
+            XCTAssertEqual(editor.value as? String, source)
+            editor.typeText("Chosen")
+            XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: selected, with: "Chosen"))
+            app.buttons["UndoEdit"].tap()
+            XCTAssertEqual(editor.value as? String, source)
+        }
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

@@ -71,6 +71,9 @@ With the caret in a complete multiline Pascal construct, tap **Fold Syntax**
 to hide its interior lines. **Unfold All** restores them. Folding changes the
 display only, and edits clear the folds.
 
+**Expand Selection** grows the current Pascal selection to the next enclosing
+parser range. Tap again to select a larger construct.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced
