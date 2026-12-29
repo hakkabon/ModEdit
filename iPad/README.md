@@ -57,6 +57,10 @@ The provider checks the new identifier and validates the resulting bindings
 before the editor applies the declaration and usage changes as one undoable
 edit.
 
+Tap **Complete** to see suggestions for the current Pascal caret position.
+For example, after typing `item.Va` for a record with a `Value` field, tap
+**Value** to replace the partial name. Completion edits support Undo and Redo.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced

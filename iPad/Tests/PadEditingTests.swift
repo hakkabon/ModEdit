@@ -201,6 +201,43 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletionReplacesMemberPrefix() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = """
+        program Trial;
+        type TItem = record Value: Integer; Next: Integer end;
+             TOther = record Vast: Integer end;
+        var item: TItem; other: TOther;
+        begin item.Va
+        """
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertEqual(editor.value as? String, source)
+
+        let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "CompletePascal")).firstMatch
+        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        command.tap()
+        let value = app.buttons["PascalCompletion-Value"]
+        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(app.buttons["PascalCompletion-Next"].exists)
+        XCTAssertFalse(app.buttons["PascalCompletion-Vast"].exists)
+        value.tap()
+        XCTAssertTrue(value.waitForNonExistence(timeout: 10))
+
+        let completed = source + "lue"
+        XCTAssertEqual(editor.value as? String, completed)
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, source)
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, completed)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

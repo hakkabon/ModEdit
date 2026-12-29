@@ -19,6 +19,7 @@ struct PadEditor: View {
     @State private var showProblems = true
     @State private var lookingUpPascalLocation = false
     @State private var referenceResults: ReferenceResults?
+    @State private var completionResults: CompletionResults?
     @State private var showDefinitionUnavailable = false
     @State private var showRename = false
     @State private var renameRequest: RenameRequest?
@@ -62,6 +63,11 @@ struct PadEditor: View {
                         Task { await prepareRename() }
                     }
                     .accessibilityIdentifier("RenameSymbol")
+                    .disabled(pascalNavigationDisabled)
+                    Button("Complete", systemImage: "text.badge.plus") {
+                        Task { await completePascal() }
+                    }
+                    .accessibilityIdentifier("CompletePascal")
                     .disabled(pascalNavigationDisabled)
                 }
                 Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
@@ -119,6 +125,9 @@ struct PadEditor: View {
         .sheet(item: $referenceResults) { results in
             referencesPane(results)
         }
+        .sheet(item: $completionResults) { results in
+            completionsPane(results)
+        }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
@@ -159,6 +168,81 @@ struct PadEditor: View {
                                     excerpt: line.trimmingCharacters(in: .whitespacesAndNewlines))
             }.sorted { $0.range.location < $1.range.location }
             referenceResults = ReferenceResults(generation: generation, rows: rows)
+        }
+    }
+
+    private struct CompletionResult: Identifiable {
+        let item: ToolingCompletionItem
+        let range: NSRange
+        var id: String { item.id }
+    }
+
+    private struct CompletionResults: Identifiable {
+        let id = UUID()
+        let snapshot: SourceSnapshot
+        let origin: NSRange
+        let rows: [CompletionResult]
+    }
+
+    @MainActor
+    private func completePascal() async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        let map = SourceLineMap(snapshot.text)
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let items = try? await services.pascalCompletions(at: map.position(of: origin.location))
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+
+        let source = snapshot.text as NSString
+        let before = NSRange(location: 0, length: origin.location)
+        let after = NSRange(location: origin.location, length: source.length - origin.location)
+        let prefix = origin.length == 0
+            ? source.range(of: "[A-Za-z_][A-Za-z_0-9]*\\z", options: .regularExpression, range: before)
+            : NSRange(location: NSNotFound, length: 0)
+        let typed = prefix.location == NSNotFound ? "" : source.substring(with: prefix)
+        // Only extend into the suffix of an identifier already being typed.
+        // The provider owns grammar and receiver context; this is editor replacement policy.
+        let suffix = typed.isEmpty ? 0
+            : source.range(of: "[A-Za-z_0-9]*", options: [.regularExpression, .anchored], range: after).length
+        let fallback = typed.isEmpty ? origin : NSRange(location: prefix.location, length: prefix.length + suffix)
+        let rows = (items ?? []).compactMap { item -> CompletionResult? in
+            if let explicit = item.replacementRange {
+                guard let range = map.sourceRange(explicit), range.location <= origin.location,
+                      NSMaxRange(origin) <= range.upperBound else { return nil }
+                return CompletionResult(item: item, range: NSRange(location: range.location, length: range.length))
+            }
+            guard item.label.lowercased().hasPrefix(typed.lowercased()) else { return nil }
+            return CompletionResult(item: item, range: fallback)
+        }
+        completionResults = CompletionResults(snapshot: snapshot, origin: origin, rows: rows)
+    }
+
+    private func completionsPane(_ results: CompletionResults) -> some View {
+        NavigationStack {
+            Group {
+                if results.rows.isEmpty {
+                    ContentUnavailableView("No completions here", systemImage: "text.badge.plus")
+                } else {
+                    List(results.rows) { result in
+                        Button {
+                            completionResults = nil
+                            guard results.snapshot.revision.rawValue == currentGeneration(),
+                                  textActions.view?.selectedRange == results.origin else { return }
+                            textActions.replace(result.range, with: result.item.insertText,
+                                                expectedSource: results.snapshot.text, actionName: "Accept Completion")
+                        } label: {
+                            LabeledContent(result.item.label, value: result.item.detail)
+                        }
+                        .accessibilityIdentifier("PascalCompletion-\(result.item.label)")
+                    }
+                }
+            }
+            .navigationTitle("Completions")
+            .toolbar { Button("Done") { completionResults = nil } }
         }
     }
 

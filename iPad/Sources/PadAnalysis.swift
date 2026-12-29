@@ -55,6 +55,10 @@ final class PadAnalysis: ObservableObject {
         try await pascal.rename(at: position, to: name)
     }
 
+    func pascalCompletions(at position: ToolingPosition) async throws -> [ToolingCompletionItem] {
+        try await pascal.completions(at: position)
+    }
+
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }
         let id = UUID()
