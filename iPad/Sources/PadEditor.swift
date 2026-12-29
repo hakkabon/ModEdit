@@ -15,6 +15,7 @@ struct PadEditor: View {
     @StateObject private var exporter = PadExporter()
     @StateObject private var textActions = PadTextActions()
     @State private var selection = NSRange(location: 0, length: 0)
+    @State private var stickyRoutine: PadPascalRoutine?
     @State private var showPreview = true
     @State private var foldedRanges: [NSRange] = []
     @State private var foldGeneration: UInt64?
@@ -183,6 +184,7 @@ struct PadEditor: View {
         }
         .onChange(of: generation) { _, _ in
             foldedRanges = []
+            stickyRoutine = nil
         }
         .onChange(of: selection) { _, range in
             foldedRanges.removeAll {
@@ -532,11 +534,26 @@ struct PadEditor: View {
     }
 
     private var source: some View {
-        PadTextView(text: $text, selection: $selection, supportsFolding: format == .pascal,
+        PadTextView(text: $text, selection: $selection, stickyRoutine: $stickyRoutine,
+                    routines: services.sourceGeneration == currentGeneration() ? services.pascalRoutines : [],
+                    supportsFolding: format == .pascal,
                     foldedRanges: activeFolds,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .topLeading) {
+                if format == .pascal, services.sourceGeneration == currentGeneration(), let stickyRoutine {
+                    Text(stickyRoutine.title)
+                        .font(.system(.callout, design: .monospaced))
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.regularMaterial)
+                        .accessibilityIdentifier("PascalStickyRoutine")
+                        .allowsHitTesting(false)
+                }
+            }
 
     }
 

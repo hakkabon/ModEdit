@@ -380,6 +380,38 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalRoutineHeaderStaysVisibleWhileScrolling() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let body = (1...80).map { "{ row \($0) }" }.joined(separator: "\n")
+        let source = "program Trial;\nprocedure Work;\nbegin\n" + body + "\nend;\nbegin Work end."
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 20), app.debugDescription)
+        app.buttons["PascalDocumentOutline"].tap()
+        let routine = app.buttons["PascalDeclaration-2:11"]
+        guard routine.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        routine.tap()
+        XCTAssertTrue(routine.waitForNonExistence(timeout: 10))
+
+        let top = editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        let bottom = editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        bottom.press(forDuration: 0.1, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.1)
+        let heading = app.staticTexts["PascalStickyRoutine"]
+        guard heading.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(heading.label, "procedure Work")
+        let initialY = heading.frame.minY
+
+        bottom.press(forDuration: 0.1, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertEqual(heading.label, "procedure Work")
+        XCTAssertEqual(heading.frame.minY, initialY, accuracy: 1)
+        XCTAssertEqual(editor.value as? String, source)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

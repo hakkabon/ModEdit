@@ -74,6 +74,9 @@ display only, and edits clear the folds.
 **Expand Selection** grows the current Pascal selection to the next enclosing
 parser range. Tap again to select a larger construct.
 
+When you scroll past a Pascal routine's declaration, its heading stays visible
+at the top of the source editor while you are inside that routine.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced

@@ -50,6 +50,8 @@ final class PadTextActions: ObservableObject {
 struct PadTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var selection: NSRange
+    @Binding var stickyRoutine: PadPascalRoutine?
+    let routines: [PadPascalRoutine]
     let supportsFolding: Bool
     let foldedRanges: [NSRange]
     let tokens: [LanguageProviderToken]
@@ -80,7 +82,10 @@ struct PadTextView: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
         context.coordinator.updating = true
-        defer { context.coordinator.updating = false }
+        defer {
+            context.coordinator.updating = false
+            context.coordinator.updateStickyRoutine(in: view)
+        }
         // Check composition before touching characters or selection, not only
         // before styling. SwiftUI may deliver older model values mid-composition.
         guard view.markedTextRange == nil else { return }
@@ -130,7 +135,43 @@ struct PadTextView: UIViewRepresentable {
         var updating = false
         var tokens: [LanguageProviderToken] = []
         private var displayedFolds: [NSRange] = []
+        private var pendingRoutine: PadPascalRoutine?
+        private var routineUpdateScheduled = false
         init(_ parent: PadTextView) { self.parent = parent }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard !updating, let view = scrollView as? UITextView else { return }
+            updateStickyRoutine(in: view)
+        }
+
+        func updateStickyRoutine(in view: UITextView) {
+            pendingRoutine = nil
+            if !parent.routines.isEmpty, view.markedTextRange == nil, view.bounds.height > 0 {
+                let layout = view.layoutManager
+                let container = view.textContainer
+                let y = view.bounds.minY - view.textContainerInset.top
+                if y > 0, layout.numberOfGlyphs > 0 {
+                    let point = CGPoint(x: container.lineFragmentPadding, y: y)
+                    let glyph = layout.glyphIndex(for: point, in: container)
+                    if glyph < layout.numberOfGlyphs {
+                        let offset = layout.characterIndexForGlyph(at: glyph)
+                        // Pick the innermost enclosing routine whose heading has scrolled away.
+                        pendingRoutine = parent.routines.filter {
+                            $0.headerEnd <= offset && offset < $0.range.upperBound
+                        }.min { $0.range.length < $1.range.length }
+                    }
+                }
+            }
+            guard !routineUpdateScheduled, parent.stickyRoutine != pendingRoutine else { return }
+            routineUpdateScheduled = true
+            // SwiftUI updates can also create layout and scroll callbacks.
+            // Publish only the latest heading, outside updateUIView.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                routineUpdateScheduled = false
+                if parent.stickyRoutine != pendingRoutine { parent.stickyRoutine = pendingRoutine }
+            }
+        }
 
         func updateFolds(_ folds: [NSRange], in view: UITextView) {
             guard folds != displayedFolds else { return }

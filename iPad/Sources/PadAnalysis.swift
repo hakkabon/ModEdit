@@ -6,6 +6,12 @@ import LanguageTooling
 import PascalLanguage
 import SwiftUI
 
+struct PadPascalRoutine: Equatable {
+    let range: SourceRange
+    let headerEnd: Int
+    let title: String
+}
+
 enum PadPascalNavigation {
     case definition, references
 }
@@ -18,6 +24,7 @@ final class PadAnalysis: ObservableObject {
     @Published private(set) var sourceGeneration: UInt64?
     @Published private(set) var analysis: LanguageProviderAnalysis?
     @Published private(set) var tokens: [LanguageProviderToken] = []
+    @Published private(set) var pascalRoutines: [PadPascalRoutine] = []
     @Published private(set) var drawing: DOTDrawing?
     @Published private(set) var message: String?
     @Published private(set) var drawingGeneration: UInt64?
@@ -112,6 +119,28 @@ final class PadAnalysis: ObservableObject {
         }
     }
 
+    private func routines(in snapshot: SourceSnapshot) async throws -> [PadPascalRoutine] {
+        guard let syntax = try await pascalSession.inspectSyntax(),
+              syntax.revision == snapshot.revision, syntax.coverage == .complete else { return [] }
+        let source = snapshot.text as NSString
+        let introductions = Dictionary(syntax.rows.compactMap { row -> (Int, SourceRange)? in
+            guard row.kind == .rule, row.label == "procedure_introduction" || row.label == "function_introduction",
+                  !row.range.isEmpty, row.range.upperBound <= source.length else { return nil }
+            return (row.range.location, row.range)
+        }, uniquingKeysWith: { first, _ in first })
+        return syntax.rows.compactMap { row in
+            guard row.kind == .rule, row.label == "procedure_declaration" || row.label == "function_declaration",
+                  row.range.upperBound <= source.length,
+                  let intro = introductions[row.range.location],
+                  intro.upperBound <= row.range.upperBound else { return nil }
+            let title = source.substring(with: NSRange(location: intro.location, length: intro.length))
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            let headerEnd = NSMaxRange(source.lineRange(for: NSRange(location: intro.upperBound - 1, length: 0)))
+            guard headerEnd < row.range.upperBound else { return nil }
+            return PadPascalRoutine(range: row.range, headerEnd: headerEnd, title: title)
+        }
+    }
+
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }
         let id = UUID()
@@ -143,8 +172,17 @@ final class PadAnalysis: ObservableObject {
                         guard request == id else { return }
                         analysis = result
                         tokens = result.tokens
+                        if format == .pascal {
+                            pascalRoutines = []
+                            sourceGeneration = generation
+                            // Use the same retained inspection as folding and selection.
+                            // An unavailable inspection should not hide diagnostics or tokens.
+                            let projected = (try? await routines(in: snapshot)) ?? []
+                            guard !Task.isCancelled, request == id else { return }
+                            pascalRoutines = projected
+                            return
+                        }
                         sourceGeneration = generation
-                        guard format == .dot else { return }
                         guard text.utf16.count <= DOTPreviewLimits.maximumSourceLength else {
                             message = "Preview is limited to 65,536 UTF-16 units."
                             return
