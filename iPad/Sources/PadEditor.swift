@@ -21,6 +21,7 @@ struct PadEditor: View {
     @State private var referenceResults: ReferenceResults?
     @State private var completionResults: CompletionResults?
     @State private var showDefinitionUnavailable = false
+    @State private var symbolInformation: String?
     @State private var showRename = false
     @State private var renameRequest: RenameRequest?
     @State private var proposedName = ""
@@ -69,6 +70,11 @@ struct PadEditor: View {
                     }
                     .accessibilityIdentifier("CompletePascal")
                     .disabled(pascalNavigationDisabled)
+                    Button("Symbol Information", systemImage: "info.circle") {
+                        Task { await showPascalSymbolInformation() }
+                    }
+                    .accessibilityIdentifier("PascalSymbolInformation")
+                    .disabled(pascalNavigationDisabled)
                 }
                 Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
                     .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
@@ -101,6 +107,14 @@ struct PadEditor: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Place the caret on a Pascal name declared in this file and try again.")
+        }
+        .alert("Symbol Information", isPresented: Binding(
+            get: { symbolInformation != nil },
+            set: { if !$0 { symbolInformation = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(symbolInformation ?? "")
         }
         .alert("Rename Symbol", isPresented: $showRename) {
             TextField("New name", text: $proposedName)
@@ -169,6 +183,29 @@ struct PadEditor: View {
             }.sorted { $0.range.location < $1.range.location }
             referenceResults = ReferenceResults(generation: generation, rows: rows)
         }
+    }
+
+    @MainActor
+    private func showPascalSymbolInformation() async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        let position = SourceLineMap(snapshot.text).position(of: origin.location)
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let information: String
+        do {
+            information = try await services.pascalHover(at: position)?.contents
+                ?? "No Pascal symbol at this position."
+        } catch is CancellationError {
+            return
+        } catch {
+            information = "Symbol information could not be loaded. Try again."
+        }
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+        symbolInformation = information
     }
 
     private struct CompletionResult: Identifiable {

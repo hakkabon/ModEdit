@@ -59,6 +59,10 @@ final class PadAnalysis: ObservableObject {
         try await pascal.completions(at: position)
     }
 
+    func pascalHover(at position: ToolingPosition) async throws -> ToolingHover? {
+        try await pascal.hover(at: position)
+    }
+
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }
         let id = UUID()

@@ -238,6 +238,36 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalSymbolInformationShowsProviderHover() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "PascalSymbolInformation")).firstMatch
+        let information = app.alerts["Symbol Information"]
+
+        let completeProgram = "program Trial; begin end."
+        replaceText(in: editor, app: app, with: completeProgram)
+        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        command.tap()
+        XCTAssertTrue(information.staticTexts["No Pascal symbol at this position."].waitForExistence(timeout: 10))
+        information.buttons["OK"].tap()
+        XCTAssertEqual(editor.value as? String, completeProgram)
+
+        let source = "program Trial;\nvar counter: Integer;\nbegin\ncounter := counter"
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertEqual(editor.value as? String, source)
+        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        command.tap()
+        XCTAssertTrue(information.staticTexts["variable counter"].waitForExistence(timeout: 10), app.debugDescription)
+        information.buttons["OK"].tap()
+        XCTAssertEqual(editor.value as? String, source)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
