@@ -17,7 +17,8 @@ struct PadEditor: View {
     @State private var selection = NSRange(location: 0, length: 0)
     @State private var showPreview = true
     @State private var showProblems = true
-    @State private var lookingUpDefinition = false
+    @State private var lookingUpPascalLocation = false
+    @State private var referenceResults: ReferenceResults?
     @State private var showDefinitionUnavailable = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -44,10 +45,15 @@ struct PadEditor: View {
                 if format == .dot { exportMenu }
                 if format == .pascal {
                     Button("Go to Definition", systemImage: "arrow.turn.down.right") {
-                        Task { await goToDefinition() }
+                        Task { await navigatePascal(.definition) }
                     }
                     .accessibilityIdentifier("GoToDefinition")
-                    .disabled(services.sourceGeneration != generation || textActions.isComposing || lookingUpDefinition)
+                    .disabled(pascalNavigationDisabled)
+                    Button("Find References", systemImage: "magnifyingglass") {
+                        Task { await navigatePascal(.references) }
+                    }
+                    .accessibilityIdentifier("FindReferences")
+                    .disabled(pascalNavigationDisabled)
                 }
                 Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
                     .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
@@ -81,29 +87,88 @@ struct PadEditor: View {
         } message: {
             Text("Place the caret on a Pascal name declared in this file and try again.")
         }
+        .sheet(item: $referenceResults) { results in
+            referencesPane(results)
+        }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
     }
 
-    @MainActor
-    private func goToDefinition() async {
-        guard !lookingUpDefinition, let editor = textActions.view,
-              editor.markedTextRange == nil, generation == currentGeneration(),
-              services.sourceGeneration == generation else { return }
-        let origin = editor.selectedRange
-        lookingUpDefinition = true
-        defer { lookingUpDefinition = false }
+    private var pascalNavigationDisabled: Bool {
+        services.sourceGeneration != generation || textActions.isComposing || lookingUpPascalLocation
+    }
 
-        let target = try? await services.pascalDefinition(at: origin.location, in: snapshot)
+    @MainActor
+    private func navigatePascal(_ query: PadPascalNavigation) async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let locations = try? await services.pascalLocations(query, at: origin.location, in: snapshot)
         // An edit or a caret move during lookup belongs to the user.
         guard generation == currentGeneration(), textActions.view === editor,
               editor.selectedRange == origin, editor.markedTextRange == nil else { return }
-        guard let target else {
-            showDefinitionUnavailable = true
-            return
+        let map = SourceLineMap(snapshot.text)
+        switch query {
+        case .definition:
+            guard let location = locations?.first, let range = map.sourceRange(location.range) else {
+                showDefinitionUnavailable = true
+                return
+            }
+            selection = NSRange(location: range.location, length: range.length)
+        case .references:
+            let source = snapshot.text as NSString
+            let rows = (locations ?? []).compactMap { location -> ReferenceRow? in
+                guard let range = map.sourceRange(location.range) else { return nil }
+                let highlight = NSRange(location: range.location, length: range.length)
+                let line = source.substring(with: source.lineRange(for: highlight))
+                return ReferenceRow(range: highlight,
+                                    position: location.range.start,
+                                    excerpt: line.trimmingCharacters(in: .whitespacesAndNewlines))
+            }.sorted { $0.range.location < $1.range.location }
+            referenceResults = ReferenceResults(generation: generation, rows: rows)
         }
-        selection = NSRange(location: target.location, length: target.length)
+    }
+
+    private struct ReferenceRow: Identifiable {
+        let range: NSRange
+        let position: ToolingPosition
+        let excerpt: String
+        var id: NSRange { range }
+        var location: String { "\(position.line + 1):\(position.character + 1)" }
+    }
+
+    private struct ReferenceResults: Identifiable {
+        let id = UUID()
+        let generation: UInt64
+        let rows: [ReferenceRow]
+    }
+
+    private func referencesPane(_ results: ReferenceResults) -> some View {
+        NavigationStack {
+            Group {
+                if results.rows.isEmpty {
+                    ContentUnavailableView("No references found", systemImage: "magnifyingglass")
+                } else {
+                    List(results.rows) { row in
+                        Button {
+                            referenceResults = nil
+                            // A result's UTF-16 range belongs to the queried revision.
+                            guard results.generation == currentGeneration() else { return }
+                            selection = row.range
+                        } label: {
+                            LabeledContent(row.excerpt, value: row.location)
+                        }
+                        .accessibilityIdentifier("PascalReference-\(row.location)")
+                    }
+                }
+            }
+            .navigationTitle("References")
+            .toolbar { Button("Done") { referenceResults = nil } }
+        }
     }
 
     private var editorLayout: AnyLayout {

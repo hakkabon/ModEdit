@@ -6,6 +6,10 @@ import LanguageTooling
 import PascalLanguage
 import SwiftUI
 
+enum PadPascalNavigation {
+    case definition, references
+}
+
 /// Presentation state belongs to the native client. Every request has its own
 /// identity, so an older task cannot publish after another edit, even if the
 /// user returns to the same spelling (edit, undo, edit).
@@ -27,13 +31,20 @@ final class PadAnalysis: ObservableObject {
     private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
     private var request = UUID()
 
-    func pascalDefinition(at offset: Int, in snapshot: SourceSnapshot) async throws -> SourceRange? {
+    func pascalLocations(_ query: PadPascalNavigation, at offset: Int,
+                         in snapshot: SourceSnapshot) async throws -> [ToolingLocation] {
         guard sourceGeneration == snapshot.revision.rawValue,
-              await pascal.snapshot?.revision == snapshot.revision else { return nil }
-        let map = SourceLineMap(snapshot.text)
-        guard let location = try await pascal.definition(at: map.position(of: offset)),
-              location.uri == Self.pascalDocumentURI else { return nil }
-        return map.sourceRange(location.range)
+              await pascal.snapshot?.revision == snapshot.revision else { return [] }
+        let position = SourceLineMap(snapshot.text).position(of: offset)
+        switch query {
+        case .definition:
+            guard let location = try await pascal.definition(at: position),
+                  location.uri == Self.pascalDocumentURI else { return [] }
+            return [location]
+        case .references:
+            return try await pascal.references(at: position, includeDeclaration: false)
+                .filter { $0.uri == Self.pascalDocumentURI }
+        }
     }
 
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {

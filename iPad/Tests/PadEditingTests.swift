@@ -141,6 +141,33 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalFindReferencesRevealsSelectedUsage() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = "program Trial;\nvar counter: Integer;\nbegin\ncounter := counter"
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertEqual(editor.value as? String, source)
+
+        let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "FindReferences")).firstMatch
+        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        command.tap()
+        let firstUse = app.buttons["PascalReference-4:1"]
+        XCTAssertTrue(firstUse.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["PascalReference-4:12"].exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["PascalReference-2:5"].exists)
+        firstUse.tap()
+        XCTAssertTrue(firstUse.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, source)
+        editor.typeText("total")
+        XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "counter := counter", with: "total := counter"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

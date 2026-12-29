@@ -47,7 +47,8 @@ The source editor uses the desktop Pascal provider for highlighting and live
 diagnostics. Tap a diagnostic in **Problems** to select its source range, or
 apply a repair from the same pane. Repairs participate in native undo and redo.
 Place the caret on a Pascal reference and tap **Go to Definition** to select
-and reveal its declaration in the current file. Pascal uses the full editor
+and reveal its declaration in the current file. **Find References** lists uses
+in the same file with line and column numbers. Tap a result to reveal it. Pascal uses the full editor
 width and saves through the same document browser
 as Markdown and DOT.
 
