@@ -301,6 +301,51 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalFoldAndUnfoldPreserveSource() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = """
+        program Trial;
+        procedure Work;
+        var hiddenValue: Integer;
+        begin
+          hiddenValue := 123
+        end;
+        begin
+          Work
+        end.
+        """
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalDocumentOutline"].tap()
+        let routine = app.buttons["PascalDeclaration-2:11"]
+        guard routine.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        routine.tap()
+        XCTAssertTrue(routine.waitForNonExistence(timeout: 10))
+
+        app.buttons["FoldPascalSyntax"].tap()
+        let unfold = app.buttons["UnfoldPascalSyntax"]
+        guard unfold.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source)
+        let folded = XCTAttachment(screenshot: editor.screenshot())
+        folded.name = "Folded Pascal procedure"
+        folded.lifetime = .keepAlways
+        add(folded)
+
+        unfold.tap()
+        XCTAssertTrue(unfold.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, source)
+        let unfolded = XCTAttachment(screenshot: editor.screenshot())
+        unfolded.name = "Unfolded Pascal procedure"
+        unfolded.lifetime = .keepAlways
+        add(unfolded)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

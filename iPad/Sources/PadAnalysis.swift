@@ -24,8 +24,15 @@ final class PadAnalysis: ObservableObject {
     @Published private(set) var html: String?
     private let dot = LanguageToolingDocument(provider: DOTProvider())
     private static let pascalDocumentURI = "language-document://ipad/pascal"
-    private let pascal = LanguageToolingDocument(
-        provider: PascalProvider(), documentURI: PadAnalysis.pascalDocumentURI)
+    private lazy var pascalSession = PascalProviderSession(documentURI: Self.pascalDocumentURI)
+    private lazy var pascal = LanguageToolingDocument(provider: RetainedPascalProvider(session: pascalSession))
+
+    /// Queries and syntax inspection share the provider's existing parse.
+    private struct RetainedPascalProvider: LanguageToolingProvider {
+        let session: PascalProviderSession
+        var descriptor: LanguageProviderDescriptor { PascalProvider().descriptor }
+        func makeToolingSession() -> any LanguageToolingSession { session }
+    }
     private let markdown = MarkdownAuthoringSession()
     private let graphSession = DOTProviderSession()
     private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
@@ -61,6 +68,29 @@ final class PadAnalysis: ObservableObject {
 
     func pascalHover(at position: ToolingPosition) async throws -> ToolingHover? {
         try await pascal.hover(at: position)
+    }
+
+    func pascalFold(at selection: NSRange, in snapshot: SourceSnapshot) async throws -> NSRange? {
+        guard sourceGeneration == snapshot.revision.rawValue,
+              let syntax = try await pascalSession.inspectSyntax(),
+              syntax.revision == snapshot.revision, syntax.coverage == .complete else { return nil }
+        let foldable: Set<String> = ["compound_statement", "procedure_declaration",
+                                     "function_declaration", "record_type",
+                                     "case_statement", "repeat_statement"]
+        let source = snapshot.text as NSString
+        return syntax.rows.compactMap { row -> NSRange? in
+            let range = row.range
+            guard row.kind == .rule, foldable.contains(row.label), !range.isEmpty,
+                  range.location <= selection.location, NSMaxRange(selection) <= range.upperBound,
+                  range.upperBound <= source.length else { return nil }
+            let opening = source.lineRange(for: NSRange(location: range.location, length: 0))
+            let closing = source.lineRange(for: NSRange(location: range.upperBound - 1, length: 0))
+            let start = NSMaxRange(opening)
+            // Hide complete interior lines. Keep the closing line visible so
+            // punctuation or an adjacent statement on that line stays visible.
+            guard start < closing.location else { return nil }
+            return NSRange(location: start, length: closing.location - start)
+        }.min { $0.length < $1.length }
     }
 
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {

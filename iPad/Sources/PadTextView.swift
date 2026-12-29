@@ -50,13 +50,18 @@ final class PadTextActions: ObservableObject {
 struct PadTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var selection: NSRange
+    let supportsFolding: Bool
+    let foldedRanges: [NSRange]
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
+        // TextKit 1 lets folding change layout while preserving native source
+        // coordinates, input, and undo history in the text view.
+        let view = supportsFolding ? UITextView(usingTextLayoutManager: false) : UITextView()
+        if supportsFolding { view.layoutManager.delegate = context.coordinator }
         view.font = .monospacedSystemFont(ofSize: 15, weight: .regular)
         view.backgroundColor = .systemBackground
         view.autocorrectionType = .no
@@ -81,6 +86,7 @@ struct PadTextView: UIViewRepresentable {
         guard view.markedTextRange == nil else { return }
         let textChanged = !view.text.utf8.elementsEqual(text.utf8)
         if textChanged { view.text = text; view.undoManager?.removeAllActions() }
+        context.coordinator.updateFolds(foldedRanges, in: view)
         let range = NSRange(location: min(selection.location, view.textStorage.length),
                             length: min(selection.length, max(0, view.textStorage.length - selection.location)))
         if view.selectedRange != range {
@@ -118,15 +124,72 @@ struct PadTextView: UIViewRepresentable {
                                  .foregroundColor: UIColor.label]
     }
 
-    final class Coordinator: NSObject, UITextViewDelegate {
+    // UIKit invokes this text view’s layout delegate on the main actor.
+    final class Coordinator: NSObject, UITextViewDelegate, @preconcurrency NSLayoutManagerDelegate {
         var parent: PadTextView
         var updating = false
         var tokens: [LanguageProviderToken] = []
+        private var displayedFolds: [NSRange] = []
         init(_ parent: PadTextView) { self.parent = parent }
+
+        func updateFolds(_ folds: [NSRange], in view: UITextView) {
+            guard folds != displayedFolds else { return }
+            displayedFolds = folds
+            let range = NSRange(location: 0, length: view.textStorage.length)
+            view.layoutManager.invalidateGlyphs(forCharacterRange: range, changeInLength: 0, actualCharacterRange: nil)
+            view.layoutManager.invalidateLayout(forCharacterRange: range, actualCharacterRange: nil)
+        }
+
+        func layoutManager(_ layoutManager: NSLayoutManager,
+                           shouldGenerateGlyphs glyphs: UnsafePointer<CGGlyph>,
+                           properties props: UnsafePointer<NSLayoutManager.GlyphProperty>,
+                           characterIndexes: UnsafePointer<Int>, font: UIFont,
+                           forGlyphRange range: NSRange) -> Int {
+            guard !displayedFolds.isEmpty else { return 0 }
+            var properties = Array(UnsafeBufferPointer(start: props, count: range.length))
+            var changed = false
+            for index in properties.indices where displayedFolds.contains(where: {
+                NSLocationInRange(characterIndexes[index], $0)
+            }) {
+                properties[index] = .null
+                changed = true
+            }
+            guard changed else { return 0 }
+            properties.withUnsafeBufferPointer {
+                layoutManager.setGlyphs(glyphs, properties: $0.baseAddress!, characterIndexes: characterIndexes,
+                                        font: font, forGlyphRange: range)
+            }
+            return range.length
+        }
+
+        func layoutManager(_ layoutManager: NSLayoutManager,
+                           shouldUse action: NSLayoutManager.ControlCharacterAction,
+                           forControlCharacterAt index: Int) -> NSLayoutManager.ControlCharacterAction {
+            displayedFolds.contains { NSLocationInRange(index, $0) } ? .zeroAdvancement : action
+        }
+
+        func layoutManager(_ layoutManager: NSLayoutManager,
+                           shouldSetLineFragmentRect rect: UnsafeMutablePointer<CGRect>,
+                           lineFragmentUsedRect used: UnsafeMutablePointer<CGRect>,
+                           baselineOffset: UnsafeMutablePointer<CGFloat>,
+                           in container: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
+            guard !displayedFolds.isEmpty else { return false }
+            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+            guard chars.length > 0, displayedFolds.contains(where: {
+                $0.location <= chars.location && NSMaxRange($0) >= NSMaxRange(chars)
+            }) else { return false }
+            rect.pointee.size.height = 0
+            used.pointee.size.height = 0
+            baselineOffset.pointee = 0
+            return true
+        }
 
         func textViewDidChange(_ view: UITextView) {
             guard !updating else { return }
-            if !parent.text.utf8.elementsEqual(view.text.utf8) { parent.text = view.text }
+            if !parent.text.utf8.elementsEqual(view.text.utf8) {
+                updateFolds([], in: view)
+                parent.text = view.text
+            }
             parent.selection = view.selectedRange
             Task { @MainActor [weak self] in self?.parent.actions.update() }
         }

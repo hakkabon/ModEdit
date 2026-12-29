@@ -67,6 +67,10 @@ provider's description of that symbol.
 Open **Document Outline** to see Pascal declarations in source order with
 their kind and location. Tap a declaration to select and reveal it.
 
+With the caret in a complete multiline Pascal construct, tap **Fold Syntax**
+to hide its interior lines. **Unfold All** restores them. Folding changes the
+display only, and edits clear the folds.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced

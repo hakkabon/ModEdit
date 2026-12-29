@@ -16,6 +16,9 @@ struct PadEditor: View {
     @StateObject private var textActions = PadTextActions()
     @State private var selection = NSRange(location: 0, length: 0)
     @State private var showPreview = true
+    @State private var foldedRanges: [NSRange] = []
+    @State private var foldGeneration: UInt64?
+    @State private var showFoldUnavailable = false
     @State private var showProblems = true
     @State private var lookingUpPascalLocation = false
     @State private var sourceLocations: SourceLocations?
@@ -48,12 +51,23 @@ struct PadEditor: View {
         }
         .toolbar {
             if format == .pascal {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Document Outline", systemImage: "list.bullet.rectangle") {
                         showPascalOutline()
                     }
                     .accessibilityIdentifier("PascalDocumentOutline")
                     .disabled(services.sourceGeneration != generation || textActions.isComposing)
+                    Button("Fold Syntax", systemImage: "chevron.up.chevron.down") {
+                        Task { await foldPascalSyntax() }
+                    }
+                    .accessibilityIdentifier("FoldPascalSyntax")
+                    .disabled(pascalNavigationDisabled)
+                    if !activeFolds.isEmpty {
+                        Button("Unfold All", systemImage: "arrow.up.and.down.text.horizontal") {
+                            foldedRanges = []
+                        }
+                        .accessibilityIdentifier("UnfoldPascalSyntax")
+                    }
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
@@ -117,6 +131,11 @@ struct PadEditor: View {
         } message: {
             Text("Place the caret on a Pascal name declared in this file and try again.")
         }
+        .alert("No fold at this position", isPresented: $showFoldUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Place the caret in a complete Pascal construct with a multiline body.")
+        }
         .alert("Symbol Information", isPresented: Binding(
             get: { symbolInformation != nil },
             set: { if !$0 { symbolInformation = nil } }
@@ -151,6 +170,14 @@ struct PadEditor: View {
         .sheet(item: $completionResults) { results in
             completionsPane(results)
         }
+        .onChange(of: generation) { _, _ in
+            foldedRanges = []
+        }
+        .onChange(of: selection) { _, range in
+            foldedRanges.removeAll {
+                NSLocationInRange(range.location, $0) || NSIntersectionRange(range, $0).length > 0
+            }
+        }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
@@ -158,6 +185,31 @@ struct PadEditor: View {
 
     private var pascalNavigationDisabled: Bool {
         services.sourceGeneration != generation || textActions.isComposing || lookingUpPascalLocation
+    }
+
+    private var activeFolds: [NSRange] {
+        foldGeneration == generation ? foldedRanges : []
+    }
+
+    @MainActor
+    private func foldPascalSyntax() async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+        let range = try? await services.pascalFold(at: origin, in: snapshot)
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+        guard let range else {
+            showFoldUnavailable = true
+            return
+        }
+        if NSLocationInRange(origin.location, range) || NSIntersectionRange(origin, range).length > 0 {
+            selection = NSRange(location: range.location - 1, length: 0)
+        }
+        foldedRanges = activeFolds.filter { NSIntersectionRange($0, range).length == 0 } + [range]
+        foldGeneration = generation
     }
 
     @MainActor
@@ -451,7 +503,8 @@ struct PadEditor: View {
     }
 
     private var source: some View {
-        PadTextView(text: $text, selection: $selection,
+        PadTextView(text: $text, selection: $selection, supportsFolding: format == .pascal,
+                    foldedRanges: activeFolds,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
