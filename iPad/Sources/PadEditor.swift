@@ -17,6 +17,8 @@ struct PadEditor: View {
     @State private var selection = NSRange(location: 0, length: 0)
     @State private var showPreview = true
     @State private var showProblems = true
+    @State private var lookingUpDefinition = false
+    @State private var showDefinitionUnavailable = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -40,6 +42,13 @@ struct PadEditor: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if format == .dot { exportMenu }
+                if format == .pascal {
+                    Button("Go to Definition", systemImage: "arrow.turn.down.right") {
+                        Task { await goToDefinition() }
+                    }
+                    .accessibilityIdentifier("GoToDefinition")
+                    .disabled(services.sourceGeneration != generation || textActions.isComposing || lookingUpDefinition)
+                }
                 Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
                     .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
                 Button("Redo", systemImage: "arrow.uturn.forward") { textActions.redo() }
@@ -67,9 +76,34 @@ struct PadEditor: View {
         } message: {
             Text(exporter.errorMessage ?? "")
         }
+        .alert("No definition found", isPresented: $showDefinitionUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Place the caret on a Pascal name declared in this file and try again.")
+        }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
+    }
+
+    @MainActor
+    private func goToDefinition() async {
+        guard !lookingUpDefinition, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration(),
+              services.sourceGeneration == generation else { return }
+        let origin = editor.selectedRange
+        lookingUpDefinition = true
+        defer { lookingUpDefinition = false }
+
+        let target = try? await services.pascalDefinition(at: origin.location, in: snapshot)
+        // An edit or a caret move during lookup belongs to the user.
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+        guard let target else {
+            showDefinitionUnavailable = true
+            return
+        }
+        selection = NSRange(location: target.location, length: target.length)
     }
 
     private var editorLayout: AnyLayout {

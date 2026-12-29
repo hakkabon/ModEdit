@@ -46,7 +46,9 @@ links and export are disabled. DOT retains the desktop graph/source limits.
 The source editor uses the desktop Pascal provider for highlighting and live
 diagnostics. Tap a diagnostic in **Problems** to select its source range, or
 apply a repair from the same pane. Repairs participate in native undo and redo.
-Pascal uses the full editor width and saves through the same document browser
+Place the caret on a Pascal reference and tap **Go to Definition** to select
+and reveal its declaration in the current file. Pascal uses the full editor
+width and saves through the same document browser
 as Markdown and DOT.
 
 ## Shared services and native responsibilities

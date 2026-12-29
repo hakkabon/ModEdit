@@ -19,11 +19,22 @@ final class PadAnalysis: ObservableObject {
     @Published private(set) var drawingGeneration: UInt64?
     @Published private(set) var html: String?
     private let dot = LanguageToolingDocument(provider: DOTProvider())
-    private let pascal = LanguageToolingDocument(provider: PascalProvider())
+    private static let pascalDocumentURI = "language-document://ipad/pascal"
+    private let pascal = LanguageToolingDocument(
+        provider: PascalProvider(), documentURI: PadAnalysis.pascalDocumentURI)
     private let markdown = MarkdownAuthoringSession()
     private let graphSession = DOTProviderSession()
     private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
     private var request = UUID()
+
+    func pascalDefinition(at offset: Int, in snapshot: SourceSnapshot) async throws -> SourceRange? {
+        guard sourceGeneration == snapshot.revision.rawValue,
+              await pascal.snapshot?.revision == snapshot.revision else { return nil }
+        let map = SourceLineMap(snapshot.text)
+        guard let location = try await pascal.definition(at: map.position(of: offset)),
+              location.uri == Self.pascalDocumentURI else { return nil }
+        return map.sourceRange(location.range)
+    }
 
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }

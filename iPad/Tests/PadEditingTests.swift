@@ -112,6 +112,35 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalGoToDefinitionSelectsDeclaration() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        // Stop typing at the reference to exercise navigation during an edit
+        // without depending on font metrics or the current scroll position.
+        let source = "program Trial;\nvar counter: Integer;\nbegin\ncounter := counter"
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertEqual(editor.value as? String, source)
+
+        let definition = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "GoToDefinition")).firstMatch
+        guard definition.waitForExistence(timeout: 15) else {
+            return XCTFail(app.debugDescription)
+        }
+        definition.tap()
+        guard !app.alerts["No definition found"].exists else {
+            return XCTFail("The Pascal reference did not resolve.")
+        }
+
+        // Typing replaces the selected declaration name, leaving the reference intact.
+        editor.typeText("total")
+        XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "var counter:", with: "var total:"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
