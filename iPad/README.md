@@ -55,7 +55,7 @@ as Markdown and DOT.
 Use **Rename Symbol** on a Pascal name in a file that parses without errors.
 The provider checks the new identifier and validates the resulting bindings
 before the editor applies the declaration and usage changes as one undoable
-edit. This command requires a Pascal-LanguageKit release with rename support.
+edit.
 
 ## Shared services and native responsibilities
 
@@ -75,8 +75,8 @@ in narrow windows. Preview and Problems can each be hidden.
 ## Build and test
 
 Xcode 16.3 or newer and iPadOS 17 or newer are required. The local ModEdit package
-resolves published GitHub dependencies, including Pascal-LanguageKit 0.10.39
-with an explicit iOS deployment target.
+resolves published GitHub dependencies, including Pascal-LanguageKit 0.10.40
+with rename support for iPadOS.
 
 ```sh
 scripts/build-ipad.sh
