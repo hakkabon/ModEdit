@@ -77,6 +77,10 @@ parser range. Tap again to select a larger construct.
 When you scroll past a Pascal routine's declaration, its heading stays visible
 at the top of the source editor while you are inside that routine.
 
+**Syntax Tree** opens the read-only Pascal CST from the current parser
+analysis. Expand or collapse branches, or tap a node to reveal its original
+source range. The inspector labels accepted, recovered, and partial syntax.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced

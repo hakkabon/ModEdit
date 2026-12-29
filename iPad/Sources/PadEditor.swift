@@ -24,6 +24,7 @@ struct PadEditor: View {
     @State private var showProblems = true
     @State private var lookingUpPascalLocation = false
     @State private var sourceLocations: SourceLocations?
+    @State private var syntaxPresentation: PadSyntaxPresentation?
     @State private var completionResults: CompletionResults?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
@@ -59,6 +60,11 @@ struct PadEditor: View {
                     }
                     .accessibilityIdentifier("PascalDocumentOutline")
                     .disabled(services.sourceGeneration != generation || textActions.isComposing)
+                    Button("Syntax Tree", systemImage: "point.3.connected.trianglepath.dotted") {
+                        Task { await showPascalSyntax() }
+                    }
+                    .accessibilityIdentifier("PascalSyntaxTree")
+                    .disabled(pascalNavigationDisabled)
                     Button("Expand Selection", systemImage: "arrow.up.left.and.arrow.down.right") {
                         Task { await expandPascalSelection() }
                     }
@@ -182,6 +188,13 @@ struct PadEditor: View {
         .sheet(item: $completionResults) { results in
             completionsPane(results)
         }
+        .sheet(item: $syntaxPresentation) { presentation in
+            PadSyntaxInspector(presentation: presentation) { range in
+                guard presentation.revision == currentGeneration() else { return }
+                syntaxPresentation = nil
+                selection = NSRange(location: range.location, length: range.length)
+            }
+        }
         .onChange(of: generation) { _, _ in
             foldedRanges = []
             stickyRoutine = nil
@@ -202,6 +215,17 @@ struct PadEditor: View {
 
     private var activeFolds: [NSRange] {
         foldGeneration == generation ? foldedRanges : []
+    }
+
+    @MainActor
+    private func showPascalSyntax() async {
+        guard !pascalNavigationDisabled, generation == currentGeneration() else { return }
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let inspection = try? await services.pascalSyntax(in: snapshot)
+        guard generation == currentGeneration(), !textActions.isComposing else { return }
+        syntaxPresentation = PadSyntaxPresentation(snapshot: snapshot, inspection: inspection)
     }
 
     @MainActor

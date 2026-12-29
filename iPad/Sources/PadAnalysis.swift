@@ -3,6 +3,7 @@ import DOTRendering
 import DOTLanguage
 import IncrementalParsing
 import LanguageTooling
+import Parser
 import PascalLanguage
 import SwiftUI
 
@@ -77,10 +78,16 @@ final class PadAnalysis: ObservableObject {
         try await pascal.hover(at: position)
     }
 
-    func pascalFold(at selection: NSRange, in snapshot: SourceSnapshot) async throws -> NSRange? {
+    func pascalSyntax(in snapshot: SourceSnapshot) async throws -> ParseSyntaxInspection? {
         guard sourceGeneration == snapshot.revision.rawValue,
               let syntax = try await pascalSession.inspectSyntax(),
-              syntax.revision == snapshot.revision, syntax.coverage == .complete else { return nil }
+              syntax.revision == snapshot.revision else { return nil }
+        return syntax
+    }
+
+    func pascalFold(at selection: NSRange, in snapshot: SourceSnapshot) async throws -> NSRange? {
+        guard let syntax = try await pascalSyntax(in: snapshot),
+              syntax.coverage == .complete else { return nil }
         let foldable: Set<String> = ["compound_statement", "procedure_declaration",
                                      "function_declaration", "record_type",
                                      "case_statement", "repeat_statement"]
@@ -101,9 +108,7 @@ final class PadAnalysis: ObservableObject {
     }
 
     func pascalExpandedSelection(_ selection: NSRange, in snapshot: SourceSnapshot) async throws -> NSRange? {
-        guard sourceGeneration == snapshot.revision.rawValue,
-              let syntax = try await pascalSession.inspectSyntax(),
-              syntax.revision == snapshot.revision else { return nil }
+        guard let syntax = try await pascalSyntax(in: snapshot) else { return nil }
 
         let candidates = syntax.rows.compactMap { row -> NSRange? in
             let range = row.range

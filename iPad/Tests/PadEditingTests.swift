@@ -412,6 +412,37 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCSTNodeRevealsOriginalSource() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = "program Trial;\nprocedure Work;\nbegin end;\nbegin Work end."
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalSyntaxTree"].tap()
+        XCTAssertTrue(app.navigationBars["Pascal CST"].waitForExistence(timeout: 10))
+
+        let branch = app.buttons["PascalCSTBranch-procedure_declaration-2:1"].firstMatch
+        let header = app.buttons["PascalCSTNode-procedure_introduction-2:1"].firstMatch
+        guard branch.waitForExistence(timeout: 10), header.exists else { return XCTFail(app.debugDescription) }
+        branch.tap()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5))
+        branch.tap()
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        header.tap()
+        XCTAssertTrue(app.navigationBars["Pascal CST"].waitForNonExistence(timeout: 10))
+
+        // The inspector is read-only. Typing afterwards proves the exact range
+        // selected by the node without relying on selection handle coordinates.
+        XCTAssertEqual(editor.value as? String, source)
+        editor.typeText("procedure Other")
+        XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "procedure Work", with: "procedure Other"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
