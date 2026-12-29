@@ -25,6 +25,7 @@ struct PadEditor: View {
     @State private var lookingUpPascalLocation = false
     @State private var sourceLocations: SourceLocations?
     @State private var syntaxPresentation: PadSyntaxPresentation?
+    @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
@@ -35,97 +36,8 @@ struct PadEditor: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        VStack(spacing: 0) {
-            // AnyLayout preserves the UITextView (and its undo manager) when
-            // a multitasking window changes between regular and narrow widths.
-            editorLayout {
-                source
-                if format != .pascal && showPreview {
-                    Color.secondary.opacity(0.25)
-                        .frame(width: sizeClass == .regular ? 1 : nil,
-                               height: sizeClass == .regular ? nil : 1)
-                    preview.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            if showProblems {
-                Divider()
-                problems.frame(height: 170)
-            }
-        }
-        .toolbar {
-            if format == .pascal {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button("Document Outline", systemImage: "list.bullet.rectangle") {
-                        showPascalOutline()
-                    }
-                    .accessibilityIdentifier("PascalDocumentOutline")
-                    .disabled(services.sourceGeneration != generation || textActions.isComposing)
-                    Button("Syntax Tree", systemImage: "point.3.connected.trianglepath.dotted") {
-                        Task { await showPascalSyntax() }
-                    }
-                    .accessibilityIdentifier("PascalSyntaxTree")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Expand Selection", systemImage: "arrow.up.left.and.arrow.down.right") {
-                        Task { await expandPascalSelection() }
-                    }
-                    .accessibilityIdentifier("ExpandPascalSelection")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Fold Syntax", systemImage: "chevron.up.chevron.down") {
-                        Task { await foldPascalSyntax() }
-                    }
-                    .accessibilityIdentifier("FoldPascalSyntax")
-                    .disabled(pascalNavigationDisabled)
-                    if !activeFolds.isEmpty {
-                        Button("Unfold All", systemImage: "arrow.up.and.down.text.horizontal") {
-                            foldedRanges = []
-                        }
-                        .accessibilityIdentifier("UnfoldPascalSyntax")
-                    }
-                }
-            }
-            ToolbarItemGroup(placement: .primaryAction) {
-                if format == .dot { exportMenu }
-                if format == .pascal {
-                    Button("Go to Definition", systemImage: "arrow.turn.down.right") {
-                        Task { await navigatePascal(.definition) }
-                    }
-                    .accessibilityIdentifier("GoToDefinition")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Find References", systemImage: "magnifyingglass") {
-                        Task { await navigatePascal(.references) }
-                    }
-                    .accessibilityIdentifier("FindReferences")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Rename Symbol", systemImage: "pencil") {
-                        Task { await prepareRename() }
-                    }
-                    .accessibilityIdentifier("RenameSymbol")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Complete", systemImage: "text.badge.plus") {
-                        Task { await completePascal() }
-                    }
-                    .accessibilityIdentifier("CompletePascal")
-                    .disabled(pascalNavigationDisabled)
-                    Button("Symbol Information", systemImage: "info.circle") {
-                        Task { await showPascalSymbolInformation() }
-                    }
-                    .accessibilityIdentifier("PascalSymbolInformation")
-                    .disabled(pascalNavigationDisabled)
-                }
-                Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
-                    .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
-                Button("Redo", systemImage: "arrow.uturn.forward") { textActions.redo() }
-                    .disabled(!textActions.canRedo).accessibilityIdentifier("RedoEdit")
-                Button { showProblems.toggle() } label: {
-                    Label("Problems", systemImage: "exclamationmark.bubble")
-                }
-                if format != .pascal {
-                    Button { showPreview.toggle() } label: {
-                        Label("Preview", systemImage: "sidebar.right")
-                    }
-                }
-            }
-        }
+        editorContent
+        .toolbar { editorToolbar }
         .fileExporter(isPresented: $exporter.isPresented,
                       document: exporter.document,
                       contentType: exporter.contentType,
@@ -188,13 +100,6 @@ struct PadEditor: View {
         .sheet(item: $completionResults) { results in
             completionsPane(results)
         }
-        .sheet(item: $syntaxPresentation) { presentation in
-            PadSyntaxInspector(presentation: presentation) { range in
-                guard presentation.revision == currentGeneration() else { return }
-                syntaxPresentation = nil
-                selection = NSRange(location: range.location, length: range.length)
-            }
-        }
         .onChange(of: generation) { _, _ in
             foldedRanges = []
             stickyRoutine = nil
@@ -209,6 +114,105 @@ struct PadEditor: View {
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
     }
 
+    private var editorContent: some View {
+        VStack(spacing: 0) {
+            // AnyLayout preserves the UITextView (and its undo manager) when
+            // a multitasking window changes between regular and narrow widths.
+            editorLayout {
+                source
+                if format != .pascal && showPreview {
+                    Color.secondary.opacity(0.25)
+                        .frame(width: sizeClass == .regular ? 1 : nil,
+                               height: sizeClass == .regular ? nil : 1)
+                    preview.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if format == .pascal && showSyntaxTree {
+                    Divider()
+                    syntaxPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showProblems {
+                Divider()
+                problems.frame(height: showSyntaxTree ? 75 : 170)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var editorToolbar: some ToolbarContent {
+        if format == .pascal {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button("Document Outline", systemImage: "list.bullet.rectangle") {
+                    showPascalOutline()
+                }
+                .accessibilityIdentifier("PascalDocumentOutline")
+                .disabled(services.sourceGeneration != generation || textActions.isComposing)
+                Button("Syntax Tree", systemImage: "point.3.connected.trianglepath.dotted") {
+                    showSyntaxTree.toggle()
+                }
+                .accessibilityIdentifier("PascalSyntaxTree")
+                Button("Expand Selection", systemImage: "arrow.up.left.and.arrow.down.right") {
+                    Task { await expandPascalSelection() }
+                }
+                .accessibilityIdentifier("ExpandPascalSelection")
+                .disabled(pascalNavigationDisabled)
+                Button("Fold Syntax", systemImage: "chevron.up.chevron.down") {
+                    Task { await foldPascalSyntax() }
+                }
+                .accessibilityIdentifier("FoldPascalSyntax")
+                .disabled(pascalNavigationDisabled)
+                if !activeFolds.isEmpty {
+                    Button("Unfold All", systemImage: "arrow.up.and.down.text.horizontal") {
+                        foldedRanges = []
+                    }
+                    .accessibilityIdentifier("UnfoldPascalSyntax")
+                }
+            }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            if format == .dot { exportMenu }
+            if format == .pascal {
+                Button("Go to Definition", systemImage: "arrow.turn.down.right") {
+                    Task { await navigatePascal(.definition) }
+                }
+                .accessibilityIdentifier("GoToDefinition")
+                .disabled(pascalNavigationDisabled)
+                Button("Find References", systemImage: "magnifyingglass") {
+                    Task { await navigatePascal(.references) }
+                }
+                .accessibilityIdentifier("FindReferences")
+                .disabled(pascalNavigationDisabled)
+                Button("Rename Symbol", systemImage: "pencil") {
+                    Task { await prepareRename() }
+                }
+                .accessibilityIdentifier("RenameSymbol")
+                .disabled(pascalNavigationDisabled)
+                Button("Complete", systemImage: "text.badge.plus") {
+                    Task { await completePascal() }
+                }
+                .accessibilityIdentifier("CompletePascal")
+                .disabled(pascalNavigationDisabled)
+                Button("Symbol Information", systemImage: "info.circle") {
+                    Task { await showPascalSymbolInformation() }
+                }
+                .accessibilityIdentifier("PascalSymbolInformation")
+                .disabled(pascalNavigationDisabled)
+            }
+            Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
+                .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
+            Button("Redo", systemImage: "arrow.uturn.forward") { textActions.redo() }
+                .disabled(!textActions.canRedo).accessibilityIdentifier("RedoEdit")
+            Button { showProblems.toggle() } label: {
+                Label("Problems", systemImage: "exclamationmark.bubble")
+            }
+            if format != .pascal {
+                Button { showPreview.toggle() } label: {
+                    Label("Preview", systemImage: "sidebar.right")
+                }
+            }
+        }
+    }
+
     private var pascalNavigationDisabled: Bool {
         services.sourceGeneration != generation || textActions.isComposing || lookingUpPascalLocation
     }
@@ -217,15 +221,21 @@ struct PadEditor: View {
         foldGeneration == generation ? foldedRanges : []
     }
 
-    @MainActor
-    private func showPascalSyntax() async {
-        guard !pascalNavigationDisabled, generation == currentGeneration() else { return }
-        lookingUpPascalLocation = true
-        defer { lookingUpPascalLocation = false }
-
-        let inspection = try? await services.pascalSyntax(in: snapshot)
-        guard generation == currentGeneration(), !textActions.isComposing else { return }
-        syntaxPresentation = PadSyntaxPresentation(snapshot: snapshot, inspection: inspection)
+    private var syntaxPane: some View {
+        PadSyntaxInspector(
+            presentation: syntaxPresentation?.revision == generation ? syntaxPresentation : nil,
+            selection: selection,
+            close: { showSyntaxTree = false },
+            reveal: { range in
+                guard syntaxPresentation?.revision == currentGeneration(), !textActions.isComposing else { return }
+                selection = NSRange(location: range.location, length: range.length)
+            })
+            .task(id: services.sourceGeneration) {
+                guard services.sourceGeneration == generation else { return }
+                let inspection = try? await services.pascalSyntax(in: snapshot)
+                guard !Task.isCancelled, generation == currentGeneration() else { return }
+                syntaxPresentation = PadSyntaxPresentation(snapshot: snapshot, inspection: inspection)
+            }
     }
 
     @MainActor

@@ -422,10 +422,19 @@ final class PadEditingTests: XCTestCase {
         let source = "program Trial;\nprocedure Work;\nbegin end;\nbegin Work end."
         replaceText(in: editor, app: app, with: source)
         XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalDocumentOutline"].tap()
+        let declaration = app.buttons["PascalDeclaration-2:11"]
+        guard declaration.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        declaration.tap()
         app.buttons["PascalSyntaxTree"].tap()
-        XCTAssertTrue(app.navigationBars["Pascal CST"].waitForExistence(timeout: 10))
-
+        XCTAssertTrue(app.staticTexts["Pascal CST"].waitForExistence(timeout: 10))
+        let tree = app.scrollViews["PascalCSTList"]
+        let top = tree.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.20))
+        let bottom = tree.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.72))
         let branch = app.buttons["PascalCSTBranch-procedure_declaration-2:1"].firstMatch
+        for _ in 0..<3 where !branch.isHittable {
+            top.press(forDuration: 0.1, thenDragTo: bottom, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
         let header = app.buttons["PascalCSTNode-procedure_introduction-2:1"].firstMatch
         guard branch.waitForExistence(timeout: 10), header.exists else { return XCTFail(app.debugDescription) }
         branch.tap()
@@ -433,13 +442,49 @@ final class PadEditingTests: XCTestCase {
         branch.tap()
         XCTAssertTrue(header.waitForExistence(timeout: 5))
         header.tap()
-        XCTAssertTrue(app.navigationBars["Pascal CST"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Pascal CST"].exists)
 
         // The inspector is read-only. Typing afterwards proves the exact range
         // selected by the node without relying on selection handle coordinates.
         XCTAssertEqual(editor.value as? String, source)
         editor.typeText("procedure Other")
         XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "procedure Work", with: "procedure Other"))
+    }
+
+    @MainActor
+    func testPascalCaretHighlightsCSTWithoutLeavingEditor() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = "program Trial;\nprocedure Work;\nbegin end;\nbegin Work end."
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalSyntaxTree"].tap()
+        XCTAssertTrue(app.staticTexts["Pascal CST"].waitForExistence(timeout: 10))
+
+        let highlighted = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND value == %@",
+            "PascalCSTNode-", "Current source selection")).firstMatch
+        guard highlighted.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(highlighted.identifier.hasSuffix("-4:15"), highlighted.debugDescription)
+
+        // Move the caret to the program header without touching the inspector.
+        editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 105, dy: 21)).tap()
+        let separator = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@ AND value == %@",
+            "PascalCSTNode-", "-1:14", "Current source selection")).firstMatch
+        guard separator.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(separator.label.contains("SEMICOLON"), separator.debugDescription)
+        XCTAssertEqual(editor.value as? String, source)
+
+        // Type without refocusing the source view after the inspector follows.
+        editor.typeText("X")
+        guard let edited = editor.value as? String else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(edited.split(separator: "\n").first?.contains("X") == true)
+        XCTAssertTrue(app.staticTexts["Pascal CST"].exists)
     }
 
     @MainActor

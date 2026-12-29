@@ -77,9 +77,10 @@ parser range. Tap again to select a larger construct.
 When you scroll past a Pascal routine's declaration, its heading stays visible
 at the top of the source editor while you are inside that routine.
 
-**Syntax Tree** opens the read-only Pascal CST from the current parser
-analysis. Expand or collapse branches, or tap a node to reveal its original
-source range. The inspector labels accepted, recovered, and partial syntax.
+**Syntax Tree** shows the read-only Pascal CST beside the source at regular
+widths and below it in narrow windows. The inspector highlights the node at
+the caret while the source editor keeps focus. Expand or collapse branches,
+or tap a node to reveal its original source range.
 
 ## Shared services and native responsibilities
 
