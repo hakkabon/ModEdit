@@ -17,29 +17,30 @@ extension LanguageProviderRecoveryAction {
 }
 
 struct PadRecoveryHint: Equatable {
-    let offset: Int
+    let edit: LanguageProviderRecoveryEdit
     let label: String
+    var offset: Int { edit.range.location }
 
     static func make(from edits: [LanguageProviderRecoveryEdit], sourceLength: Int) -> [Self] {
-        let insertions = edits.compactMap { edit -> (Int, String)? in
+        var shownOffsets: Set<Int> = []
+        return edits.compactMap { edit in
             let offset = edit.range.location
             guard offset >= 0, offset <= sourceLength,
                   let spelling = edit.action.padMissingSpelling else { return nil }
             let text = spelling.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? nil : (offset, text)
-        }
-        let groups = Dictionary(grouping: insertions, by: { $0.0 })
-        return groups.keys.sorted().map { offset in
-            let spellings = groups[offset, default: []].map { $0.1 }
-            return Self(offset: offset, label: "insert " + spellings.joined(separator: " "))
-        }
+            // A hint applies exactly one provider edit. If several insertions
+            // share an anchor, apply the first and let analysis refresh the rest.
+            guard !text.isEmpty, shownOffsets.insert(offset).inserted else { return nil }
+            return Self(edit: edit, label: "insert " + text)
+        }.sorted { $0.offset < $1.offset }
     }
 }
 
 @MainActor
 private final class PadPascalTextView: UITextView {
     private var hints: [PadRecoveryHint] = []
-    private var labels: [UILabel] = []
+    private var hintButtons: [UIButton] = []
+    var applyRecoveryHint: ((LanguageProviderRecoveryEdit) -> Void)?
     private var folded: [NSRange] = []
     private let hintFont = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     var ghostLaneHeight: CGFloat { ceil(hintFont.lineHeight) + 2 }
@@ -48,19 +49,23 @@ private final class PadPascalTextView: UITextView {
         guard hints != self.hints || folded != self.folded else { return }
         self.hints = hints
         self.folded = folded
-        labels.forEach { $0.removeFromSuperview() }
-        labels = hints.map { hint in
-            let label = UILabel()
-            label.font = hintFont
-            label.textColor = .secondaryLabel
-            label.text = hint.label
-            label.lineBreakMode = .byTruncatingTail
-            label.isUserInteractionEnabled = false
-            label.isAccessibilityElement = true
-            label.accessibilityIdentifier = "PascalRecoveryHint-\(hint.offset)"
-            label.isHidden = true
-            addSubview(label)
-            return label
+        hintButtons.forEach { $0.removeFromSuperview() }
+        hintButtons = hints.map { hint in
+            let button = UIButton(type: .system)
+            button.titleLabel?.font = hintFont
+            button.titleLabel?.lineBreakMode = .byTruncatingTail
+            button.contentHorizontalAlignment = .leading
+            button.setTitle(hint.label, for: .normal)
+            button.setTitleColor(.secondaryLabel, for: .normal)
+            button.accessibilityIdentifier = "PascalRecoveryHint-\(hint.offset)"
+            button.accessibilityHint = "Applies the suggested Pascal repair"
+            button.isHidden = true
+            button.addAction(UIAction { [weak self] _ in
+                guard let self, markedTextRange == nil, self.hints.contains(hint) else { return }
+                applyRecoveryHint?(hint.edit)
+            }, for: .touchUpInside)
+            addSubview(button)
+            return button
         }
         let full = NSRange(location: 0, length: textStorage.length)
         layoutManager.invalidateLayout(forCharacterRange: full, actualCharacterRange: nil)
@@ -79,17 +84,17 @@ private final class PadPascalTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // Labels are scroll-content adornments. Text storage and the native
+        // Buttons are scroll-content adornments. Text storage and the native
         // selection stay in original source coordinates.
-        for (hint, label) in zip(hints, labels) {
+        for (hint, button) in zip(hints, hintButtons) {
             guard markedTextRange == nil, hint.offset <= textStorage.length,
                   !folded.contains(where: { NSLocationInRange(hint.offset, $0) }),
                   let position = position(from: beginningOfDocument, offset: hint.offset) else {
-                label.isHidden = true
+                button.isHidden = true
                 continue
             }
             let caret = caretRect(for: position)
-            let size = label.intrinsicContentSize
+            let size = (hint.label as NSString).size(withAttributes: [.font: hintFont])
             let inLane = needsGhostLane(at: hint.offset)
             var y = caret.midY - size.height / 2
             if inLane {
@@ -103,8 +108,8 @@ private final class PadPascalTextView: UITextView {
             let width = min(size.width, max(0, rightEdge - textContainerInset.left))
             let desiredX = caret.minX + (inLane ? 0 : 3)
             let x = inLane ? min(desiredX, rightEdge - width) : desiredX
-            label.frame = CGRect(x: x, y: y, width: min(width, max(0, rightEdge - x)), height: size.height)
-            label.isHidden = label.frame.width <= 0 || !label.frame.intersects(bounds)
+            button.frame = CGRect(x: x, y: y, width: min(width, max(0, rightEdge - x)), height: size.height)
+            button.isHidden = button.frame.width <= 0 || !button.frame.intersects(bounds)
         }
     }
 }
@@ -161,6 +166,7 @@ struct PadTextView: UIViewRepresentable {
     let supportsFolding: Bool
     let foldedRanges: [NSRange]
     let recoveryHints: [PadRecoveryHint]
+    let applyRecoveryHint: (LanguageProviderRecoveryEdit) -> Void
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -179,6 +185,9 @@ struct PadTextView: UIViewRepresentable {
             let pascalView = PadPascalTextView(frame: .zero, textContainer: container)
             layout.delegate = context.coordinator
             context.coordinator.pascalView = pascalView
+            pascalView.applyRecoveryHint = { [weak coordinator = context.coordinator] edit in
+                coordinator?.parent.applyRecoveryHint(edit)
+            }
             view = pascalView
         } else {
             view = UITextView()

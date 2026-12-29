@@ -84,8 +84,8 @@ shows the provider’s tokens and highlights those covered by the selection.
 Tap a node or token to reveal its original source range. Recovery entries show
 missing tokens at their insertion points and skipped tokens at their original
 ranges. Tapping an entry navigates to that range. Missing tokens also appear
-as dimmed inline hints in the source editor. These hints are virtual. Apply
-repairs in **Problems**.
+as dimmed inline hints in the source editor. Tap a hint to apply its provider
+repair, or use **Problems**. Undo restores the original source and its hint.
 
 ## Shared services and native responsibilities
 

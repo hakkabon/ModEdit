@@ -580,6 +580,7 @@ struct PadEditor: View {
                     routines: services.sourceGeneration == currentGeneration() ? services.pascalRoutines : [],
                     supportsFolding: format == .pascal,
                     foldedRanges: activeFolds, recoveryHints: pascalRecoveryHints,
+                    applyRecoveryHint: apply,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)

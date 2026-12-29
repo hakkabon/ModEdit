@@ -578,7 +578,7 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    func testPascalGhostPeriodStaysOutOfSourceAndUndoHistory() {
+    func testPascalGhostPeriodAppliesByTapAndUndoRestoresHint() {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -587,7 +587,7 @@ final class PadEditingTests: XCTestCase {
         let broken = "program Trial;\nbegin\nend"
         replaceText(in: editor, app: app, with: broken)
 
-        let hint = app.staticTexts["PascalRecoveryHint-\(broken.utf16.count)"]
+        let hint = app.buttons["PascalRecoveryHint-\(broken.utf16.count)"]
         guard hint.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(hint.label, "insert .")
         XCTAssertEqual(editor.value as? String, broken)
@@ -596,7 +596,7 @@ final class PadEditingTests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
 
-        app.buttons["Insert “.”"].tap()
+        hint.tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
         XCTAssertEqual(editor.value as? String, broken + ".")
         app.buttons["UndoEdit"].tap()
@@ -609,7 +609,7 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    func testPascalGhostColonReservesSpaceWithoutChangingSource() {
+    func testPascalGhostColonAppliesProviderEditAtOriginalRange() {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -618,7 +618,7 @@ final class PadEditingTests: XCTestCase {
         let broken = "program Demo;\ntype R = record Value integer end;\nvar x: R;\nbegin x.Value := 1 end."
         replaceText(in: editor, app: app, with: broken)
 
-        let hint = app.staticTexts.matching(NSPredicate(
+        let hint = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH %@ AND label == %@", "PascalRecoveryHint-", "insert :")).firstMatch
         guard hint.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, broken)
@@ -626,6 +626,16 @@ final class PadEditingTests: XCTestCase {
         screenshot.name = "Virtual Pascal colon between source tokens"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+
+        hint.tap()
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        guard let repaired = editor.value as? String else { return XCTFail(app.debugDescription) }
+        let originalColonCount = broken.filter { $0 == ":" }.count
+        XCTAssertEqual(repaired.filter { $0 == ":" }.count, originalColonCount + 1)
+        XCTAssertTrue(repaired.contains("Value") && repaired.contains("integer"))
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertTrue(hint.waitForExistence(timeout: 15), app.debugDescription)
     }
 
     @MainActor
