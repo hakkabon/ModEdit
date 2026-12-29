@@ -81,7 +81,9 @@ at the top of the source editor while you are inside that routine.
 widths and below it in narrow windows. The inspector highlights the node at
 the caret while the source editor keeps focus. The adjacent **Token Stream**
 shows the provider’s tokens and highlights those covered by the selection.
-Tap a node or token to reveal its original source range.
+Tap a node or token to reveal its original source range. Recovery entries show
+missing tokens at their insertion points and skipped tokens at their original
+ranges. Tapping an entry navigates to that range. Apply repairs in **Problems**.
 
 ## Shared services and native responsibilities
 

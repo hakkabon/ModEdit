@@ -232,10 +232,10 @@ struct PadEditor: View {
             })
             .task(id: services.sourceGeneration) {
                 guard services.sourceGeneration == generation else { return }
-                let tokens = services.tokens
+                let analysis = services.analysis
                 let inspection = try? await services.pascalSyntax(in: snapshot)
                 guard !Task.isCancelled, generation == currentGeneration() else { return }
-                syntaxPresentation = PadSyntaxPresentation(snapshot: snapshot, inspection: inspection, tokens: tokens)
+                syntaxPresentation = PadSyntaxPresentation(snapshot: snapshot, inspection: inspection, analysis: analysis)
             }
     }
 

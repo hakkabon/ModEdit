@@ -524,6 +524,60 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalRecoveryShowsMissingTokenAtInsertionPoint() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "program Trial;\nbegin\nend"
+        replaceText(in: editor, app: app, with: broken)
+        XCTAssertTrue(app.buttons["Insert “.”"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalSyntaxTree"].tap()
+
+        let missing = app.buttons["PascalToken-Missing-3:4"].firstMatch
+        guard missing.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(missing.label.contains("Missing  ."), missing.debugDescription)
+        missing.tap()
+        XCTAssertTrue(app.buttons["PascalCST-Missing-3:4"].firstMatch.exists)
+        XCTAssertEqual(editor.value as? String, broken)
+        editor.typeText(".")
+        XCTAssertEqual(editor.value as? String, broken + ".")
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15))
+        XCTAssertTrue(missing.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testPascalRecoveryShowsSkippedTokenAtOriginalRange() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "program Demo; + type R = record Value: integer end; var x: R; begin x.Value := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+        app.buttons["PascalSyntaxTree"].tap()
+
+        let skipped = app.buttons["PascalCST-Skipped-1:15"].firstMatch
+        let tree = app.scrollViews["PascalCSTList"]
+        guard tree.waitForExistence(timeout: 20) else { return XCTFail(app.debugDescription) }
+        for _ in 0..<4 where !skipped.isHittable { tree.swipeDown(velocity: .fast) }
+        guard skipped.isHittable else { return XCTFail(app.debugDescription) }
+        skipped.tap()
+
+        let token = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@",
+            "PascalToken-Skipped-1:15", "Current source selection")).firstMatch
+        guard token.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(token.label.contains("Skipped  \"+\""), token.debugDescription)
+        XCTAssertEqual(editor.value as? String, broken)
+        editor.typeText(" ")
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "+", with: " "))
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15))
+        XCTAssertTrue(token.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
