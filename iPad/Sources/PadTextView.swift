@@ -29,7 +29,8 @@ final class PadTextActions: ObservableObject {
         view.delegate?.textViewDidChange?(view)
         update()
     }
-    func replace(_ range: NSRange, with text: String, expectedSource: String) {
+    func replace(_ range: NSRange, with text: String, expectedSource: String,
+                 actionName: String = "Apply repair", caret: Int? = nil) {
         guard let view, view.markedTextRange == nil, view.text.utf8.elementsEqual(expectedSource.utf8),
               range.location >= 0, range.length >= 0, NSMaxRange(range) <= view.textStorage.length,
               let start = view.position(from: view.beginningOfDocument, offset: range.location),
@@ -39,8 +40,8 @@ final class PadTextActions: ObservableObject {
         view.undoManager?.beginUndoGrouping()
         view.replace(selected, withText: text)
         view.undoManager?.endUndoGrouping()
-        view.undoManager?.setActionName("Apply repair")
-        view.selectedRange = NSRange(location: range.location + text.utf16.count, length: 0)
+        view.undoManager?.setActionName(actionName)
+        view.selectedRange = NSRange(location: caret ?? (range.location + text.utf16.count), length: 0)
         view.delegate?.textViewDidChange?(view)
         update()
     }

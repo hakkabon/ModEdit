@@ -47,6 +47,14 @@ final class PadAnalysis: ObservableObject {
         }
     }
 
+    func preparePascalRename(at position: ToolingPosition) async throws -> ToolingRenameTarget? {
+        try await pascal.prepareRename(at: position)
+    }
+
+    func pascalRename(at position: ToolingPosition, to name: String) async throws -> [ToolingTextEdit] {
+        try await pascal.rename(at: position, to: name)
+    }
+
     func refresh(_ text: String, format: PadFormat, generation: UInt64) async {
         guard !Task.isCancelled else { return }
         let id = UUID()

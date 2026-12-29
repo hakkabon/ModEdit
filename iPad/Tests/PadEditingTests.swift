@@ -168,6 +168,39 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalRenameUndoAndRedo() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = "program Trial; var counter: Integer;\nbegin counter := counter end."
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+
+        // Select the declaration on the first line, away from the keyboard.
+        editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 205, dy: 21)).doubleTap()
+        app.buttons["RenameSymbol"].tap()
+        let prompt = app.alerts["Rename Symbol"]
+        guard prompt.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        let name = prompt.textFields.firstMatch
+        XCTAssertEqual(name.value as? String, "counter")
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "total")
+        prompt.buttons["Rename"].tap()
+
+        let renamed = source.replacingOccurrences(of: "counter", with: "total")
+        let renamedValue = NSPredicate(format: "value == %@", renamed)
+        expectation(for: renamedValue, evaluatedWith: editor)
+        waitForExpectations(timeout: 15)
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, source)
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, renamed)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

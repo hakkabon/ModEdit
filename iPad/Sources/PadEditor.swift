@@ -20,6 +20,10 @@ struct PadEditor: View {
     @State private var lookingUpPascalLocation = false
     @State private var referenceResults: ReferenceResults?
     @State private var showDefinitionUnavailable = false
+    @State private var showRename = false
+    @State private var renameRequest: RenameRequest?
+    @State private var proposedName = ""
+    @State private var renameFailure: String?
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -54,6 +58,11 @@ struct PadEditor: View {
                     }
                     .accessibilityIdentifier("FindReferences")
                     .disabled(pascalNavigationDisabled)
+                    Button("Rename Symbol", systemImage: "pencil") {
+                        Task { await prepareRename() }
+                    }
+                    .accessibilityIdentifier("RenameSymbol")
+                    .disabled(pascalNavigationDisabled)
                 }
                 Button("Undo", systemImage: "arrow.uturn.backward") { textActions.undo() }
                     .disabled(!textActions.canUndo).accessibilityIdentifier("UndoEdit")
@@ -86,6 +95,26 @@ struct PadEditor: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Place the caret on a Pascal name declared in this file and try again.")
+        }
+        .alert("Rename Symbol", isPresented: $showRename) {
+            TextField("New name", text: $proposedName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) { renameRequest = nil }
+            Button("Rename") {
+                guard let request = renameRequest else { return }
+                let name = proposedName
+                renameRequest = nil
+                Task { await rename(request, to: name) }
+            }.disabled(proposedName.isEmpty)
+        }
+        .alert("Could not rename symbol", isPresented: Binding(
+            get: { renameFailure != nil },
+            set: { if !$0 { renameFailure = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(renameFailure ?? "")
         }
         .sheet(item: $referenceResults) { results in
             referencesPane(results)
@@ -130,6 +159,60 @@ struct PadEditor: View {
                                     excerpt: line.trimmingCharacters(in: .whitespacesAndNewlines))
             }.sorted { $0.range.location < $1.range.location }
             referenceResults = ReferenceResults(generation: generation, rows: rows)
+        }
+    }
+
+    private struct RenameRequest {
+        let generation: UInt64
+        let offset: Int
+        let position: ToolingPosition
+    }
+
+    @MainActor
+    private func prepareRename() async {
+        guard !pascalNavigationDisabled, let editor = textActions.view,
+              editor.markedTextRange == nil, generation == currentGeneration() else { return }
+        let origin = editor.selectedRange
+        let position = SourceLineMap(snapshot.text).position(of: origin.location)
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+
+        let target = try? await services.preparePascalRename(at: position)
+        guard generation == currentGeneration(), textActions.view === editor,
+              editor.selectedRange == origin, editor.markedTextRange == nil else { return }
+        guard let target else {
+            renameFailure = "Place the caret on a Pascal name declared in this file."
+            return
+        }
+        proposedName = target.placeholder
+        renameRequest = RenameRequest(generation: generation, offset: origin.location, position: position)
+        showRename = true
+    }
+
+    @MainActor
+    private func rename(_ request: RenameRequest, to name: String) async {
+        guard request.generation == generation, request.generation == currentGeneration(),
+              !pascalNavigationDisabled else { return }
+        lookingUpPascalLocation = true
+        defer { lookingUpPascalLocation = false }
+        do {
+            let edits = try await services.pascalRename(at: request.position, to: name)
+            guard request.generation == currentGeneration(), !edits.isEmpty else { return }
+            let batch = SourceEditBatch(baseRevision: snapshot.revision,
+                replacements: edits.sorted { $0.range.location > $1.range.location }.map {
+                    .init(range: $0.range, replacement: $0.replacement)
+                })
+            let change = try batch.applying(to: snapshot)
+            guard !change.after.text.utf8.elementsEqual(snapshot.text.utf8) else { return }
+            // Commit the validated batch through one UIKit replacement and undo entry.
+            textActions.replace(NSRange(location: 0, length: snapshot.text.utf16.count),
+                                with: change.after.text, expectedSource: snapshot.text,
+                                actionName: "Rename Symbol",
+                                caret: change.newOffset(forOldOffset: request.offset))
+        } catch is CancellationError {
+        } catch {
+            guard request.generation == currentGeneration() else { return }
+            renameFailure = (error as? ToolingRenameError)?.reason ?? error.localizedDescription
         }
     }
 

@@ -52,6 +52,11 @@ in the same file with line and column numbers. Tap a result to reveal it. Pascal
 width and saves through the same document browser
 as Markdown and DOT.
 
+Use **Rename Symbol** on a Pascal name in a file that parses without errors.
+The provider checks the new identifier and validates the resulting bindings
+before the editor applies the declaration and usage changes as one undoable
+edit. This command requires a Pascal-LanguageKit release with rename support.
+
 ## Shared services and native responsibilities
 
 `ModEditCore` supplies the atomic UTF-16 rope, encoding/BOM round trip, coalesced
