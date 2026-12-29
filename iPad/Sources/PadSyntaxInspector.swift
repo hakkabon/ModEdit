@@ -36,12 +36,11 @@ struct PadSyntaxPresentation {
         var markers: [RecoveryToken] = (analysis?.recoveryEdits ?? []).compactMap { edit in
             let range = edit.action.range
             guard range.upperBound <= snapshot.utf16Count else { return nil }
-            switch edit.action {
-            case .insert(let spelling, _):
-                return .init(kind: .missing, range: range, spelling: spelling)
-            case .replace(_, _, let spelling) where range.isEmpty:
+            if let spelling = edit.action.padMissingSpelling {
                 return .init(kind: .missing, range: range,
                              spelling: spelling.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            switch edit.action {
             case .delete where !range.isEmpty, .skip where !range.isEmpty:
                 return .init(kind: .skipped, range: range, spelling: "")
             default:

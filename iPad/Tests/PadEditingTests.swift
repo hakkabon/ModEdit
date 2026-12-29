@@ -578,6 +578,57 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalGhostPeriodStaysOutOfSourceAndUndoHistory() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "program Trial;\nbegin\nend"
+        replaceText(in: editor, app: app, with: broken)
+
+        let hint = app.staticTexts["PascalRecoveryHint-\(broken.utf16.count)"]
+        guard hint.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(hint.label, "insert .")
+        XCTAssertEqual(editor.value as? String, broken)
+        let screenshot = XCTAttachment(screenshot: editor.screenshot())
+        screenshot.name = "Virtual Pascal period at EOF"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        app.buttons["Insert “.”"].tap()
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, broken + ".")
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertTrue(hint.waitForExistence(timeout: 15))
+        let redo = app.buttons["RedoEdit"]
+        (redo.exists ? redo : app.buttons["assistantRedo"]).tap()
+        XCTAssertEqual(editor.value as? String, broken + ".")
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testPascalGhostColonReservesSpaceWithoutChangingSource() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let broken = "program Demo;\ntype R = record Value integer end;\nvar x: R;\nbegin x.Value := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+
+        let hint = app.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label == %@", "PascalRecoveryHint-", "insert :")).firstMatch
+        guard hint.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, broken)
+        let screenshot = XCTAttachment(screenshot: editor.screenshot())
+        screenshot.name = "Virtual Pascal colon between source tokens"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

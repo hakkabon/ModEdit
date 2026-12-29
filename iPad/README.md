@@ -83,7 +83,9 @@ the caret while the source editor keeps focus. The adjacent **Token Stream**
 shows the provider’s tokens and highlights those covered by the selection.
 Tap a node or token to reveal its original source range. Recovery entries show
 missing tokens at their insertion points and skipped tokens at their original
-ranges. Tapping an entry navigates to that range. Apply repairs in **Problems**.
+ranges. Tapping an entry navigates to that range. Missing tokens also appear
+as dimmed inline hints in the source editor. These hints are virtual. Apply
+repairs in **Problems**.
 
 ## Shared services and native responsibilities
 

@@ -568,11 +568,18 @@ struct PadEditor: View {
         exporter.export(format, drawing: drawing, documentName: documentName)
     }
 
+    private var pascalRecoveryHints: [PadRecoveryHint] {
+        guard format == .pascal, !textActions.isComposing,
+              services.sourceGeneration == currentGeneration(),
+              let analysis = services.analysis else { return [] }
+        return PadRecoveryHint.make(from: analysis.recoveryEdits, sourceLength: snapshot.utf16Count)
+    }
+
     private var source: some View {
         PadTextView(text: $text, selection: $selection, stickyRoutine: $stickyRoutine,
                     routines: services.sourceGeneration == currentGeneration() ? services.pascalRoutines : [],
                     supportsFolding: format == .pascal,
-                    foldedRanges: activeFolds,
+                    foldedRanges: activeFolds, recoveryHints: pascalRecoveryHints,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -3,6 +3,112 @@ import IncrementalParsing
 import SwiftUI
 import UIKit
 
+extension LanguageProviderRecoveryAction {
+    var padMissingSpelling: String? {
+        switch self {
+        case .insert(let spelling, _):
+            return spelling
+        case .replace(_, let range, let spelling) where range.isEmpty:
+            return spelling
+        default:
+            return nil
+        }
+    }
+}
+
+struct PadRecoveryHint: Equatable {
+    let offset: Int
+    let label: String
+
+    static func make(from edits: [LanguageProviderRecoveryEdit], sourceLength: Int) -> [Self] {
+        let insertions = edits.compactMap { edit -> (Int, String)? in
+            let offset = edit.range.location
+            guard offset >= 0, offset <= sourceLength,
+                  let spelling = edit.action.padMissingSpelling else { return nil }
+            let text = spelling.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : (offset, text)
+        }
+        let groups = Dictionary(grouping: insertions, by: { $0.0 })
+        return groups.keys.sorted().map { offset in
+            let spellings = groups[offset, default: []].map { $0.1 }
+            return Self(offset: offset, label: "insert " + spellings.joined(separator: " "))
+        }
+    }
+}
+
+@MainActor
+private final class PadPascalTextView: UITextView {
+    private var hints: [PadRecoveryHint] = []
+    private var labels: [UILabel] = []
+    private var folded: [NSRange] = []
+    private let hintFont = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+    var ghostLaneHeight: CGFloat { ceil(hintFont.lineHeight) + 2 }
+
+    func setRecoveryHints(_ hints: [PadRecoveryHint], folded: [NSRange]) {
+        guard hints != self.hints || folded != self.folded else { return }
+        self.hints = hints
+        self.folded = folded
+        labels.forEach { $0.removeFromSuperview() }
+        labels = hints.map { hint in
+            let label = UILabel()
+            label.font = hintFont
+            label.textColor = .secondaryLabel
+            label.text = hint.label
+            label.lineBreakMode = .byTruncatingTail
+            label.isUserInteractionEnabled = false
+            label.isAccessibilityElement = true
+            label.accessibilityIdentifier = "PascalRecoveryHint-\(hint.offset)"
+            label.isHidden = true
+            addSubview(label)
+            return label
+        }
+        let full = NSRange(location: 0, length: textStorage.length)
+        layoutManager.invalidateLayout(forCharacterRange: full, actualCharacterRange: nil)
+        setNeedsLayout()
+    }
+
+    func needsGhostLane(in range: NSRange) -> Bool {
+        hints.contains { NSLocationInRange($0.offset, range) && needsGhostLane(at: $0.offset) }
+    }
+
+    private func needsGhostLane(at offset: Int) -> Bool {
+        guard offset < textStorage.length else { return false }
+        let scalar = textStorage.mutableString.character(at: offset)
+        return scalar != 10 && scalar != 13
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // Labels are scroll-content adornments. Text storage and the native
+        // selection stay in original source coordinates.
+        for (hint, label) in zip(hints, labels) {
+            guard markedTextRange == nil, hint.offset <= textStorage.length,
+                  !folded.contains(where: { NSLocationInRange(hint.offset, $0) }),
+                  let position = position(from: beginningOfDocument, offset: hint.offset) else {
+                label.isHidden = true
+                continue
+            }
+            let caret = caretRect(for: position)
+            let size = label.intrinsicContentSize
+            let inLane = needsGhostLane(at: hint.offset)
+            var y = caret.midY - size.height / 2
+            if inLane {
+                let glyph = layoutManager.glyphIndexForCharacter(at: hint.offset)
+                if glyph < layoutManager.numberOfGlyphs {
+                    y = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).maxY
+                        + textContainerInset.top - ghostLaneHeight
+                }
+            }
+            let rightEdge = bounds.width - textContainerInset.right
+            let width = min(size.width, max(0, rightEdge - textContainerInset.left))
+            let desiredX = caret.minX + (inLane ? 0 : 3)
+            let x = inLane ? min(desiredX, rightEdge - width) : desiredX
+            label.frame = CGRect(x: x, y: y, width: min(width, max(0, rightEdge - x)), height: size.height)
+            label.isHidden = label.frame.width <= 0 || !label.frame.intersects(bounds)
+        }
+    }
+}
+
 /// Commands enter through UITextView so fixes, typing, undo and redo all use
 /// one native edit path. The expected source prevents stale repairs from racing
 /// a newer edit; active input-method composition is never replaced.
@@ -54,6 +160,7 @@ struct PadTextView: UIViewRepresentable {
     let routines: [PadPascalRoutine]
     let supportsFolding: Bool
     let foldedRanges: [NSRange]
+    let recoveryHints: [PadRecoveryHint]
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -62,8 +169,20 @@ struct PadTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         // TextKit 1 lets folding change layout while preserving native source
         // coordinates, input, and undo history in the text view.
-        let view = supportsFolding ? UITextView(usingTextLayoutManager: false) : UITextView()
-        if supportsFolding { view.layoutManager.delegate = context.coordinator }
+        let view: UITextView
+        if supportsFolding {
+            let storage = NSTextStorage()
+            let layout = NSLayoutManager()
+            let container = NSTextContainer()
+            storage.addLayoutManager(layout)
+            layout.addTextContainer(container)
+            let pascalView = PadPascalTextView(frame: .zero, textContainer: container)
+            layout.delegate = context.coordinator
+            context.coordinator.pascalView = pascalView
+            view = pascalView
+        } else {
+            view = UITextView()
+        }
         view.font = .monospacedSystemFont(ofSize: 15, weight: .regular)
         view.backgroundColor = .systemBackground
         view.autocorrectionType = .no
@@ -88,10 +207,14 @@ struct PadTextView: UIViewRepresentable {
         }
         // Check composition before touching characters or selection, not only
         // before styling. SwiftUI may deliver older model values mid-composition.
-        guard view.markedTextRange == nil else { return }
+        guard view.markedTextRange == nil else {
+            context.coordinator.pascalView?.setRecoveryHints([], folded: foldedRanges)
+            return
+        }
         let textChanged = !view.text.utf8.elementsEqual(text.utf8)
         if textChanged { view.text = text; view.undoManager?.removeAllActions() }
         context.coordinator.updateFolds(foldedRanges, in: view)
+        context.coordinator.pascalView?.setRecoveryHints(recoveryHints, folded: foldedRanges)
         let range = NSRange(location: min(selection.location, view.textStorage.length),
                             length: min(selection.length, max(0, view.textStorage.length - selection.location)))
         if view.selectedRange != range {
@@ -132,6 +255,7 @@ struct PadTextView: UIViewRepresentable {
     // UIKit invokes this text view’s layout delegate on the main actor.
     final class Coordinator: NSObject, UITextViewDelegate, @preconcurrency NSLayoutManagerDelegate {
         var parent: PadTextView
+        fileprivate weak var pascalView: PadPascalTextView?
         var updating = false
         var tokens: [LanguageProviderToken] = []
         private var displayedFolds: [NSRange] = []
@@ -214,20 +338,28 @@ struct PadTextView: UIViewRepresentable {
                            lineFragmentUsedRect used: UnsafeMutablePointer<CGRect>,
                            baselineOffset: UnsafeMutablePointer<CGFloat>,
                            in container: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
-            guard !displayedFolds.isEmpty else { return false }
             let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-            guard chars.length > 0, displayedFolds.contains(where: {
+            guard chars.length > 0 else { return false }
+            if displayedFolds.contains(where: {
                 $0.location <= chars.location && NSMaxRange($0) >= NSMaxRange(chars)
-            }) else { return false }
-            rect.pointee.size.height = 0
-            used.pointee.size.height = 0
-            baselineOffset.pointee = 0
-            return true
+            }) {
+                rect.pointee.size.height = 0
+                used.pointee.size.height = 0
+                baselineOffset.pointee = 0
+                return true
+            }
+            if let pascalView, pascalView.needsGhostLane(in: chars) {
+                rect.pointee.size.height += pascalView.ghostLaneHeight
+                used.pointee.size.height += pascalView.ghostLaneHeight
+                return true
+            }
+            return false
         }
 
         func textViewDidChange(_ view: UITextView) {
             guard !updating else { return }
             if !parent.text.utf8.elementsEqual(view.text.utf8) {
+                pascalView?.setRecoveryHints([], folded: [])
                 updateFolds([], in: view)
                 parent.text = view.text
             }
