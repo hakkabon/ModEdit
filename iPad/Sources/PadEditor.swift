@@ -18,7 +18,7 @@ struct PadEditor: View {
     @State private var showPreview = true
     @State private var showProblems = true
     @State private var lookingUpPascalLocation = false
-    @State private var referenceResults: ReferenceResults?
+    @State private var sourceLocations: SourceLocations?
     @State private var completionResults: CompletionResults?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
@@ -47,6 +47,15 @@ struct PadEditor: View {
             }
         }
         .toolbar {
+            if format == .pascal {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Document Outline", systemImage: "list.bullet.rectangle") {
+                        showPascalOutline()
+                    }
+                    .accessibilityIdentifier("PascalDocumentOutline")
+                    .disabled(services.sourceGeneration != generation || textActions.isComposing)
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 if format == .dot { exportMenu }
                 if format == .pascal {
@@ -136,8 +145,8 @@ struct PadEditor: View {
         } message: {
             Text(renameFailure ?? "")
         }
-        .sheet(item: $referenceResults) { results in
-            referencesPane(results)
+        .sheet(item: $sourceLocations) { results in
+            sourceLocationsPane(results)
         }
         .sheet(item: $completionResults) { results in
             completionsPane(results)
@@ -173,15 +182,14 @@ struct PadEditor: View {
             selection = NSRange(location: range.location, length: range.length)
         case .references:
             let source = snapshot.text as NSString
-            let rows = (locations ?? []).compactMap { location -> ReferenceRow? in
+            let rows = (locations ?? []).compactMap { location -> SourceLocationRow? in
                 guard let range = map.sourceRange(location.range) else { return nil }
                 let highlight = NSRange(location: range.location, length: range.length)
                 let line = source.substring(with: source.lineRange(for: highlight))
-                return ReferenceRow(range: highlight,
-                                    position: location.range.start,
-                                    excerpt: line.trimmingCharacters(in: .whitespacesAndNewlines))
+                return SourceLocationRow(range: highlight, position: location.range.start,
+                                         title: line.trimmingCharacters(in: .whitespacesAndNewlines))
             }.sorted { $0.range.location < $1.range.location }
-            referenceResults = ReferenceResults(generation: generation, rows: rows)
+            sourceLocations = SourceLocations(generation: generation, kind: .references, rows: rows)
         }
     }
 
@@ -337,41 +345,79 @@ struct PadEditor: View {
         }
     }
 
-    private struct ReferenceRow: Identifiable {
+    private func showPascalOutline() {
+        guard generation == currentGeneration(), services.sourceGeneration == generation,
+              textActions.view?.markedTextRange == nil else { return }
+        let map = SourceLineMap(snapshot.text)
+        let source = snapshot.text as NSString
+        // The provider marks bound declarations in its existing analysis.
+        // Keep its ranges and lexical spelling instead of scanning source for names.
+        let rows = services.tokens.compactMap { token -> SourceLocationRow? in
+            guard token.modifiers.contains("declaration"), token.range.upperBound <= source.length else { return nil }
+            let range = NSRange(location: token.range.location, length: token.range.length)
+            let name = source.substring(with: range)
+            let kind = switch token.classification {
+            case "module": "Program"
+            case "function": "Routine"
+            default: token.classification.capitalized
+            }
+            return SourceLocationRow(range: range, position: map.position(of: range.location),
+                                     title: name, detail: kind)
+        }
+        sourceLocations = SourceLocations(generation: generation, kind: .outline, rows: rows)
+    }
+
+    private struct SourceLocationRow: Identifiable {
         let range: NSRange
         let position: ToolingPosition
-        let excerpt: String
+        let title: String
+        var detail: String? = nil
         var id: NSRange { range }
         var location: String { "\(position.line + 1):\(position.character + 1)" }
     }
 
-    private struct ReferenceResults: Identifiable {
+    private struct SourceLocations: Identifiable {
+        enum Kind {
+            case references, outline
+
+            var title: String { self == .outline ? "Document Outline" : "References" }
+            var emptyMessage: String { self == .outline ? "No declarations found" : "No references found" }
+            var icon: String { self == .outline ? "list.bullet.rectangle" : "magnifyingglass" }
+            var rowIdentifier: String { self == .outline ? "PascalDeclaration" : "PascalReference" }
+        }
+
         let id = UUID()
         let generation: UInt64
-        let rows: [ReferenceRow]
+        let kind: Kind
+        let rows: [SourceLocationRow]
     }
 
-    private func referencesPane(_ results: ReferenceResults) -> some View {
+    private func sourceLocationsPane(_ results: SourceLocations) -> some View {
         NavigationStack {
             Group {
                 if results.rows.isEmpty {
-                    ContentUnavailableView("No references found", systemImage: "magnifyingglass")
+                    ContentUnavailableView(results.kind.emptyMessage, systemImage: results.kind.icon)
                 } else {
                     List(results.rows) { row in
                         Button {
-                            referenceResults = nil
+                            sourceLocations = nil
                             // A result's UTF-16 range belongs to the queried revision.
                             guard results.generation == currentGeneration() else { return }
                             selection = row.range
                         } label: {
-                            LabeledContent(row.excerpt, value: row.location)
+                            LabeledContent {
+                                Text(row.location)
+                            } label: {
+                                Text(row.title)
+                                if let detail = row.detail { Text(detail) }
+                            }
                         }
-                        .accessibilityIdentifier("PascalReference-\(row.location)")
+                        .accessibilityIdentifier("\(results.kind.rowIdentifier)-\(row.location)")
                     }
                 }
             }
-            .navigationTitle("References")
-            .toolbar { Button("Done") { referenceResults = nil } }
+            .navigationTitle(results.kind.title)
+            .toolbar { Button("Done") { sourceLocations = nil } }
         }
     }
 

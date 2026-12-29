@@ -268,6 +268,39 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalOutlineRevealsLocalDeclaration() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = """
+        program Trial;
+        var counter: Integer;
+        procedure Work;
+        var localCount: Integer;
+        begin localCount := 1 end;
+        begin counter := 2; Work end.
+        """
+        replaceText(in: editor, app: app, with: source)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["PascalDocumentOutline"].tap()
+
+        let declaration = app.buttons["PascalDeclaration-4:5"]
+        guard declaration.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(app.buttons["PascalDeclaration-2:5"].exists)
+        XCTAssertTrue(app.buttons["PascalDeclaration-3:11"].exists)
+        XCTAssertFalse(app.buttons["PascalDeclaration-5:7"].exists)
+        declaration.tap()
+        XCTAssertTrue(declaration.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, source)
+        editor.typeText("localTotal")
+        XCTAssertEqual(editor.value as? String,
+                       source.replacingOccurrences(of: "var localCount:", with: "var localTotal:"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
