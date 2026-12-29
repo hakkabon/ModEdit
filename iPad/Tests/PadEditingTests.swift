@@ -720,6 +720,45 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalPreviousAndNextProblemRevealSourceAndWrap() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+
+        let broken = "program D; procedure P; begin end; var count integer; begin count := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+        let next = app.buttons["NextPascalProblem"]
+        let previous = app.buttons["PreviousPascalProblem"]
+        let first = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.0", "Selected problem")).firstMatch
+        let second = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.1", "Selected problem")).firstMatch
+        guard app.buttons["Problem-pascal.syntax.1"].waitForExistence(timeout: 15) else {
+            return XCTFail(app.debugDescription)
+        }
+
+        next.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 10), app.debugDescription)
+        next.tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 10), app.debugDescription)
+        previous.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 10), app.debugDescription)
+        previous.tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(first.exists)
+        XCTAssertEqual(editor.value as? String, broken)
+
+        // Typing proves that navigation moved the caret to the provider’s
+        // insertion point rather than only highlighting the Problems row.
+        editor.typeText(":")
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "count integer", with: "count :integer"))
+        XCTAssertTrue(app.buttons["Problem-pascal.syntax.0"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Problem-pascal.syntax.1"].exists)
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

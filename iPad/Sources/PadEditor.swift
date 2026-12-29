@@ -111,6 +111,11 @@ struct PadEditor: View {
             foldedRanges.removeAll {
                 NSLocationInRange(range.location, $0) || NSIntersectionRange(range, $0).length > 0
             }
+            if format == .pascal, let id = activeProblemID,
+               let problem = services.analysis?.diagnostics.first(where: { $0.id == id }),
+               range != NSRange(location: problem.range.location, length: problem.range.length) {
+                activeProblemID = nil
+            }
         }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
@@ -637,7 +642,13 @@ struct PadEditor: View {
 
     private var problems: some View {
         VStack(alignment: .leading) {
-            Text("Problems").font(.headline)
+            HStack {
+                Text("Problems").font(.headline)
+                if format == .pascal {
+                    Spacer()
+                    problemNavigation
+                }
+            }
             if services.sourceGeneration == currentGeneration(), let analysis = services.analysis {
                 let repairs = problemRepairs(in: analysis)
                 ScrollViewReader { proxy in
@@ -673,6 +684,38 @@ struct PadEditor: View {
                 Text("Checking…").foregroundStyle(.secondary)
             }
         }.padding()
+    }
+
+    private enum ProblemDirection {
+        case previous, next
+    }
+
+    private var problemNavigation: some View {
+        let available = services.sourceGeneration == currentGeneration() &&
+            services.analysis?.diagnostics.isEmpty == false && !textActions.isComposing
+        return HStack(spacing: 12) {
+            Button("Previous Problem", systemImage: "chevron.up") { navigateProblem(.previous) }
+                .accessibilityIdentifier("PreviousPascalProblem")
+            Button("Next Problem", systemImage: "chevron.down") { navigateProblem(.next) }
+                .accessibilityIdentifier("NextPascalProblem")
+        }
+        .labelStyle(.iconOnly)
+        .disabled(!available)
+    }
+
+    private func navigateProblem(_ direction: ProblemDirection) {
+        guard services.sourceGeneration == currentGeneration(), !textActions.isComposing,
+              let diagnostics = services.analysis?.diagnostics, !diagnostics.isEmpty else { return }
+        let index: Int
+        if let current = diagnostics.firstIndex(where: { $0.id == activeProblemID }) {
+            index = switch direction {
+            case .previous: current == 0 ? diagnostics.count - 1 : current - 1
+            case .next: (current + 1) % diagnostics.count
+            }
+        } else {
+            index = direction == .next ? 0 : diagnostics.count - 1
+        }
+        revealProblem(diagnostics[index])
     }
 
     private func problemRepairs(in analysis: LanguageProviderAnalysis)

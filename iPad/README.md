@@ -92,7 +92,9 @@ underline to open **Problems** and select its diagnostic. Tap a Problems
 row to reveal the same source range. Pascal Problems rows include severity,
 file and position, and a source excerpt. An underline marks a reported
 range and a caret marks a missing token’s insertion point. Each Pascal quick
-fix appears beneath the diagnostic it addresses.
+fix appears beneath the diagnostic it addresses. **Previous Problem** and
+**Next Problem** move through the displayed list, wrapping at its ends and
+revealing the selected problem in the source.
 
 ## Shared services and native responsibilities
 
