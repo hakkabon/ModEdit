@@ -67,8 +67,8 @@ in narrow windows. Preview and Problems can each be hidden.
 ## Build and test
 
 Xcode 16.3 or newer and iPadOS 17 or newer are required. The local ModEdit package
-resolves GitHub dependencies. A clean iPad build requires the Pascal-LanguageKit
-release with an explicit iOS deployment target in its package manifest.
+resolves published GitHub dependencies, including Pascal-LanguageKit 0.10.39
+with an explicit iOS deployment target.
 
 ```sh
 scripts/build-ipad.sh
