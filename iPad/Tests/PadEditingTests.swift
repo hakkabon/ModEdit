@@ -767,7 +767,10 @@ final class PadEditingTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
 
         let broken = "program D; procedure P; begin end; var count integer; begin count := 1 end."
-        replaceText(in: editor, app: app, with: broken)
+        editor.tap()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeText(broken)
+        XCTAssertEqual(editor.value as? String, broken)
         let problem = app.buttons["Problem-pascal.syntax.1"]
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         let toggle = app.buttons["ToggleProblems"]
@@ -792,6 +795,37 @@ final class PadEditingTests: XCTestCase {
         // Continue typing without tapping the editor between keyboard commands.
         editor.typeText(":")
         XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "count integer", with: "count :integer"))
+    }
+
+    @MainActor
+    func testPascalHardwareQuickFixAppliesSelectedProblemAndUndoes() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+
+        let broken = "program D; procedure P; begin end; var count integer; begin count := 1 end."
+        editor.tap()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeText(broken)
+        XCTAssertEqual(editor.value as? String, broken)
+        guard app.buttons["Problem-pascal.syntax.1"].waitForExistence(timeout: 15) else {
+            return XCTFail(app.debugDescription)
+        }
+        editor.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [.command, .option])
+        let selected = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.1", "Selected problem")).firstMatch
+        guard selected.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "count integer", with: "count :integer"))
+        XCTAssertTrue(app.buttons["Problem-pascal.syntax.0"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Problem-pascal.syntax.1"].exists)
+
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertTrue(app.buttons["Insert “:”"].waitForExistence(timeout: 15))
     }
 
     @MainActor

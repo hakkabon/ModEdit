@@ -96,7 +96,8 @@ fix appears beneath the diagnostic it addresses. **Previous Problem** and
 **Next Problem** move through the displayed list, wrapping at its ends and
 revealing the selected problem in the source. With a hardware keyboard and
 the source editor focused, press **⌘⌥↑** for Previous Problem or **⌘⌥↓** for
-Next Problem. The shortcut opens Problems if it is closed.
+Next Problem. The shortcut opens Problems if it is closed. Press **⌘⌥→** to
+apply the first quick fix shown under the selected problem.
 
 ## Shared services and native responsibilities
 

@@ -47,6 +47,7 @@ private final class PadPascalTextView: UITextView {
     var applyRecoveryHint: ((LanguageProviderRecoveryEdit) -> Void)?
     var revealDiagnostic: ((LanguageProviderDiagnostic) -> Void)?
     var onNavigateProblem: ((PadProblemDirection) -> Void)?
+    var selectedQuickFix: (() -> LanguageProviderRecoveryEdit?)?
     private var diagnostics: [LanguageProviderDiagnostic] = []
     private var activeDiagnosticID: String?
     private var underlines: [String: [UIButton]] = [:]
@@ -59,12 +60,16 @@ private final class PadPascalTextView: UITextView {
         return inherited + [
             problemKey(UIKeyCommand.inputUpArrow, title: "Previous Problem", action: #selector(previousProblem)),
             problemKey(UIKeyCommand.inputDownArrow, title: "Next Problem", action: #selector(nextProblem)),
+            problemKey(UIKeyCommand.inputRightArrow, title: "Apply Quick Fix", action: #selector(applySelectedQuickFix)),
         ]
     }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(previousProblem) || action == #selector(nextProblem) {
             return markedTextRange == nil && !diagnostics.isEmpty
+        }
+        if action == #selector(applySelectedQuickFix) {
+            return markedTextRange == nil && selectedQuickFix?() != nil
         }
         return super.canPerformAction(action, withSender: sender)
     }
@@ -79,6 +84,11 @@ private final class PadPascalTextView: UITextView {
 
     @objc private func previousProblem() { navigateProblem(.previous) }
     @objc private func nextProblem() { navigateProblem(.next) }
+
+    @objc private func applySelectedQuickFix() {
+        guard markedTextRange == nil, let edit = selectedQuickFix?() else { return }
+        applyRecoveryHint?(edit)
+    }
 
     private func navigateProblem(_ direction: PadProblemDirection) {
         guard markedTextRange == nil, !diagnostics.isEmpty else { return }
@@ -283,6 +293,7 @@ struct PadTextView: UIViewRepresentable {
     let activeDiagnosticID: String?
     let revealDiagnostic: (LanguageProviderDiagnostic) -> Void
     let navigateProblem: (PadProblemDirection) -> Void
+    let selectedQuickFix: () -> LanguageProviderRecoveryEdit?
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -309,6 +320,9 @@ struct PadTextView: UIViewRepresentable {
             }
             pascalView.onNavigateProblem = { [weak coordinator = context.coordinator] direction in
                 coordinator?.parent.navigateProblem(direction)
+            }
+            pascalView.selectedQuickFix = { [weak coordinator = context.coordinator] in
+                coordinator?.parent.selectedQuickFix()
             }
             view = pascalView
         } else {

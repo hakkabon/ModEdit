@@ -593,7 +593,7 @@ struct PadEditor: View {
                     diagnostics: format == .pascal && services.sourceGeneration == currentGeneration()
                         ? services.analysis?.diagnostics ?? [] : [],
                     activeDiagnosticID: activeProblemID, revealDiagnostic: revealProblem,
-                    navigateProblem: navigateProblem,
+                    navigateProblem: navigateProblem, selectedQuickFix: selectedProblemQuickFix,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -724,6 +724,14 @@ struct PadEditor: View {
             index = direction == .next ? 0 : diagnostics.count - 1
         }
         revealProblem(diagnostics[index])
+    }
+
+    private func selectedProblemQuickFix() -> LanguageProviderRecoveryEdit? {
+        guard format == .pascal, !textActions.isComposing,
+              services.sourceGeneration == currentGeneration(),
+              let id = activeProblemID, let analysis = services.analysis else { return nil }
+        // Use the first quick fix displayed under the selected diagnostic.
+        return problemRepairs(in: analysis).linked[id]?.first
     }
 
     private func problemRepairs(in analysis: LanguageProviderAnalysis)
