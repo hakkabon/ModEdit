@@ -182,7 +182,6 @@ struct PadEditor: View {
                             .padding(.bottom, 8)
                     } else {
                         completionList(results)
-                            .listStyle(.plain)
                             .frame(height: min(CGFloat(results.rows.count) * 48, 192))
                     }
                 }
@@ -613,23 +612,42 @@ struct PadEditor: View {
         acceptCompletion(selected, from: results)
     }
 
+    private struct CompletionReveal: Equatable {
+        let revision: SourceRevision
+        let caret: NSRange
+        let highlightedID: String?
+    }
+
     private func completionList(_ results: CompletionResults) -> some View {
-        let highlightedID = highlightedCompletion(in: results)?.id
+        let reveal = CompletionReveal(revision: results.snapshot.revision, caret: results.origin,
+                                      highlightedID: highlightedCompletion(in: results)?.id)
         return ScrollViewReader { scroll in
-            List(results.rows) { result in
-                let selected = result.id == highlightedID
-                Button {
-                    acceptCompletion(result, from: results)
-                } label: {
-                    LabeledContent(result.item.label, value: result.item.detail)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(results.rows) { result in
+                        let selected = result.id == reveal.highlightedID
+                        Button {
+                            acceptCompletion(result, from: results)
+                        } label: {
+                            LabeledContent(result.item.label, value: result.item.detail)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("PascalCompletion-\(result.item.label)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .background(selected ? Color.accentColor.opacity(0.18) : .clear)
+                        .id(result.id)
+                    }
                 }
-                .accessibilityIdentifier("PascalCompletion-\(result.item.label)")
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .listRowBackground(selected ? Color.accentColor.opacity(0.18) : nil)
-                .id(result.id)
             }
-            .onChange(of: highlightedID) { _, id in
-                if let id { scroll.scrollTo(id) }
+            .task(id: reveal) {
+                // A restored list may have just appeared, and filtering can
+                // move the highlighted row even when its ID stays the same.
+                await Task.yield()
+                guard !Task.isCancelled, let id = reveal.highlightedID else { return }
+                scroll.scrollTo(id, anchor: .center)
             }
         }
     }

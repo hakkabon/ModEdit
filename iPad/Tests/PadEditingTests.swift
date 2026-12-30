@@ -1170,6 +1170,70 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalMemberHighlightStaysVisibleWhenFilteringAndRestoringHistory() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        let source = """
+        program M;
+        type Inner = record Aaa, Aab, Aza, Azb, Azc, Azd, Aze, Azz: integer end;
+             Outer = record Part: Inner end;
+        var item: Outer;
+        begin item
+        """
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey(".", modifierFlags: [])
+        guard app.buttons["PascalCompletion-Part"].waitForExistence(timeout: 15) else {
+            return XCTFail(app.debugDescription)
+        }
+        editor.typeKey(".", modifierFlags: [])
+        let first = app.buttons["PascalCompletion-Aaa"]
+        let last = app.buttons["PascalCompletion-Azz"]
+        guard first.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(first.isSelected)
+        XCTAssertFalse(last.isHittable)
+
+        func checkLastIsVisible() {
+            guard last.wait(for: \.isHittable, toEqual: true, timeout: 10) else {
+                return XCTFail(app.debugDescription)
+            }
+            XCTAssertTrue(last.isSelected)
+        }
+
+        for _ in 0..<7 { editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: []) }
+        checkLastIsVisible()
+
+        editor.typeText("az")
+        XCTAssertEqual(editor.value as? String, source + ".Part.az")
+        checkLastIsVisible()
+
+        func waitForSource(_ expected: String) -> Bool {
+            app.textViews.matching(NSPredicate(format: "identifier == %@ AND value == %@",
+                                               "SourceEditor", expected)).firstMatch.waitForExistence(timeout: 10)
+        }
+
+        editor.typeKey("z", modifierFlags: .command)
+        guard waitForSource(source + ".Part.") else { return XCTFail(app.debugDescription) }
+        checkLastIsVisible()
+
+        editor.typeKey("z", modifierFlags: [.command, .shift])
+        guard waitForSource(source + ".Part.az") else { return XCTFail(app.debugDescription) }
+        checkLastIsVisible()
+
+        editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
+        XCTAssertEqual(editor.value as? String, source + ".Part.Azz")
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

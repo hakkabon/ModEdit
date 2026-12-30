@@ -67,7 +67,7 @@ Type a dot to accept the highlighted field and open suggestions for its members.
 Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
-match is highlighted.
+match is highlighted. The list scrolls to keep the highlighted field visible.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
