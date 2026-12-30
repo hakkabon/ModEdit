@@ -30,7 +30,7 @@ struct PadEditor: View {
     @State private var syntaxPresentation: PadSyntaxPresentation?
     @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
-    @State private var selectedCompletionIndex = 0
+    @State private var selectedCompletionID: String?
     @State private var memberCompletion: MemberCompletion?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
@@ -109,11 +109,9 @@ struct PadEditor: View {
             foldedRanges = []
             stickyRoutine = nil
             activeProblemID = nil
-            selectedCompletionIndex = 0
             dismissInvalidMemberCompletion()
         }
         .onChange(of: selection) { _, range in
-            if memberCompletion != nil { selectedCompletionIndex = 0 }
             dismissInvalidMemberCompletion()
             foldedRanges.removeAll {
                 NSLocationInRange(range.location, $0) || NSIntersectionRange(range, $0).length > 0
@@ -123,6 +121,12 @@ struct PadEditor: View {
                range != NSRange(location: problem.range.location, length: problem.range.length) {
                 activeProblemID = nil
             }
+        }
+        .onChange(of: memberResults?.rows.map(\.id)) { _, ids in
+            guard let ids else { return }
+            // Commit the fallback so a field that returns after Backspace
+            // does not steal the highlight from the current selection.
+            selectedCompletionID = ids.first { $0 == selectedCompletionID } ?? ids.first
         }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
@@ -425,7 +429,7 @@ struct PadEditor: View {
         let source = text as NSString
         memberCompletion = MemberCompletion(throughDot: source.substring(to: caret.location),
                                             afterCaret: source.substring(from: caret.location), start: caret.location)
-        selectedCompletionIndex = 0
+        selectedCompletionID = nil
     }
 
     private func dismissInvalidMemberCompletion() {
@@ -513,7 +517,7 @@ struct PadEditor: View {
             guard item.label.lowercased().hasPrefix(typed.lowercased()) else { return nil }
             return CompletionResult(item: item, range: fallback)
         }
-        selectedCompletionIndex = 0
+        selectedCompletionID = nil
         completionResults = CompletionResults(snapshot: snapshot, origin: origin, rows: rows)
     }
 
@@ -542,21 +546,27 @@ struct PadEditor: View {
         }
     }
 
+    private func highlightedCompletion(in results: CompletionResults) -> CompletionResult? {
+        results.rows.first { $0.id == selectedCompletionID } ?? results.rows.first
+    }
+
     private func moveCompletion(in results: CompletionResults, by delta: Int) {
-        guard !results.rows.isEmpty else { return }
-        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0), results.rows.count - 1)
+        guard let current = highlightedCompletion(in: results),
+              let index = results.rows.firstIndex(where: { $0.id == current.id }) else { return }
+        let next = min(max(index + delta, 0), results.rows.count - 1)
+        selectedCompletionID = results.rows[next].id
     }
 
     private func acceptSelectedCompletion(from results: CompletionResults) {
-        guard results.rows.indices.contains(selectedCompletionIndex) else { return }
-        acceptCompletion(results.rows[selectedCompletionIndex], from: results)
+        guard let selected = highlightedCompletion(in: results) else { return }
+        acceptCompletion(selected, from: results)
     }
 
     private func completionList(_ results: CompletionResults) -> some View {
-        ScrollViewReader { scroll in
+        let highlightedID = highlightedCompletion(in: results)?.id
+        return ScrollViewReader { scroll in
             List(results.rows) { result in
-                let selected = results.rows.indices.contains(selectedCompletionIndex) &&
-                    result.id == results.rows[selectedCompletionIndex].id
+                let selected = result.id == highlightedID
                 Button {
                     acceptCompletion(result, from: results)
                 } label: {
@@ -567,9 +577,8 @@ struct PadEditor: View {
                 .listRowBackground(selected ? Color.accentColor.opacity(0.18) : nil)
                 .id(result.id)
             }
-            .onChange(of: selectedCompletionIndex) { _, index in
-                guard results.rows.indices.contains(index) else { return }
-                scroll.scrollTo(results.rows[index].id)
+            .onChange(of: highlightedID) { _, id in
+                if let id { scroll.scrollTo(id) }
             }
         }
     }

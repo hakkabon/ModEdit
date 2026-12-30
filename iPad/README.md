@@ -59,7 +59,8 @@ edit.
 
 Typing a dot after a resolved Pascal record receiver opens its member suggestions.
 Keep typing in the editor to filter fields by their prefix. Press **Backspace**
-to broaden the list, including after **No matching members**. Deleting the dot
+to broaden the list, including after **No matching members**. Filtering keeps
+the highlighted field if it still matches, or highlights the first match. Deleting the dot
 or moving the caret out of the member prefix closes the list. Use **↑** or **↓**
 to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
 Tap **Complete** to see suggestions for the current Pascal caret position.

@@ -982,6 +982,47 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalMemberHighlightSurvivesFiltering() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        let source = "program M; type R = record Value, Way, Width: integer end; var item: R; begin item"
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+        editor.typeKey(".", modifierFlags: [])
+
+        let value = app.buttons["PascalCompletion-Value"]
+        let way = app.buttons["PascalCompletion-Way"]
+        let width = app.buttons["PascalCompletion-Width"]
+        guard value.waitForExistence(timeout: 15), way.exists, width.exists else { return XCTFail(app.debugDescription) }
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(width.isSelected)
+
+        editor.typeText("w")
+        guard value.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(width.isSelected)
+
+        editor.typeText("a")
+        guard width.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(way.isSelected)
+
+        editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
+        guard value.waitForExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(way.isSelected)
+        editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
+        guard way.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + ".Way")
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
