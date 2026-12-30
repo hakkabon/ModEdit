@@ -60,7 +60,8 @@ edit.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
-to open completion and **⌘⌥K** again to accept the first suggestion. Completion
+to open completion, **↑** or **↓** to move the highlight, and **⌘⌥K** again
+to accept the highlighted suggestion. Completion
 edits support Undo and Redo.
 
 Tap **Symbol Information** with the caret on a Pascal name to see the

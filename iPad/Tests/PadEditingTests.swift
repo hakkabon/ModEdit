@@ -842,7 +842,7 @@ final class PadEditingTests: XCTestCase {
         let editor = app.textViews["SourceEditor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
 
-        let source = "program M; type R = record Value: integer end; var item: R; begin item.Va"
+        let source = "program M; type R = record Value, Variant: integer end; var item: R; begin item.Va"
         editor.tap()
         // Key delivery can drop a character during a device connection hiccup.
         // Assert the fixture before treating any result as a completion failure.
@@ -856,13 +856,22 @@ final class PadEditingTests: XCTestCase {
         guard ready.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
 
         editor.typeKey("k", modifierFlags: [.command, .option])
-        let suggestion = app.buttons["PascalCompletion-Value"]
-        guard suggestion.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        let first = app.buttons["PascalCompletion-Value"]
+        let second = app.buttons["PascalCompletion-Variant"]
+        guard first.waitForExistence(timeout: 10), second.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(first.isSelected)
+
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(second.isSelected)
+        app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(first.isSelected)
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
         app.typeKey("k", modifierFlags: [.command, .option])
-        guard suggestion.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(editor.value as? String, source + "lue")
+
+        guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + "riant")
         editor.typeText(" := 1")
-        XCTAssertEqual(editor.value as? String, source + "lue := 1")
+        XCTAssertEqual(editor.value as? String, source + "riant := 1")
     }
 
     @MainActor

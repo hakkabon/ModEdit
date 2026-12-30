@@ -30,6 +30,7 @@ struct PadEditor: View {
     @State private var syntaxPresentation: PadSyntaxPresentation?
     @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
+    @State private var selectedCompletionIndex = 0
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
     @State private var showRename = false
@@ -395,6 +396,7 @@ struct PadEditor: View {
             guard item.label.lowercased().hasPrefix(typed.lowercased()) else { return nil }
             return CompletionResult(item: item, range: fallback)
         }
+        selectedCompletionIndex = 0
         completionResults = CompletionResults(snapshot: snapshot, origin: origin, rows: rows)
     }
 
@@ -404,24 +406,42 @@ struct PadEditor: View {
                 if results.rows.isEmpty {
                     ContentUnavailableView("No completions here", systemImage: "text.badge.plus")
                 } else {
-                    List(results.rows) { result in
-                        Button {
-                            acceptCompletion(result, from: results)
-                        } label: {
-                            LabeledContent(result.item.label, value: result.item.detail)
-                        }
-                        .accessibilityIdentifier("PascalCompletion-\(result.item.label)")
-                    }
-                }
-            }
-            .background {
-                if let first = results.rows.first {
-                    CompletionAcceptKey { acceptCompletion(first, from: results) }
-                        .frame(width: 1, height: 1)
+                    completionList(results)
                 }
             }
             .navigationTitle("Completions")
             .toolbar { Button("Done") { completionResults = nil } }
+        }
+    }
+
+    private func completionList(_ results: CompletionResults) -> some View {
+        ScrollViewReader { scroll in
+            List(results.rows) { result in
+                let selected = result.id == results.rows[selectedCompletionIndex].id
+                Button {
+                    acceptCompletion(result, from: results)
+                } label: {
+                    LabeledContent(result.item.label, value: result.item.detail)
+                }
+                .accessibilityIdentifier("PascalCompletion-\(result.item.label)")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .listRowBackground(selected ? Color.accentColor.opacity(0.18) : nil)
+                .id(result.id)
+            }
+            .onChange(of: selectedCompletionIndex) { _, index in
+                scroll.scrollTo(results.rows[index].id)
+            }
+            .background {
+                CompletionKeys(
+                    move: { delta in
+                        // Stop at either end so repeated key presses cannot wrap to a distant row.
+                        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0),
+                                                      results.rows.count - 1)
+                    },
+                    accept: { acceptCompletion(results.rows[selectedCompletionIndex], from: results) }
+                )
+                .frame(width: 1, height: 1)
+            }
         }
     }
 
@@ -830,16 +850,19 @@ struct PadEditor: View {
 }
 
 // The completion sheet owns the same shortcut while it is open.
-private struct CompletionAcceptKey: UIViewRepresentable {
+private struct CompletionKeys: UIViewRepresentable {
+    let move: (Int) -> Void
     let accept: () -> Void
 
     func makeUIView(context: Context) -> KeyView { KeyView() }
 
     func updateUIView(_ view: KeyView, context: Context) {
+        view.move = move
         view.accept = accept
     }
 
     final class KeyView: UIView {
+        var move: ((Int) -> Void)?
         var accept: (() -> Void)?
         override var canBecomeFirstResponder: Bool { true }
 
@@ -853,16 +876,24 @@ private struct CompletionAcceptKey: UIViewRepresentable {
         }
 
         override var keyCommands: [UIKeyCommand]? {
-            let command = UIKeyCommand(
-                title: "Accept First Completion",
-                action: #selector(acceptFirstCompletion),
-                input: "k",
-                modifierFlags: [.command, .alternate]
-            )
-            command.wantsPriorityOverSystemBehavior = true
-            return [command]
+            [
+                command(UIKeyCommand.inputUpArrow, title: "Previous Completion", action: #selector(selectPrevious)),
+                command(UIKeyCommand.inputDownArrow, title: "Next Completion", action: #selector(selectNext)),
+                command("k", title: "Accept Completion", modifiers: [.command, .alternate],
+                        action: #selector(acceptSelected))
+            ]
         }
 
-        @objc private func acceptFirstCompletion() { accept?() }
+        private func command(_ input: String, title: String, modifiers: UIKeyModifierFlags = [],
+                             action: Selector) -> UIKeyCommand {
+            let command = UIKeyCommand(input: input, modifierFlags: modifiers, action: action)
+            command.discoverabilityTitle = title
+            command.wantsPriorityOverSystemBehavior = true
+            return command
+        }
+
+        @objc private func selectPrevious() { move?(-1) }
+        @objc private func selectNext() { move?(1) }
+        @objc private func acceptSelected() { accept?() }
     }
 }
