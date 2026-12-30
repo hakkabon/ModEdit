@@ -646,10 +646,11 @@ struct PadEditor: View {
             HStack {
                 Text("Problems").font(.headline)
                 if format == .pascal {
-                    Spacer()
                     problemNavigation
+                    Spacer()
                 }
             }
+            .zIndex(1)
             if services.sourceGeneration == currentGeneration(), let analysis = services.analysis {
                 let repairs = problemRepairs(in: analysis)
                 ScrollViewReader { proxy in
@@ -676,6 +677,8 @@ struct PadEditor: View {
                             if analysis.diagnostics.isEmpty { Text("No problems").foregroundStyle(.secondary) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .clipped()
+                    .contentShape(.interaction, Rectangle())
                     .accessibilityIdentifier("PadProblemsList")
                     .onChange(of: activeProblemID, initial: true) { _, id in
                         if let id { proxy.scrollTo(id, anchor: .top) }
@@ -690,11 +693,19 @@ struct PadEditor: View {
     private var problemNavigation: some View {
         let available = services.sourceGeneration == currentGeneration() &&
             services.analysis?.diagnostics.isEmpty == false && !textActions.isComposing
-        return HStack(spacing: 12) {
-            Button("Previous Problem", systemImage: "chevron.up") { navigateProblem(.previous) }
-                .accessibilityIdentifier("PreviousPascalProblem")
-            Button("Next Problem", systemImage: "chevron.down") { navigateProblem(.next) }
-                .accessibilityIdentifier("NextPascalProblem")
+        return HStack(spacing: 4) {
+            Button { navigateProblem(.previous) } label: {
+                Label("Previous Problem", systemImage: "chevron.up")
+                    .frame(width: 44, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("PreviousPascalProblem")
+            Button { navigateProblem(.next) } label: {
+                Label("Next Problem", systemImage: "chevron.down")
+                    .frame(width: 44, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("NextPascalProblem")
         }
         .labelStyle(.iconOnly)
         .disabled(!available)
