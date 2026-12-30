@@ -7,8 +7,21 @@ enum PadProblemDirection {
     case previous, next
 }
 
+enum PadCompletionMovement {
+    case previous, next, previousPage, nextPage
+
+    func offset(pageSize: Int) -> Int {
+        switch self {
+        case .previous: -1
+        case .next: 1
+        case .previousPage: -pageSize
+        case .nextPage: pageSize
+        }
+    }
+}
+
 struct PadMemberCompletionCommands {
-    let move: ((Int) -> Void)?
+    let move: ((PadCompletionMovement) -> Void)?
     let accept: (() -> Void)?
     let dismiss: () -> Void
     let acceptAndContinue: () -> Bool
@@ -82,6 +95,10 @@ private final class PadPascalTextView: UITextView {
                               modifiers: [], action: #selector(previousMember)),
                     editorKey(UIKeyCommand.inputDownArrow, title: "Next Completion",
                               modifiers: [], action: #selector(nextMember)),
+                    editorKey(UIKeyCommand.inputPageUp, title: "Previous Completion Page",
+                              modifiers: [], action: #selector(previousMemberPage)),
+                    editorKey(UIKeyCommand.inputPageDown, title: "Next Completion Page",
+                              modifiers: [], action: #selector(nextMemberPage)),
                     editorKey("\t", title: "Accept Completion", modifiers: [], action: #selector(acceptMember)),
                     editorKey("\r", title: "Accept Completion", modifiers: [], action: #selector(acceptMember))
                 ]
@@ -126,8 +143,10 @@ private final class PadPascalTextView: UITextView {
         applyRecoveryHint?(edit)
     }
 
-    @objc private func previousMember() { activeMemberCommands?.move?(-1) }
-    @objc private func nextMember() { activeMemberCommands?.move?(1) }
+    @objc private func previousMember() { activeMemberCommands?.move?(.previous) }
+    @objc private func nextMember() { activeMemberCommands?.move?(.next) }
+    @objc private func previousMemberPage() { activeMemberCommands?.move?(.previousPage) }
+    @objc private func nextMemberPage() { activeMemberCommands?.move?(.nextPage) }
     @objc private func acceptMember() { activeMemberCommands?.accept?() }
     @objc private func dismissMembers() { activeMemberCommands?.dismiss() }
 

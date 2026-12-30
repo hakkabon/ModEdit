@@ -31,6 +31,8 @@ struct PadEditor: View {
     @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
     @State private var selectedCompletionID: String?
+    @State private var completionPageSize = 1
+    @ScaledMetric(relativeTo: .body) private var completionRowHeight: CGFloat = 44
     @State private var memberCompletion: MemberCompletion?
     @State private var memberHighlights: [MemberHighlight] = []
     @State private var showDefinitionUnavailable = false
@@ -600,10 +602,11 @@ struct PadEditor: View {
         results.rows.first { $0.id == selectedCompletionID } ?? results.rows.first
     }
 
-    private func moveCompletion(in results: CompletionResults, by delta: Int) {
+    private func moveCompletion(in results: CompletionResults, by movement: PadCompletionMovement) {
         guard let current = highlightedCompletion(in: results),
               let index = results.rows.firstIndex(where: { $0.id == current.id }) else { return }
-        let next = min(max(index + delta, 0), results.rows.count - 1)
+        let offset = movement.offset(pageSize: completionPageSize)
+        let next = min(max(index + offset, 0), results.rows.count - 1)
         selectedCompletionID = results.rows[next].id
     }
 
@@ -619,6 +622,7 @@ struct PadEditor: View {
     }
 
     private func completionList(_ results: CompletionResults) -> some View {
+        let rowHeight = completionRowHeight
         let reveal = CompletionReveal(revision: results.snapshot.revision, caret: results.origin,
                                       highlightedID: highlightedCompletion(in: results)?.id)
         return ScrollViewReader { scroll in
@@ -631,7 +635,7 @@ struct PadEditor: View {
                         } label: {
                             LabeledContent(result.item.label, value: result.item.detail)
                                 .padding(.horizontal, 16)
-                                .frame(minHeight: 44)
+                                .frame(minHeight: rowHeight)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -641,6 +645,12 @@ struct PadEditor: View {
                         .id(result.id)
                     }
                 }
+            }
+            .onGeometryChange(for: Int.self) { geometry in
+                // The inline list and sheet have different viewport heights.
+                max(1, Int(geometry.size.height / rowHeight))
+            } action: { pageSize in
+                completionPageSize = pageSize
             }
             .task(id: reveal) {
                 // A restored list may have just appeared, and filtering can
@@ -1083,7 +1093,7 @@ struct PadEditor: View {
 
 // The completion sheet owns the same shortcut while it is open.
 private struct CompletionKeys: UIViewRepresentable {
-    let move: (Int) -> Void
+    let move: (PadCompletionMovement) -> Void
     let accept: () -> Void
     let dismiss: () -> Void
 
@@ -1096,7 +1106,7 @@ private struct CompletionKeys: UIViewRepresentable {
     }
 
     final class KeyView: UIView {
-        var move: ((Int) -> Void)?
+        var move: ((PadCompletionMovement) -> Void)?
         var accept: (() -> Void)?
         var dismiss: (() -> Void)?
         override var canBecomeFirstResponder: Bool { true }
@@ -1114,6 +1124,8 @@ private struct CompletionKeys: UIViewRepresentable {
             [
                 command(UIKeyCommand.inputUpArrow, title: "Previous Completion", action: #selector(selectPrevious)),
                 command(UIKeyCommand.inputDownArrow, title: "Next Completion", action: #selector(selectNext)),
+                command(UIKeyCommand.inputPageUp, title: "Previous Completion Page", action: #selector(selectPreviousPage)),
+                command(UIKeyCommand.inputPageDown, title: "Next Completion Page", action: #selector(selectNextPage)),
                 command("\r", title: "Accept Completion", action: #selector(acceptSelected)),
                 command("\t", title: "Accept Completion", action: #selector(acceptSelected)),
                 command("k", title: "Accept Completion", modifiers: [.command, .alternate],
@@ -1130,8 +1142,10 @@ private struct CompletionKeys: UIViewRepresentable {
             return command
         }
 
-        @objc private func selectPrevious() { move?(-1) }
-        @objc private func selectNext() { move?(1) }
+        @objc private func selectPrevious() { move?(.previous) }
+        @objc private func selectNext() { move?(.next) }
+        @objc private func selectPreviousPage() { move?(.previousPage) }
+        @objc private func selectNextPage() { move?(.nextPage) }
         @objc private func acceptSelected() { accept?() }
         @objc private func dismissList() { dismiss?() }
     }
