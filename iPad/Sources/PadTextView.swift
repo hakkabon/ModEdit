@@ -7,6 +7,12 @@ enum PadProblemDirection {
     case previous, next
 }
 
+struct PadMemberCompletionCommands {
+    let move: ((Int) -> Void)?
+    let accept: (() -> Void)?
+    let dismiss: () -> Void
+}
+
 extension LanguageProviderRecoveryAction {
     var padMissingSpelling: String? {
         switch self {
@@ -50,6 +56,7 @@ private final class PadPascalTextView: UITextView {
     var selectedQuickFix: (() -> LanguageProviderRecoveryEdit?)?
     var canComplete: (() -> Bool)?
     var onComplete: (() -> Void)?
+    var memberCompletionCommands: (() -> PadMemberCompletionCommands?)?
     private var diagnostics: [LanguageProviderDiagnostic] = []
     private var activeDiagnosticID: String?
     private var underlines: [String: [UIButton]] = [:]
@@ -59,12 +66,32 @@ private final class PadPascalTextView: UITextView {
 
     override var keyCommands: [UIKeyCommand]? {
         let inherited = super.keyCommands ?? []
-        return inherited + [
+        var commands = [
             editorKey(UIKeyCommand.inputUpArrow, title: "Previous Problem", action: #selector(previousProblem)),
             editorKey(UIKeyCommand.inputDownArrow, title: "Next Problem", action: #selector(nextProblem)),
             editorKey(UIKeyCommand.inputRightArrow, title: "Apply Quick Fix", action: #selector(applySelectedQuickFix)),
             editorKey("k", title: "Complete", action: #selector(completePascal)),
         ]
+        if let member = activeMemberCommands {
+            commands.append(editorKey(UIKeyCommand.inputEscape, title: "Dismiss Completions",
+                                      modifiers: [], action: #selector(dismissMembers)))
+            if member.accept != nil {
+                commands += [
+                    editorKey(UIKeyCommand.inputUpArrow, title: "Previous Completion",
+                              modifiers: [], action: #selector(previousMember)),
+                    editorKey(UIKeyCommand.inputDownArrow, title: "Next Completion",
+                              modifiers: [], action: #selector(nextMember)),
+                    editorKey("\t", title: "Accept Completion", modifiers: [], action: #selector(acceptMember)),
+                    editorKey("\r", title: "Accept Completion", modifiers: [], action: #selector(acceptMember))
+                ]
+            }
+        }
+        return commands + inherited
+    }
+
+    private var activeMemberCommands: PadMemberCompletionCommands? {
+        guard markedTextRange == nil else { return nil }
+        return memberCompletionCommands?()
     }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
@@ -75,13 +102,15 @@ private final class PadPascalTextView: UITextView {
             return markedTextRange == nil && selectedQuickFix?() != nil
         }
         if action == #selector(completePascal) {
-            return markedTextRange == nil && canComplete?() == true
+            return activeMemberCommands?.accept != nil || (markedTextRange == nil && canComplete?() == true)
         }
         return super.canPerformAction(action, withSender: sender)
     }
 
-    private func editorKey(_ input: String, title: String, action: Selector) -> UIKeyCommand {
-        let command = UIKeyCommand(input: input, modifierFlags: [.command, .alternate], action: action)
+    private func editorKey(_ input: String, title: String,
+                           modifiers: UIKeyModifierFlags = [.command, .alternate],
+                           action: Selector) -> UIKeyCommand {
+        let command = UIKeyCommand(input: input, modifierFlags: modifiers, action: action)
         command.discoverabilityTitle = title
         // Treat these chords as editor commands even when UIKit would move the caret.
         command.wantsPriorityOverSystemBehavior = true
@@ -96,7 +125,16 @@ private final class PadPascalTextView: UITextView {
         applyRecoveryHint?(edit)
     }
 
+    @objc private func previousMember() { activeMemberCommands?.move?(-1) }
+    @objc private func nextMember() { activeMemberCommands?.move?(1) }
+    @objc private func acceptMember() { activeMemberCommands?.accept?() }
+    @objc private func dismissMembers() { activeMemberCommands?.dismiss() }
+
     @objc private func completePascal() {
+        if let accept = activeMemberCommands?.accept {
+            accept()
+            return
+        }
         guard markedTextRange == nil, canComplete?() == true else { return }
         onComplete?()
     }
@@ -308,6 +346,7 @@ struct PadTextView: UIViewRepresentable {
     let canComplete: () -> Bool
     let complete: () -> Void
     let didInsertPascalDot: (NSRange) -> Void
+    let memberCompletionCommands: () -> PadMemberCompletionCommands?
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -343,6 +382,9 @@ struct PadTextView: UIViewRepresentable {
             }
             pascalView.onComplete = { [weak coordinator = context.coordinator] in
                 coordinator?.parent.complete()
+            }
+            pascalView.memberCompletionCommands = { [weak coordinator = context.coordinator] in
+                coordinator?.parent.memberCompletionCommands()
             }
             view = pascalView
         } else {

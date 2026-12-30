@@ -58,6 +58,8 @@ before the editor applies the declaration and usage changes as one undoable
 edit.
 
 Typing a dot after a resolved Pascal record receiver opens its member suggestions.
+Keep typing in the editor to filter fields by their prefix. Use the arrow keys
+to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**

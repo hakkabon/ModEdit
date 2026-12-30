@@ -842,7 +842,7 @@ final class PadEditingTests: XCTestCase {
         let editor = app.textViews["SourceEditor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
 
-        let source = "program M; type R = record Value, Variant: integer end; var item: R; begin item.Va"
+        let source = "program M; var Value, Variant: integer; begin Va"
         editor.tap()
         // Key delivery can drop a character during a device connection hiccup.
         // Assert the fixture before treating any result as a completion failure.
@@ -866,14 +866,8 @@ final class PadEditingTests: XCTestCase {
         app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
         XCTAssertTrue(first.isSelected)
         app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
-        app.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
-
-        guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(editor.value as? String, source + "riant")
-
-        editor.typeKey("k", modifierFlags: [.command, .option])
-        guard second.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         app.typeKey("k", modifierFlags: [.command, .option])
+
         guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + "riant")
 
@@ -908,9 +902,15 @@ final class PadEditingTests: XCTestCase {
         let value = app.buttons["PascalCompletion-Value"]
         let width = app.buttons["PascalCompletion-Width"]
         guard value.waitForExistence(timeout: 15), width.exists else { return XCTFail(app.debugDescription) }
-        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        editor.typeText("w")
+        XCTAssertEqual(editor.value as? String, source + ".w")
+        guard value.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertTrue(width.isSelected)
-        app.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
+
+        editor.typeText("i")
+        XCTAssertEqual(editor.value as? String, source + ".wi")
+        XCTAssertTrue(width.exists)
+        editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
         guard width.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + ".Width")
 
@@ -927,7 +927,7 @@ final class PadEditingTests: XCTestCase {
         let ready = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
             "CompletePascal")).firstMatch
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.navigationBars["Completions"].exists)
+        XCTAssertFalse(app.staticTexts["Members"].exists)
         XCTAssertEqual(editor.value as? String, program + ".")
     }
 

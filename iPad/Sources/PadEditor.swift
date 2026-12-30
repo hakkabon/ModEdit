@@ -31,7 +31,7 @@ struct PadEditor: View {
     @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
     @State private var selectedCompletionIndex = 0
-    @State private var pendingMemberCompletion: (generation: UInt64, caret: NSRange)?
+    @State private var memberCompletion: MemberCompletion?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
     @State private var showRename = false
@@ -109,8 +109,11 @@ struct PadEditor: View {
             foldedRanges = []
             stickyRoutine = nil
             activeProblemID = nil
+            selectedCompletionIndex = 0
+            dismissInvalidMemberCompletion()
         }
         .onChange(of: selection) { _, range in
+            dismissInvalidMemberCompletion()
             foldedRanges.removeAll {
                 NSLocationInRange(range.location, $0) || NSIntersectionRange(range, $0).length > 0
             }
@@ -122,12 +125,9 @@ struct PadEditor: View {
         }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
-        .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
-        .onChange(of: services.sourceGeneration) { _, analyzed in
-            guard let pending = pendingMemberCompletion, analyzed == pending.generation else { return }
-            pendingMemberCompletion = nil
-            guard pending.generation == generation else { return }
-            Task { await completePascal(afterDotAt: pending.caret) }
+        .task(id: generation) {
+            await services.refresh(snapshot.text, format: format, generation: generation)
+            await loadMemberCandidates()
         }
     }
 
@@ -151,6 +151,35 @@ struct PadEditor: View {
             if showProblems {
                 Divider()
                 problems.frame(height: showSyntaxTree ? 75 : 170)
+            }
+        }
+        // Place the panel above the keyboard even when Problems leaves the
+        // source viewport too short to contain the whole suggestion list.
+        .overlay(alignment: .bottom) {
+            if let results = memberResults {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("Members").font(.headline)
+                        Spacer()
+                        Button("Done", action: dismissCompletions)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    if results.rows.isEmpty {
+                        Text("No matching members")
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 8)
+                    } else {
+                        completionList(results)
+                            .listStyle(.plain)
+                            .frame(height: min(CGFloat(results.rows.count) * 48, 192))
+                    }
+                }
+                .frame(maxWidth: 420)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .shadow(radius: 4)
+                .padding(8)
             }
         }
     }
@@ -365,17 +394,91 @@ struct PadEditor: View {
         let rows: [CompletionResult]
     }
 
+    private struct MemberCompletion {
+        let id = UUID()
+        let throughDot: String
+        let afterCaret: String
+        let start: Int
+        var candidates: [ToolingCompletionItem]?
+
+        // Keep the provider's receiver context valid while the user edits only
+        // the member prefix. Compare unchanged source as bytes.
+        func prefix(in source: String, at caret: NSRange) -> String? {
+            let end = caret.location
+            guard caret.length == 0, end >= start,
+                  source.utf16.count == end + afterCaret.utf16.count,
+                  source.utf8.starts(with: throughDot.utf8),
+                  source.utf8.reversed().starts(with: afterCaret.utf8.reversed()) else { return nil }
+            let prefix = (source as NSString).substring(with: NSRange(location: start, length: end - start))
+            guard prefix.isEmpty || prefix.range(of: #"^[A-Za-z_][A-Za-z_0-9]*\z"#,
+                                                 options: .regularExpression) != nil else { return nil }
+            return prefix
+        }
+    }
+
+    private func beginMemberCompletion(at caret: NSRange) {
+        let source = text as NSString
+        memberCompletion = MemberCompletion(throughDot: source.substring(to: caret.location),
+                                            afterCaret: source.substring(from: caret.location), start: caret.location)
+        selectedCompletionIndex = 0
+    }
+
+    private func dismissInvalidMemberCompletion() {
+        guard let memberCompletion, let editor = textActions.view else { return }
+        if memberCompletion.prefix(in: text, at: editor.selectedRange) == nil {
+            self.memberCompletion = nil
+        }
+    }
+
+    private func loadMemberCandidates() async {
+        guard !Task.isCancelled, let memberCompletion, memberCompletion.candidates == nil,
+              services.sourceGeneration == generation, generation == currentGeneration(),
+              let editor = textActions.view, editor.isFirstResponder, editor.markedTextRange == nil,
+              memberCompletion.prefix(in: snapshot.text, at: editor.selectedRange) != nil else { return }
+        let position = SourceLineMap(snapshot.text).position(of: editor.selectedRange.location)
+        // The Pascal provider returns the receiver's complete field set. With
+        // the receiver and surrounding source fixed, filtering needs no parse.
+        let fields = (try? await services.pascalCompletions(at: position))?.filter { $0.kind == .field }
+        guard !Task.isCancelled, generation == currentGeneration(),
+              self.memberCompletion?.id == memberCompletion.id,
+              editor.isFirstResponder, editor.markedTextRange == nil,
+              memberCompletion.prefix(in: snapshot.text, at: editor.selectedRange) != nil else { return }
+        if let fields, !fields.isEmpty {
+            self.memberCompletion?.candidates = fields
+        } else {
+            self.memberCompletion = nil
+        }
+    }
+
+    private var memberResults: CompletionResults? {
+        guard let memberCompletion, let candidates = memberCompletion.candidates,
+              generation == currentGeneration(), !textActions.isComposing,
+              let prefix = memberCompletion.prefix(in: snapshot.text, at: selection) else { return nil }
+        let range = NSRange(location: memberCompletion.start, length: selection.location - memberCompletion.start)
+        let rows = candidates.filter { $0.label.lowercased().hasPrefix(prefix.lowercased()) }
+            .map { CompletionResult(item: $0, range: range) }
+        return CompletionResults(snapshot: snapshot, origin: selection, rows: rows)
+    }
+
+    private func memberCompletionCommands() -> PadMemberCompletionCommands? {
+        guard let results = memberResults else { return nil }
+        return PadMemberCompletionCommands(
+            move: results.rows.isEmpty ? nil : { moveCompletion(in: results, by: $0) },
+            accept: results.rows.isEmpty ? nil : { acceptSelectedCompletion(from: results) },
+            dismiss: dismissCompletions
+        )
+    }
+
     private func requestPascalCompletion() {
+        memberCompletion = nil
         Task { await completePascal() }
     }
 
     @MainActor
-    private func completePascal(afterDotAt dotCaret: NSRange? = nil) async {
+    private func completePascal() async {
         guard !pascalNavigationDisabled, let editor = textActions.view,
               editor.markedTextRange == nil, generation == currentGeneration() else { return }
         let origin = editor.selectedRange
-        // Analysis is debounced. Ignore a queued dot if the user has moved on.
-        if let dotCaret, origin != dotCaret || !editor.isFirstResponder { return }
         let map = SourceLineMap(snapshot.text)
         lookingUpPascalLocation = true
         defer { lookingUpPascalLocation = false }
@@ -397,9 +500,6 @@ struct PadEditor: View {
             : source.range(of: "[A-Za-z_0-9]*", options: [.regularExpression, .anchored], range: after).length
         let fallback = typed.isEmpty ? origin : NSRange(location: prefix.location, length: prefix.length + suffix)
         let rows = (items ?? []).compactMap { item -> CompletionResult? in
-            // Only the provider can tell a member access from a program's final
-            // dot, a decimal, or a dot that happens to occur inside a comment.
-            if dotCaret != nil, item.kind != .field { return nil }
             if let explicit = item.replacementRange {
                 guard let range = map.sourceRange(explicit), range.location <= origin.location,
                       NSMaxRange(origin) <= range.upperBound else { return nil }
@@ -408,7 +508,6 @@ struct PadEditor: View {
             guard item.label.lowercased().hasPrefix(typed.lowercased()) else { return nil }
             return CompletionResult(item: item, range: fallback)
         }
-        if dotCaret != nil, rows.isEmpty || !editor.isFirstResponder { return }
         selectedCompletionIndex = 0
         completionResults = CompletionResults(snapshot: snapshot, origin: origin, rows: rows)
     }
@@ -424,16 +523,8 @@ struct PadEditor: View {
             }
             .background {
                 CompletionKeys(
-                    move: { delta in
-                        guard !results.rows.isEmpty else { return }
-                        // Stop at either end so repeated key presses cannot wrap to a distant row.
-                        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0),
-                                                      results.rows.count - 1)
-                    },
-                    accept: {
-                        guard results.rows.indices.contains(selectedCompletionIndex) else { return }
-                        acceptCompletion(results.rows[selectedCompletionIndex], from: results)
-                    },
+                    move: { moveCompletion(in: results, by: $0) },
+                    accept: { acceptSelectedCompletion(from: results) },
                     dismiss: dismissCompletions
                 )
                 .frame(width: 1, height: 1)
@@ -446,10 +537,21 @@ struct PadEditor: View {
         }
     }
 
+    private func moveCompletion(in results: CompletionResults, by delta: Int) {
+        guard !results.rows.isEmpty else { return }
+        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0), results.rows.count - 1)
+    }
+
+    private func acceptSelectedCompletion(from results: CompletionResults) {
+        guard results.rows.indices.contains(selectedCompletionIndex) else { return }
+        acceptCompletion(results.rows[selectedCompletionIndex], from: results)
+    }
+
     private func completionList(_ results: CompletionResults) -> some View {
         ScrollViewReader { scroll in
             List(results.rows) { result in
-                let selected = result.id == results.rows[selectedCompletionIndex].id
+                let selected = results.rows.indices.contains(selectedCompletionIndex) &&
+                    result.id == results.rows[selectedCompletionIndex].id
                 Button {
                     acceptCompletion(result, from: results)
                 } label: {
@@ -461,6 +563,7 @@ struct PadEditor: View {
                 .id(result.id)
             }
             .onChange(of: selectedCompletionIndex) { _, index in
+                guard results.rows.indices.contains(index) else { return }
                 scroll.scrollTo(results.rows[index].id)
             }
         }
@@ -468,6 +571,7 @@ struct PadEditor: View {
 
     private func dismissCompletions() {
         completionResults = nil
+        memberCompletion = nil
     }
 
     private func restoreCompletionEditorFocus() {
@@ -477,7 +581,7 @@ struct PadEditor: View {
     }
 
     private func acceptCompletion(_ result: CompletionResult, from results: CompletionResults) {
-        completionResults = nil
+        dismissCompletions()
         guard results.snapshot.revision.rawValue == currentGeneration(),
               textActions.view?.selectedRange == results.origin else { return }
         textActions.replace(result.range, with: result.item.insertText,
@@ -662,9 +766,8 @@ struct PadEditor: View {
                     navigateProblem: navigateProblem, selectedQuickFix: selectedProblemQuickFix,
                     canComplete: { !pascalNavigationDisabled && generation == currentGeneration() },
                     complete: requestPascalCompletion,
-                    didInsertPascalDot: { caret in
-                        pendingMemberCompletion = (currentGeneration(), caret)
-                    },
+                    didInsertPascalDot: beginMemberCompletion,
+                    memberCompletionCommands: memberCompletionCommands,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
