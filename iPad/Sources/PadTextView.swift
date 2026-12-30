@@ -307,6 +307,7 @@ struct PadTextView: UIViewRepresentable {
     let selectedQuickFix: () -> LanguageProviderRecoveryEdit?
     let canComplete: () -> Bool
     let complete: () -> Void
+    let didInsertPascalDot: (NSRange) -> Void
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -424,6 +425,7 @@ struct PadTextView: UIViewRepresentable {
         fileprivate weak var pascalView: PadPascalTextView?
         var updating = false
         var tokens: [LanguageProviderToken] = []
+        private var pendingDotCaret: NSRange?
         private var displayedFolds: [NSRange] = []
         private var pendingRoutine: PadPascalRoutine?
         private var routineUpdateScheduled = false
@@ -522,13 +524,31 @@ struct PadTextView: UIViewRepresentable {
             return false
         }
 
+        func textView(_ view: UITextView, shouldChangeTextIn range: NSRange,
+                      replacementText replacement: String) -> Bool {
+            // Only a single new dot queues completion. Applying an editor
+            // command or refreshing TextKit does not go through this callback.
+            pendingDotCaret = nil
+            if pascalView === view, replacement == ".", range.length == 0,
+               view.markedTextRange == nil, view.undoManager?.isUndoing != true,
+               view.undoManager?.isRedoing != true {
+                pendingDotCaret = NSRange(location: range.location + 1, length: 0)
+            }
+            return true
+        }
+
         func textViewDidChange(_ view: UITextView) {
             guard !updating else { return }
+            let dotCaret = pendingDotCaret
+            pendingDotCaret = nil
             if !parent.text.utf8.elementsEqual(view.text.utf8) {
                 pascalView?.setRecoveryHints([], folded: [])
                 pascalView?.setDiagnostics([], activeID: nil)
                 updateFolds([], in: view)
                 parent.text = view.text
+                if dotCaret == view.selectedRange, view.markedTextRange == nil {
+                    parent.didInsertPascalDot(view.selectedRange)
+                }
             }
             parent.selection = view.selectedRange
             Task { @MainActor [weak self] in self?.parent.actions.update() }

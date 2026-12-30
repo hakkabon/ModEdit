@@ -31,6 +31,7 @@ struct PadEditor: View {
     @State private var showSyntaxTree = false
     @State private var completionResults: CompletionResults?
     @State private var selectedCompletionIndex = 0
+    @State private var pendingMemberCompletion: (generation: UInt64, caret: NSRange)?
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
     @State private var showRename = false
@@ -122,6 +123,12 @@ struct PadEditor: View {
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
         .task(id: generation) { await services.refresh(snapshot.text, format: format, generation: generation) }
+        .onChange(of: services.sourceGeneration) { _, analyzed in
+            guard let pending = pendingMemberCompletion, analyzed == pending.generation else { return }
+            pendingMemberCompletion = nil
+            guard pending.generation == generation else { return }
+            Task { await completePascal(afterDotAt: pending.caret) }
+        }
     }
 
     private var editorContent: some View {
@@ -363,10 +370,12 @@ struct PadEditor: View {
     }
 
     @MainActor
-    private func completePascal() async {
+    private func completePascal(afterDotAt dotCaret: NSRange? = nil) async {
         guard !pascalNavigationDisabled, let editor = textActions.view,
               editor.markedTextRange == nil, generation == currentGeneration() else { return }
         let origin = editor.selectedRange
+        // Analysis is debounced. Ignore a queued dot if the user has moved on.
+        if let dotCaret, origin != dotCaret || !editor.isFirstResponder { return }
         let map = SourceLineMap(snapshot.text)
         lookingUpPascalLocation = true
         defer { lookingUpPascalLocation = false }
@@ -388,6 +397,9 @@ struct PadEditor: View {
             : source.range(of: "[A-Za-z_0-9]*", options: [.regularExpression, .anchored], range: after).length
         let fallback = typed.isEmpty ? origin : NSRange(location: prefix.location, length: prefix.length + suffix)
         let rows = (items ?? []).compactMap { item -> CompletionResult? in
+            // Only the provider can tell a member access from a program's final
+            // dot, a decimal, or a dot that happens to occur inside a comment.
+            if dotCaret != nil, item.kind != .field { return nil }
             if let explicit = item.replacementRange {
                 guard let range = map.sourceRange(explicit), range.location <= origin.location,
                       NSMaxRange(origin) <= range.upperBound else { return nil }
@@ -396,6 +408,7 @@ struct PadEditor: View {
             guard item.label.lowercased().hasPrefix(typed.lowercased()) else { return nil }
             return CompletionResult(item: item, range: fallback)
         }
+        if dotCaret != nil, rows.isEmpty || !editor.isFirstResponder { return }
         selectedCompletionIndex = 0
         completionResults = CompletionResults(snapshot: snapshot, origin: origin, rows: rows)
     }
@@ -649,6 +662,9 @@ struct PadEditor: View {
                     navigateProblem: navigateProblem, selectedQuickFix: selectedProblemQuickFix,
                     canComplete: { !pascalNavigationDisabled && generation == currentGeneration() },
                     complete: requestPascalCompletion,
+                    didInsertPascalDot: { caret in
+                        pendingMemberCompletion = (currentGeneration(), caret)
+                    },
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)

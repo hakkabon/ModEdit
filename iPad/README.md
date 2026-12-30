@@ -57,6 +57,7 @@ The provider checks the new identifier and validates the resulting bindings
 before the editor applies the declaration and usage changes as one undoable
 edit.
 
+Typing a dot after a resolved Pascal record receiver opens its member suggestions.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
