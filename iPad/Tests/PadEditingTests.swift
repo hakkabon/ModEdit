@@ -1072,6 +1072,9 @@ final class PadEditingTests: XCTestCase {
         XCTAssertFalse(pack.exists)
         XCTAssertFalse(part.exists)
         XCTAssertEqual(editor.value as? String, source + ".Part.")
+        XCTAssertTrue(amount.isSelected)
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(count.isSelected)
 
         editor.typeText("c")
         guard amount.waitForNonExistence(timeout: 10), count.isSelected else { return XCTFail(app.debugDescription) }
@@ -1097,20 +1100,24 @@ final class PadEditingTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, source + ".Part.c")
         guard count.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(amount.exists)
+        XCTAssertTrue(count.isSelected)
 
         undo()
         XCTAssertEqual(editor.value as? String, source + ".Part.")
         guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(count.isSelected)
 
         undo()
         XCTAssertEqual(editor.value as? String, source + ".p")
         guard pack.waitForExistence(timeout: 15), part.exists else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(amount.exists)
+        XCTAssertTrue(part.isSelected)
 
         redo()
         XCTAssertEqual(editor.value as? String, source + ".Part.")
         guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(part.exists)
+        XCTAssertTrue(count.isSelected)
 
         redo()
         XCTAssertEqual(editor.value as? String, source + ".Part.c")
@@ -1122,6 +1129,44 @@ final class PadEditingTests: XCTestCase {
 
         editor.typeText(XCUIKeyboardKey.delete.rawValue + " := 1")
         XCTAssertEqual(editor.value as? String, source + ".Part.Count := 1")
+    }
+
+    @MainActor
+    func testPascalMemberRedoHighlightsFirstMatchWithoutHistory() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        let source = "program M; type R = record Amount, Axis: integer end; var item: R; begin item"
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey(".", modifierFlags: [])
+        let amount = app.buttons["PascalCompletion-Amount"]
+        let axis = app.buttons["PascalCompletion-Axis"]
+        guard amount.waitForExistence(timeout: 15), axis.exists else { return XCTFail(app.debugDescription) }
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(axis.isSelected)
+
+        app.buttons["Done"].tap()
+        guard amount.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        editor.typeText("a")
+        XCTAssertEqual(editor.value as? String, source + ".a")
+        XCTAssertFalse(amount.exists)
+
+        editor.typeKey("z", modifierFlags: .command)
+        XCTAssertNotEqual(editor.value as? String, source + ".a")
+        editor.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertEqual(editor.value as? String, source + ".a")
+        guard amount.waitForExistence(timeout: 15), axis.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(amount.isSelected)
+        XCTAssertFalse(axis.isSelected)
     }
 
     @MainActor

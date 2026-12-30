@@ -32,6 +32,7 @@ struct PadEditor: View {
     @State private var completionResults: CompletionResults?
     @State private var selectedCompletionID: String?
     @State private var memberCompletion: MemberCompletion?
+    @State private var memberHighlights: [MemberHighlight] = []
     @State private var showDefinitionUnavailable = false
     @State private var symbolInformation: String?
     @State private var showRename = false
@@ -122,11 +123,16 @@ struct PadEditor: View {
                 activeProblemID = nil
             }
         }
-        .onChange(of: memberResults?.rows.map(\.id)) { _, ids in
-            guard let ids else { return }
-            // Commit the fallback so a field that returns after Backspace
-            // does not steal the highlight from the current selection.
-            selectedCompletionID = ids.first { $0 == selectedCompletionID } ?? ids.first
+        .onChange(of: memberHighlight) { _, highlight in
+            guard let highlight else { return }
+            // Commit the fallback as well as an explicit selection. If a field
+            // drops out, returning it to the list must not steal the highlight.
+            selectedCompletionID = highlight.fieldID
+            guard highlight.fieldID != nil else { return }
+            // Keep recent source and caret positions so the same prefix on
+            // two different receivers can remember different selections.
+            memberHighlights.append(highlight)
+            if memberHighlights.count > 32 { memberHighlights.removeFirst() }
         }
         // Source generations also change for canonically equivalent Unicode
         // spellings, unlike a String task ID. They bind repairs to exact input.
@@ -399,6 +405,13 @@ struct PadEditor: View {
         let rows: [CompletionResult]
     }
 
+    private struct MemberHighlight: Equatable {
+        let revision: SourceRevision
+        let caret: Int
+        let fieldID: String?
+        let source: String
+    }
+
     private struct MemberCompletion {
         let id = UUID()
         let throughDot: String
@@ -455,6 +468,9 @@ struct PadEditor: View {
             selection = editor.selectedRange
         }
         beginMemberCompletion(start: dotAndPrefix.location + 1, end: offset + suffix.length)
+        selectedCompletionID = memberHighlights.last {
+            $0.caret == offset && $0.source.utf8.elementsEqual(text.utf8)
+        }?.fieldID
     }
 
     private func dismissInvalidMemberCompletion() {
@@ -492,6 +508,12 @@ struct PadEditor: View {
         let rows = candidates.filter { $0.label.lowercased().hasPrefix(prefix) }
             .map { CompletionResult(item: $0, range: context.range) }
         return CompletionResults(snapshot: snapshot, origin: selection, rows: rows)
+    }
+
+    private var memberHighlight: MemberHighlight? {
+        guard let results = memberResults else { return nil }
+        return MemberHighlight(revision: results.snapshot.revision, caret: results.origin.location,
+                               fieldID: highlightedCompletion(in: results)?.id, source: results.snapshot.text)
     }
 
     private func memberCompletionCommands() -> PadMemberCompletionCommands? {
