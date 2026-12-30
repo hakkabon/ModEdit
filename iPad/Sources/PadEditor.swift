@@ -101,7 +101,7 @@ struct PadEditor: View {
         .sheet(item: $sourceLocations) { results in
             sourceLocationsPane(results)
         }
-        .sheet(item: $completionResults) { results in
+        .sheet(item: $completionResults, onDismiss: restoreCompletionEditorFocus) { results in
             completionsPane(results)
         }
         .onChange(of: generation) { _, _ in
@@ -409,8 +409,27 @@ struct PadEditor: View {
                     completionList(results)
                 }
             }
+            .background {
+                CompletionKeys(
+                    move: { delta in
+                        guard !results.rows.isEmpty else { return }
+                        // Stop at either end so repeated key presses cannot wrap to a distant row.
+                        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0),
+                                                      results.rows.count - 1)
+                    },
+                    accept: {
+                        guard results.rows.indices.contains(selectedCompletionIndex) else { return }
+                        acceptCompletion(results.rows[selectedCompletionIndex], from: results)
+                    },
+                    dismiss: dismissCompletions
+                )
+                .frame(width: 1, height: 1)
+            }
             .navigationTitle("Completions")
-            .toolbar { Button("Done") { completionResults = nil } }
+            .toolbar {
+                Button("Done", action: dismissCompletions)
+                    .keyboardShortcut(.cancelAction)
+            }
         }
     }
 
@@ -431,18 +450,17 @@ struct PadEditor: View {
             .onChange(of: selectedCompletionIndex) { _, index in
                 scroll.scrollTo(results.rows[index].id)
             }
-            .background {
-                CompletionKeys(
-                    move: { delta in
-                        // Stop at either end so repeated key presses cannot wrap to a distant row.
-                        selectedCompletionIndex = min(max(selectedCompletionIndex + delta, 0),
-                                                      results.rows.count - 1)
-                    },
-                    accept: { acceptCompletion(results.rows[selectedCompletionIndex], from: results) }
-                )
-                .frame(width: 1, height: 1)
-            }
         }
+    }
+
+    private func dismissCompletions() {
+        completionResults = nil
+    }
+
+    private func restoreCompletionEditorFocus() {
+        // The sheet still owns the keyboard until dismissal finishes.
+        guard let editor = textActions.view, editor.window != nil else { return }
+        editor.becomeFirstResponder()
     }
 
     private func acceptCompletion(_ result: CompletionResult, from results: CompletionResults) {
@@ -853,17 +871,20 @@ struct PadEditor: View {
 private struct CompletionKeys: UIViewRepresentable {
     let move: (Int) -> Void
     let accept: () -> Void
+    let dismiss: () -> Void
 
     func makeUIView(context: Context) -> KeyView { KeyView() }
 
     func updateUIView(_ view: KeyView, context: Context) {
         view.move = move
         view.accept = accept
+        view.dismiss = dismiss
     }
 
     final class KeyView: UIView {
         var move: ((Int) -> Void)?
         var accept: (() -> Void)?
+        var dismiss: (() -> Void)?
         override var canBecomeFirstResponder: Bool { true }
 
         override func didMoveToWindow() {
@@ -880,7 +901,8 @@ private struct CompletionKeys: UIViewRepresentable {
                 command(UIKeyCommand.inputUpArrow, title: "Previous Completion", action: #selector(selectPrevious)),
                 command(UIKeyCommand.inputDownArrow, title: "Next Completion", action: #selector(selectNext)),
                 command("k", title: "Accept Completion", modifiers: [.command, .alternate],
-                        action: #selector(acceptSelected))
+                        action: #selector(acceptSelected)),
+                command(UIKeyCommand.inputEscape, title: "Dismiss Completions", action: #selector(dismissList))
             ]
         }
 
@@ -895,5 +917,6 @@ private struct CompletionKeys: UIViewRepresentable {
         @objc private func selectPrevious() { move?(-1) }
         @objc private func selectNext() { move?(1) }
         @objc private func acceptSelected() { accept?() }
+        @objc private func dismissList() { dismiss?() }
     }
 }

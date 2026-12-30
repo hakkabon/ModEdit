@@ -870,6 +870,14 @@ final class PadEditingTests: XCTestCase {
 
         guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + "riant")
+
+        editor.typeKey("k", modifierFlags: [.command, .option])
+        guard second.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        // Done shares the dismissal action with Escape. The synthesized
+        // Escape key did not close the sheet in the physical-device UI test.
+        app.buttons["Done"].tap()
+        guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + "riant")
         editor.typeText(" := 1")
         XCTAssertEqual(editor.value as? String, source + "riant := 1")
     }
