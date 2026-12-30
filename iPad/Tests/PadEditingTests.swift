@@ -1023,6 +1023,61 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalDotAcceptsHighlightedMemberAndOpensNextReceiver() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        let source = """
+        program M;
+        type Inner = record Amount, Count: integer end;
+             Outer = record Pack: integer; Part: Inner end;
+        var item: Outer;
+        begin item
+        """
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey(".", modifierFlags: [])
+        let pack = app.buttons["PascalCompletion-Pack"]
+        let part = app.buttons["PascalCompletion-Part"]
+        guard pack.waitForExistence(timeout: 15), part.exists else { return XCTFail(app.debugDescription) }
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(part.isSelected)
+        editor.typeText("p")
+        XCTAssertTrue(pack.exists)
+        XCTAssertTrue(part.isSelected)
+        XCTAssertEqual(editor.value as? String, source + ".p")
+
+        editor.typeKey(".", modifierFlags: [])
+        let amount = app.buttons["PascalCompletion-Amount"]
+        let count = app.buttons["PascalCompletion-Count"]
+        guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(pack.exists)
+        XCTAssertFalse(part.exists)
+        XCTAssertEqual(editor.value as? String, source + ".Part.")
+
+        editor.typeText("c")
+        guard amount.waitForNonExistence(timeout: 10), count.isSelected else { return XCTFail(app.debugDescription) }
+        editor.typeKey(".", modifierFlags: [])
+        guard count.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + ".Part.Count.")
+        let ready = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "CompletePascal")).firstMatch
+        XCTAssertTrue(ready.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Members"].exists)
+
+        editor.typeText(XCUIKeyboardKey.delete.rawValue + " := 1")
+        XCTAssertEqual(editor.value as? String, source + ".Part.Count := 1")
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

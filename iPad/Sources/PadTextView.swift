@@ -11,6 +11,7 @@ struct PadMemberCompletionCommands {
     let move: ((Int) -> Void)?
     let accept: (() -> Void)?
     let dismiss: () -> Void
+    let acceptAndContinue: () -> Bool
 }
 
 extension LanguageProviderRecoveryAction {
@@ -311,13 +312,14 @@ final class PadTextActions: ObservableObject {
         view.delegate?.textViewDidChange?(view)
         update()
     }
+    @discardableResult
     func replace(_ range: NSRange, with text: String, expectedSource: String,
-                 actionName: String = "Apply repair", caret: Int? = nil) {
+                 actionName: String = "Apply repair", caret: Int? = nil) -> Bool {
         guard let view, view.markedTextRange == nil, view.text.utf8.elementsEqual(expectedSource.utf8),
               range.location >= 0, range.length >= 0, NSMaxRange(range) <= view.textStorage.length,
               let start = view.position(from: view.beginningOfDocument, offset: range.location),
               let end = view.position(from: start, offset: range.length),
-              let selected = view.textRange(from: start, to: end) else { return }
+              let selected = view.textRange(from: start, to: end) else { return false }
         view.becomeFirstResponder()
         view.undoManager?.beginUndoGrouping()
         view.replace(selected, withText: text)
@@ -326,6 +328,7 @@ final class PadTextActions: ObservableObject {
         view.selectedRange = NSRange(location: caret ?? (range.location + text.utf16.count), length: 0)
         view.delegate?.textViewDidChange?(view)
         update()
+        return true
     }
 }
 
@@ -574,6 +577,10 @@ struct PadTextView: UIViewRepresentable {
             if pascalView === view, replacement == ".", range.length == 0,
                view.markedTextRange == nil, view.undoManager?.isUndoing != true,
                view.undoManager?.isRedoing != true {
+                // A highlighted field and its trailing dot are one native edit.
+                // With no current match, let UIKit insert the dot normally.
+                if range == view.selectedRange,
+                   parent.memberCompletionCommands()?.acceptAndContinue() == true { return false }
                 pendingDotCaret = NSRange(location: range.location + 1, length: 0)
             }
             return true

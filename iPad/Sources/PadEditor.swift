@@ -474,7 +474,11 @@ struct PadEditor: View {
         return PadMemberCompletionCommands(
             move: results.rows.isEmpty ? nil : { moveCompletion(in: results, by: $0) },
             accept: results.rows.isEmpty ? nil : { acceptSelectedCompletion(from: results) },
-            dismiss: dismissCompletions
+            dismiss: dismissCompletions,
+            acceptAndContinue: {
+                guard let selected = highlightedCompletion(in: results) else { return false }
+                return applyCompletion(selected, from: results, continueWithDot: true)
+            }
         )
     }
 
@@ -595,11 +599,22 @@ struct PadEditor: View {
     }
 
     private func acceptCompletion(_ result: CompletionResult, from results: CompletionResults) {
-        dismissCompletions()
+        _ = applyCompletion(result, from: results)
+    }
+
+    private func applyCompletion(_ result: CompletionResult, from results: CompletionResults,
+                                 continueWithDot: Bool = false) -> Bool {
         guard results.snapshot.revision.rawValue == currentGeneration(),
-              textActions.view?.selectedRange == results.origin else { return }
-        textActions.replace(result.range, with: result.item.insertText,
-                            expectedSource: results.snapshot.text, actionName: "Accept Completion")
+              let editor = textActions.view, editor.selectedRange == results.origin else { return false }
+        let replacement = result.item.insertText + (continueWithDot ? "." : "")
+        guard textActions.replace(result.range, with: replacement,
+                                  expectedSource: results.snapshot.text,
+                                  actionName: "Accept Completion") else { return false }
+        dismissCompletions()
+        if continueWithDot {
+            beginMemberCompletion(at: editor.selectedRange)
+        }
+        return true
     }
 
     private struct RenameRequest {

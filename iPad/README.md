@@ -63,6 +63,7 @@ to broaden the list, including after **No matching members**. Filtering keeps
 the highlighted field if it still matches, or highlights the first match. Deleting the dot
 or moving the caret out of the member prefix closes the list. Use **↑** or **↓**
 to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
+Type a dot to accept the highlighted field and open suggestions for its members.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
