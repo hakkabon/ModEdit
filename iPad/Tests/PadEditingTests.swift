@@ -926,8 +926,40 @@ final class PadEditingTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, source + ".")
         guard value.waitForExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
 
+        let members = app.staticTexts["Members"]
+        editor.typeText(backspace)
+        XCTAssertEqual(editor.value as? String, source)
+        guard members.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey(".", modifierFlags: [])
+        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         editor.typeText("wi")
         guard value.waitForNonExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
+
+        // Keep the list while moving within the prefix. Crossing the dot
+        // moves the caret into the receiver and closes the list.
+        editor.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(width.exists)
+        XCTAssertFalse(value.exists)
+        editor.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        guard value.waitForExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
+        editor.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        guard members.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + ".wi")
+
+        for _ in 0..<3 {
+            editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
+        }
+        XCTAssertFalse(members.exists)
+        editor.typeText(String(repeating: backspace, count: 3))
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+        editor.typeKey(".", modifierFlags: [])
+        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+
+        editor.typeText("wi")
+        guard value.waitForNonExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
+        editor.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(width.exists)
         editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
         guard width.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + ".Width")

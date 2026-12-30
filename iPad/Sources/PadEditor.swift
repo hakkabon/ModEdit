@@ -113,6 +113,7 @@ struct PadEditor: View {
             dismissInvalidMemberCompletion()
         }
         .onChange(of: selection) { _, range in
+            if memberCompletion != nil { selectedCompletionIndex = 0 }
             dismissInvalidMemberCompletion()
             foldedRanges.removeAll {
                 NSLocationInRange(range.location, $0) || NSIntersectionRange(range, $0).length > 0
@@ -403,16 +404,20 @@ struct PadEditor: View {
 
         // Keep the provider's receiver context valid while the user edits only
         // the member prefix. Compare unchanged source as bytes.
-        func prefix(in source: String, at caret: NSRange) -> String? {
-            let end = caret.location
-            guard caret.length == 0, end >= start,
-                  source.utf16.count == end + afterCaret.utf16.count,
+        func context(in source: String, at caret: NSRange) -> (prefix: String, range: NSRange)? {
+            let end = source.utf16.count - afterCaret.utf16.count
+            guard caret.length == 0, caret.location >= start, caret.location <= end,
                   source.utf8.starts(with: throughDot.utf8),
                   source.utf8.reversed().starts(with: afterCaret.utf8.reversed()) else { return nil }
-            let prefix = (source as NSString).substring(with: NSRange(location: start, length: end - start))
-            guard prefix.isEmpty || prefix.range(of: #"^[A-Za-z_][A-Za-z_0-9]*\z"#,
+            let source = source as NSString
+            let range = NSRange(location: start, length: end - start)
+            let member = source.substring(with: range)
+            guard member.isEmpty || member.range(of: #"^[A-Za-z_][A-Za-z_0-9]*\z"#,
                                                  options: .regularExpression) != nil else { return nil }
-            return prefix
+            // A caret inside the member filters by the text to its left.
+            // Acceptance replaces the whole member, including text to its right.
+            let prefix = source.substring(with: NSRange(location: start, length: caret.location - start))
+            return (prefix, range)
         }
     }
 
@@ -425,7 +430,7 @@ struct PadEditor: View {
 
     private func dismissInvalidMemberCompletion() {
         guard let memberCompletion, let editor = textActions.view else { return }
-        if memberCompletion.prefix(in: text, at: editor.selectedRange) == nil {
+        if memberCompletion.context(in: text, at: editor.selectedRange) == nil {
             self.memberCompletion = nil
         }
     }
@@ -434,7 +439,7 @@ struct PadEditor: View {
         guard !Task.isCancelled, let memberCompletion, memberCompletion.candidates == nil,
               services.sourceGeneration == generation, generation == currentGeneration(),
               let editor = textActions.view, editor.isFirstResponder, editor.markedTextRange == nil,
-              memberCompletion.prefix(in: snapshot.text, at: editor.selectedRange) != nil else { return }
+              memberCompletion.context(in: snapshot.text, at: editor.selectedRange) != nil else { return }
         let position = SourceLineMap(snapshot.text).position(of: editor.selectedRange.location)
         // The Pascal provider returns the receiver's complete field set. With
         // the receiver and surrounding source fixed, filtering needs no parse.
@@ -442,7 +447,7 @@ struct PadEditor: View {
         guard !Task.isCancelled, generation == currentGeneration(),
               self.memberCompletion?.id == memberCompletion.id,
               editor.isFirstResponder, editor.markedTextRange == nil,
-              memberCompletion.prefix(in: snapshot.text, at: editor.selectedRange) != nil else { return }
+              memberCompletion.context(in: snapshot.text, at: editor.selectedRange) != nil else { return }
         if let fields, !fields.isEmpty {
             self.memberCompletion?.candidates = fields
         } else {
@@ -453,10 +458,10 @@ struct PadEditor: View {
     private var memberResults: CompletionResults? {
         guard let memberCompletion, let candidates = memberCompletion.candidates,
               generation == currentGeneration(), !textActions.isComposing,
-              let prefix = memberCompletion.prefix(in: snapshot.text, at: selection) else { return nil }
-        let range = NSRange(location: memberCompletion.start, length: selection.location - memberCompletion.start)
-        let rows = candidates.filter { $0.label.lowercased().hasPrefix(prefix.lowercased()) }
-            .map { CompletionResult(item: $0, range: range) }
+              let context = memberCompletion.context(in: snapshot.text, at: selection) else { return nil }
+        let prefix = context.prefix.lowercased()
+        let rows = candidates.filter { $0.label.lowercased().hasPrefix(prefix) }
+            .map { CompletionResult(item: $0, range: context.range) }
         return CompletionResults(snapshot: snapshot, origin: selection, rows: rows)
     }
 
