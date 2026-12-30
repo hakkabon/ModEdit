@@ -866,8 +866,14 @@ final class PadEditingTests: XCTestCase {
         app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
         XCTAssertTrue(first.isSelected)
         app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
-        app.typeKey("k", modifierFlags: [.command, .option])
+        app.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
 
+        guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + "riant")
+
+        editor.typeKey("k", modifierFlags: [.command, .option])
+        guard second.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        app.typeKey("k", modifierFlags: [.command, .option])
         guard second.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + "riant")
 

@@ -901,6 +901,7 @@ private struct CompletionKeys: UIViewRepresentable {
                 command(UIKeyCommand.inputUpArrow, title: "Previous Completion", action: #selector(selectPrevious)),
                 command(UIKeyCommand.inputDownArrow, title: "Next Completion", action: #selector(selectNext)),
                 command("\r", title: "Accept Completion", action: #selector(acceptSelected)),
+                command("\t", title: "Accept Completion", action: #selector(acceptSelected)),
                 command("k", title: "Accept Completion", modifiers: [.command, .alternate],
                         action: #selector(acceptSelected)),
                 command(UIKeyCommand.inputEscape, title: "Dismiss Completions", action: #selector(dismissList))
