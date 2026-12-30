@@ -593,6 +593,7 @@ struct PadEditor: View {
                     diagnostics: format == .pascal && services.sourceGeneration == currentGeneration()
                         ? services.analysis?.diagnostics ?? [] : [],
                     activeDiagnosticID: activeProblemID, revealDiagnostic: revealProblem,
+                    navigateProblem: navigateProblem,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -686,10 +687,6 @@ struct PadEditor: View {
         }.padding()
     }
 
-    private enum ProblemDirection {
-        case previous, next
-    }
-
     private var problemNavigation: some View {
         let available = services.sourceGeneration == currentGeneration() &&
             services.analysis?.diagnostics.isEmpty == false && !textActions.isComposing
@@ -703,7 +700,7 @@ struct PadEditor: View {
         .disabled(!available)
     }
 
-    private func navigateProblem(_ direction: ProblemDirection) {
+    private func navigateProblem(_ direction: PadProblemDirection) {
         guard services.sourceGeneration == currentGeneration(), !textActions.isComposing,
               let diagnostics = services.analysis?.diagnostics, !diagnostics.isEmpty else { return }
         let index: Int

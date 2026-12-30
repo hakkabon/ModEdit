@@ -759,6 +759,42 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalHardwareShortcutsNavigateProblemsWithEditorFocus() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+
+        let broken = "program D; procedure P; begin end; var count integer; begin count := 1 end."
+        replaceText(in: editor, app: app, with: broken)
+        let problem = app.buttons["Problem-pascal.syntax.1"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        let toggle = app.buttons["ToggleProblems"]
+        if toggle.exists {
+            toggle.tap()
+        } else {
+            app.buttons["more"].tap()
+            app.buttons["Problems"].tap()
+        }
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 10))
+
+        let first = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.0", "Selected problem")).firstMatch
+        let second = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "Problem-pascal.syntax.1", "Selected problem")).firstMatch
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [.command, .option])
+        XCTAssertTrue(first.waitForExistence(timeout: 10), app.debugDescription)
+        editor.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [.command, .option])
+        XCTAssertTrue(second.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(editor.value as? String, broken)
+
+        // Continue typing without tapping the editor between keyboard commands.
+        editor.typeText(":")
+        XCTAssertEqual(editor.value as? String, broken.replacingOccurrences(of: "count integer", with: "count :integer"))
+    }
+
+    @MainActor
     private func createDocument(in app: XCUIApplication, named type: String) {
         // A prior test or normal launch may restore an open document.
         if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }

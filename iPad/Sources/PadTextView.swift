@@ -3,6 +3,10 @@ import IncrementalParsing
 import SwiftUI
 import UIKit
 
+enum PadProblemDirection {
+    case previous, next
+}
+
 extension LanguageProviderRecoveryAction {
     var padMissingSpelling: String? {
         switch self {
@@ -42,12 +46,44 @@ private final class PadPascalTextView: UITextView {
     private var hintButtons: [UIButton] = []
     var applyRecoveryHint: ((LanguageProviderRecoveryEdit) -> Void)?
     var revealDiagnostic: ((LanguageProviderDiagnostic) -> Void)?
+    var onNavigateProblem: ((PadProblemDirection) -> Void)?
     private var diagnostics: [LanguageProviderDiagnostic] = []
     private var activeDiagnosticID: String?
     private var underlines: [String: [UIButton]] = [:]
     private var folded: [NSRange] = []
     private let hintFont = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     var ghostLaneHeight: CGFloat { ceil(hintFont.lineHeight) + 2 }
+
+    override var keyCommands: [UIKeyCommand]? {
+        let inherited = super.keyCommands ?? []
+        return inherited + [
+            problemKey(UIKeyCommand.inputUpArrow, title: "Previous Problem", action: #selector(previousProblem)),
+            problemKey(UIKeyCommand.inputDownArrow, title: "Next Problem", action: #selector(nextProblem)),
+        ]
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(previousProblem) || action == #selector(nextProblem) {
+            return markedTextRange == nil && !diagnostics.isEmpty
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    private func problemKey(_ input: String, title: String, action: Selector) -> UIKeyCommand {
+        let command = UIKeyCommand(input: input, modifierFlags: [.command, .alternate], action: action)
+        command.discoverabilityTitle = title
+        // Treat these chords as editor commands even when UIKit would move the caret.
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    @objc private func previousProblem() { navigateProblem(.previous) }
+    @objc private func nextProblem() { navigateProblem(.next) }
+
+    private func navigateProblem(_ direction: PadProblemDirection) {
+        guard markedTextRange == nil, !diagnostics.isEmpty else { return }
+        onNavigateProblem?(direction)
+    }
 
     func setRecoveryHints(_ hints: [PadRecoveryHint], folded: [NSRange]) {
         guard hints != self.hints || folded != self.folded else { return }
@@ -246,6 +282,7 @@ struct PadTextView: UIViewRepresentable {
     let diagnostics: [LanguageProviderDiagnostic]
     let activeDiagnosticID: String?
     let revealDiagnostic: (LanguageProviderDiagnostic) -> Void
+    let navigateProblem: (PadProblemDirection) -> Void
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -269,6 +306,9 @@ struct PadTextView: UIViewRepresentable {
             }
             pascalView.revealDiagnostic = { [weak coordinator = context.coordinator] diagnostic in
                 coordinator?.parent.revealDiagnostic(diagnostic)
+            }
+            pascalView.onNavigateProblem = { [weak coordinator = context.coordinator] direction in
+                coordinator?.parent.navigateProblem(direction)
             }
             view = pascalView
         } else {
