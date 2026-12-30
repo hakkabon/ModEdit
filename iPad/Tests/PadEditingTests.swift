@@ -215,8 +215,14 @@ final class PadEditingTests: XCTestCase {
         var item: TItem; other: TOther;
         begin item.Va
         """
-        replaceText(in: editor, app: app, with: source)
-        XCTAssertEqual(editor.value as? String, source)
+        editor.tap()
+        // Key delivery can drop a character during a device connection hiccup.
+        // Assert the fixture before treating any result as a completion failure.
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
 
         let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
             "CompletePascal")).firstMatch
@@ -826,6 +832,37 @@ final class PadEditingTests: XCTestCase {
         app.buttons["UndoEdit"].tap()
         XCTAssertEqual(editor.value as? String, broken)
         XCTAssertTrue(app.buttons["Insert “:”"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testPascalHardwareCompletionOpensAndAcceptsSuggestion() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+
+        let source = "program M; type R = record Value: integer end; var item: R; begin item.Va"
+        editor.tap()
+        // Key delivery can drop a character during a device connection hiccup.
+        // Assert the fixture before treating any result as a completion failure.
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+        let ready = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "CompletePascal")).firstMatch
+        guard ready.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+
+        editor.typeKey("k", modifierFlags: [.command, .option])
+        let suggestion = app.buttons["PascalCompletion-Value"]
+        guard suggestion.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        app.typeKey("k", modifierFlags: [.command, .option])
+        guard suggestion.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + "lue")
+        editor.typeText(" := 1")
+        XCTAssertEqual(editor.value as? String, source + "lue := 1")
     }
 
     @MainActor

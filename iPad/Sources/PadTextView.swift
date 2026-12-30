@@ -48,6 +48,8 @@ private final class PadPascalTextView: UITextView {
     var revealDiagnostic: ((LanguageProviderDiagnostic) -> Void)?
     var onNavigateProblem: ((PadProblemDirection) -> Void)?
     var selectedQuickFix: (() -> LanguageProviderRecoveryEdit?)?
+    var canComplete: (() -> Bool)?
+    var onComplete: (() -> Void)?
     private var diagnostics: [LanguageProviderDiagnostic] = []
     private var activeDiagnosticID: String?
     private var underlines: [String: [UIButton]] = [:]
@@ -58,9 +60,10 @@ private final class PadPascalTextView: UITextView {
     override var keyCommands: [UIKeyCommand]? {
         let inherited = super.keyCommands ?? []
         return inherited + [
-            problemKey(UIKeyCommand.inputUpArrow, title: "Previous Problem", action: #selector(previousProblem)),
-            problemKey(UIKeyCommand.inputDownArrow, title: "Next Problem", action: #selector(nextProblem)),
-            problemKey(UIKeyCommand.inputRightArrow, title: "Apply Quick Fix", action: #selector(applySelectedQuickFix)),
+            editorKey(UIKeyCommand.inputUpArrow, title: "Previous Problem", action: #selector(previousProblem)),
+            editorKey(UIKeyCommand.inputDownArrow, title: "Next Problem", action: #selector(nextProblem)),
+            editorKey(UIKeyCommand.inputRightArrow, title: "Apply Quick Fix", action: #selector(applySelectedQuickFix)),
+            editorKey("k", title: "Complete", action: #selector(completePascal)),
         ]
     }
 
@@ -71,10 +74,13 @@ private final class PadPascalTextView: UITextView {
         if action == #selector(applySelectedQuickFix) {
             return markedTextRange == nil && selectedQuickFix?() != nil
         }
+        if action == #selector(completePascal) {
+            return markedTextRange == nil && canComplete?() == true
+        }
         return super.canPerformAction(action, withSender: sender)
     }
 
-    private func problemKey(_ input: String, title: String, action: Selector) -> UIKeyCommand {
+    private func editorKey(_ input: String, title: String, action: Selector) -> UIKeyCommand {
         let command = UIKeyCommand(input: input, modifierFlags: [.command, .alternate], action: action)
         command.discoverabilityTitle = title
         // Treat these chords as editor commands even when UIKit would move the caret.
@@ -88,6 +94,11 @@ private final class PadPascalTextView: UITextView {
     @objc private func applySelectedQuickFix() {
         guard markedTextRange == nil, let edit = selectedQuickFix?() else { return }
         applyRecoveryHint?(edit)
+    }
+
+    @objc private func completePascal() {
+        guard markedTextRange == nil, canComplete?() == true else { return }
+        onComplete?()
     }
 
     private func navigateProblem(_ direction: PadProblemDirection) {
@@ -294,6 +305,8 @@ struct PadTextView: UIViewRepresentable {
     let revealDiagnostic: (LanguageProviderDiagnostic) -> Void
     let navigateProblem: (PadProblemDirection) -> Void
     let selectedQuickFix: () -> LanguageProviderRecoveryEdit?
+    let canComplete: () -> Bool
+    let complete: () -> Void
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
 
@@ -323,6 +336,12 @@ struct PadTextView: UIViewRepresentable {
             }
             pascalView.selectedQuickFix = { [weak coordinator = context.coordinator] in
                 coordinator?.parent.selectedQuickFix()
+            }
+            pascalView.canComplete = { [weak coordinator = context.coordinator] in
+                coordinator?.parent.canComplete() == true
+            }
+            pascalView.onComplete = { [weak coordinator = context.coordinator] in
+                coordinator?.parent.complete()
             }
             view = pascalView
         } else {

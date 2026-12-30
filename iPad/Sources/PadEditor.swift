@@ -3,6 +3,7 @@ import DOTLanguage
 import IncrementalParsing
 import LanguageTooling
 import SwiftUI
+import UIKit
 
 struct PadEditor: View {
     @Binding var text: String
@@ -196,7 +197,7 @@ struct PadEditor: View {
                 .accessibilityIdentifier("RenameSymbol")
                 .disabled(pascalNavigationDisabled)
                 Button("Complete", systemImage: "text.badge.plus") {
-                    Task { await completePascal() }
+                    requestPascalCompletion()
                 }
                 .accessibilityIdentifier("CompletePascal")
                 .disabled(pascalNavigationDisabled)
@@ -356,6 +357,10 @@ struct PadEditor: View {
         let rows: [CompletionResult]
     }
 
+    private func requestPascalCompletion() {
+        Task { await completePascal() }
+    }
+
     @MainActor
     private func completePascal() async {
         guard !pascalNavigationDisabled, let editor = textActions.view,
@@ -401,11 +406,7 @@ struct PadEditor: View {
                 } else {
                     List(results.rows) { result in
                         Button {
-                            completionResults = nil
-                            guard results.snapshot.revision.rawValue == currentGeneration(),
-                                  textActions.view?.selectedRange == results.origin else { return }
-                            textActions.replace(result.range, with: result.item.insertText,
-                                                expectedSource: results.snapshot.text, actionName: "Accept Completion")
+                            acceptCompletion(result, from: results)
                         } label: {
                             LabeledContent(result.item.label, value: result.item.detail)
                         }
@@ -413,9 +414,23 @@ struct PadEditor: View {
                     }
                 }
             }
+            .background {
+                if let first = results.rows.first {
+                    CompletionAcceptKey { acceptCompletion(first, from: results) }
+                        .frame(width: 1, height: 1)
+                }
+            }
             .navigationTitle("Completions")
             .toolbar { Button("Done") { completionResults = nil } }
         }
+    }
+
+    private func acceptCompletion(_ result: CompletionResult, from results: CompletionResults) {
+        completionResults = nil
+        guard results.snapshot.revision.rawValue == currentGeneration(),
+              textActions.view?.selectedRange == results.origin else { return }
+        textActions.replace(result.range, with: result.item.insertText,
+                            expectedSource: results.snapshot.text, actionName: "Accept Completion")
     }
 
     private struct RenameRequest {
@@ -594,6 +609,8 @@ struct PadEditor: View {
                         ? services.analysis?.diagnostics ?? [] : [],
                     activeDiagnosticID: activeProblemID, revealDiagnostic: revealProblem,
                     navigateProblem: navigateProblem, selectedQuickFix: selectedProblemQuickFix,
+                    canComplete: { !pascalNavigationDisabled && generation == currentGeneration() },
+                    complete: requestPascalCompletion,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -809,5 +826,43 @@ struct PadEditor: View {
         guard NSMaxRange(range) <= (text as NSString).length else { return }
         guard let value = replacement(edit) else { return }
         textActions.replace(range, with: value, expectedSource: snapshot.text)
+    }
+}
+
+// The completion sheet owns the same shortcut while it is open.
+private struct CompletionAcceptKey: UIViewRepresentable {
+    let accept: () -> Void
+
+    func makeUIView(context: Context) -> KeyView { KeyView() }
+
+    func updateUIView(_ view: KeyView, context: Context) {
+        view.accept = accept
+    }
+
+    final class KeyView: UIView {
+        var accept: (() -> Void)?
+        override var canBecomeFirstResponder: Bool { true }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.becomeFirstResponder()
+            }
+        }
+
+        override var keyCommands: [UIKeyCommand]? {
+            let command = UIKeyCommand(
+                title: "Accept First Completion",
+                action: #selector(acceptFirstCompletion),
+                input: "k",
+                modifierFlags: [.command, .alternate]
+            )
+            command.wantsPriorityOverSystemBehavior = true
+            return [command]
+        }
+
+        @objc private func acceptFirstCompletion() { accept?() }
     }
 }
