@@ -1024,6 +1024,16 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalDotAcceptsHighlightedMemberAndOpensNextReceiver() {
+        checkPascalMemberChainHistory(useKeyboard: false)
+    }
+
+    @MainActor
+    func testPascalMemberChainKeyboardUndoAndRedo() {
+        checkPascalMemberChainHistory(useKeyboard: true)
+    }
+
+    @MainActor
+    private func checkPascalMemberChainHistory(useKeyboard: Bool) {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -1073,32 +1083,40 @@ final class PadEditingTests: XCTestCase {
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["Members"].exists)
 
-        let undo = app.buttons["UndoEdit"]
-        let redo = app.buttons["RedoEdit"]
-        undo.tap()
+        func undo() {
+            if useKeyboard { editor.typeKey("z", modifierFlags: .command) }
+            else { app.buttons["UndoEdit"].tap() }
+        }
+
+        func redo() {
+            if useKeyboard { editor.typeKey("z", modifierFlags: [.command, .shift]) }
+            else { app.buttons["RedoEdit"].tap() }
+        }
+
+        undo()
         XCTAssertEqual(editor.value as? String, source + ".Part.c")
         guard count.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(amount.exists)
 
-        undo.tap()
+        undo()
         XCTAssertEqual(editor.value as? String, source + ".Part.")
         guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
 
-        undo.tap()
+        undo()
         XCTAssertEqual(editor.value as? String, source + ".p")
         guard pack.waitForExistence(timeout: 15), part.exists else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(amount.exists)
 
-        redo.tap()
+        redo()
         XCTAssertEqual(editor.value as? String, source + ".Part.")
         guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(part.exists)
 
-        redo.tap()
+        redo()
         XCTAssertEqual(editor.value as? String, source + ".Part.c")
         guard amount.waitForNonExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
 
-        redo.tap()
+        redo()
         XCTAssertEqual(editor.value as? String, source + ".Part.Count.")
         guard app.staticTexts["Members"].waitForNonExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
 

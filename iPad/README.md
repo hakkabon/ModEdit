@@ -64,8 +64,8 @@ the highlighted field if it still matches, or highlights the first match. Deleti
 or moving the caret out of the member prefix closes the list. Use **↑** or **↓**
 to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
 Type a dot to accept the highlighted field and open suggestions for its members.
-Undo and Redo treat each accepted field and its trailing dot as one edit and
-restore suggestions for the receiver and prefix at the caret.
+Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
+as one edit and restore suggestions for the receiver and prefix at the caret.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
