@@ -1073,6 +1073,19 @@ final class PadEditingTests: XCTestCase {
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["Members"].exists)
 
+        let undo = app.buttons["UndoEdit"]
+        let redo = app.buttons["RedoEdit"]
+        for suffix in [".Part.c", ".Part.", ".p"] {
+            undo.tap()
+            XCTAssertEqual(editor.value as? String, source + suffix)
+            XCTAssertFalse(app.staticTexts["Members"].exists)
+        }
+        for suffix in [".Part.", ".Part.c", ".Part.Count."] {
+            redo.tap()
+            XCTAssertEqual(editor.value as? String, source + suffix)
+            XCTAssertFalse(app.staticTexts["Members"].exists)
+        }
+
         editor.typeText(XCUIKeyboardKey.delete.rawValue + " := 1")
         XCTAssertEqual(editor.value as? String, source + ".Part.Count := 1")
     }
