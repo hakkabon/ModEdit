@@ -910,6 +910,24 @@ final class PadEditingTests: XCTestCase {
         editor.typeText("i")
         XCTAssertEqual(editor.value as? String, source + ".wi")
         XCTAssertTrue(width.exists)
+        editor.typeText("x")
+        XCTAssertEqual(editor.value as? String, source + ".wix")
+        let noMatches = app.staticTexts["No matching members"]
+        guard noMatches.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(width.exists)
+
+        let backspace = XCUIKeyboardKey.delete.rawValue
+        editor.typeText(backspace)
+        XCTAssertEqual(editor.value as? String, source + ".wi")
+        guard width.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(noMatches.exists)
+
+        editor.typeText(String(repeating: backspace, count: 2))
+        XCTAssertEqual(editor.value as? String, source + ".")
+        guard value.waitForExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
+
+        editor.typeText("wi")
+        guard value.waitForNonExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
         editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
         guard width.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + ".Width")
