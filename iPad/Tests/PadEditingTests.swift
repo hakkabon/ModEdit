@@ -1075,16 +1075,32 @@ final class PadEditingTests: XCTestCase {
 
         let undo = app.buttons["UndoEdit"]
         let redo = app.buttons["RedoEdit"]
-        for suffix in [".Part.c", ".Part.", ".p"] {
-            undo.tap()
-            XCTAssertEqual(editor.value as? String, source + suffix)
-            XCTAssertFalse(app.staticTexts["Members"].exists)
-        }
-        for suffix in [".Part.", ".Part.c", ".Part.Count."] {
-            redo.tap()
-            XCTAssertEqual(editor.value as? String, source + suffix)
-            XCTAssertFalse(app.staticTexts["Members"].exists)
-        }
+        undo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".Part.c")
+        guard count.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(amount.exists)
+
+        undo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".Part.")
+        guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
+
+        undo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".p")
+        guard pack.waitForExistence(timeout: 15), part.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(amount.exists)
+
+        redo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".Part.")
+        guard amount.waitForExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(part.exists)
+
+        redo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".Part.c")
+        guard amount.waitForNonExistence(timeout: 15), count.exists else { return XCTFail(app.debugDescription) }
+
+        redo.tap()
+        XCTAssertEqual(editor.value as? String, source + ".Part.Count.")
+        guard app.staticTexts["Members"].waitForNonExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
 
         editor.typeText(XCUIKeyboardKey.delete.rawValue + " := 1")
         XCTAssertEqual(editor.value as? String, source + ".Part.Count := 1")

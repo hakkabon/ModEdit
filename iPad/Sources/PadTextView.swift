@@ -349,6 +349,7 @@ struct PadTextView: UIViewRepresentable {
     let canComplete: () -> Bool
     let complete: () -> Void
     let didInsertPascalDot: (NSRange) -> Void
+    let didRestorePascalEdit: (NSRange) -> Void
     let memberCompletionCommands: () -> PadMemberCompletionCommands?
     let tokens: [LanguageProviderToken]
     let actions: PadTextActions
@@ -368,6 +369,7 @@ struct PadTextView: UIViewRepresentable {
             let pascalView = PadPascalTextView(frame: .zero, textContainer: container)
             layout.delegate = context.coordinator
             context.coordinator.pascalView = pascalView
+            context.coordinator.observePascalHistory()
             pascalView.applyRecoveryHint = { [weak coordinator = context.coordinator] edit in
                 coordinator?.parent.applyRecoveryHint(edit)
             }
@@ -475,6 +477,27 @@ struct PadTextView: UIViewRepresentable {
         private var pendingRoutine: PadPascalRoutine?
         private var routineUpdateScheduled = false
         init(_ parent: PadTextView) { self.parent = parent }
+
+        func observePascalHistory() {
+            let center = NotificationCenter.default
+            for name in [Notification.Name.NSUndoManagerDidUndoChange, Notification.Name.NSUndoManagerDidRedoChange] {
+                center.addObserver(self, selector: #selector(pascalHistoryDidChange(_:)), name: name, object: nil)
+            }
+        }
+
+        @objc private func pascalHistoryDidChange(_ notification: Notification) {
+            guard let view = pascalView, let manager = notification.object as? UndoManager,
+                  manager === view.undoManager else { return }
+            let restoredText = view.text ?? ""
+            // Read the caret after UIKit finishes applying the history entry.
+            // Skip the notification if another edit has already replaced it.
+            Task { @MainActor [weak self, weak view] in
+                guard let self, let view, view.isFirstResponder, view.markedTextRange == nil,
+                      view.text.utf8.elementsEqual(restoredText.utf8) else { return }
+                textViewDidChange(view)
+                parent.didRestorePascalEdit(view.selectedRange)
+            }
+        }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             guard !updating, let view = scrollView as? UITextView else { return }

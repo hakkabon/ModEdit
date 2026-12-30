@@ -426,10 +426,35 @@ struct PadEditor: View {
     }
 
     private func beginMemberCompletion(at caret: NSRange) {
+        beginMemberCompletion(start: caret.location, end: caret.location)
+    }
+
+    private func beginMemberCompletion(start: Int, end: Int) {
         let source = text as NSString
-        memberCompletion = MemberCompletion(throughDot: source.substring(to: caret.location),
-                                            afterCaret: source.substring(from: caret.location), start: caret.location)
+        memberCompletion = MemberCompletion(throughDot: source.substring(to: start),
+                                            afterCaret: source.substring(from: end), start: start)
         selectedCompletionID = nil
+    }
+
+    private func restoreMemberCompletion(at caret: NSRange) {
+        memberCompletion = nil
+        let source = text as NSString
+        let offset = NSMaxRange(caret)
+        guard offset <= source.length else { return }
+        let before = NSRange(location: 0, length: offset)
+        let after = NSRange(location: offset, length: source.length - offset)
+        // Find the member spelling around the restored caret. The provider
+        // still determines whether this dot has a record receiver.
+        let dotAndPrefix = source.range(of: #"\.(?:[A-Za-z_][A-Za-z_0-9]*)?\z"#,
+                                       options: .regularExpression, range: before)
+        guard dotAndPrefix.location != NSNotFound else { return }
+        let suffix = source.range(of: #"[A-Za-z_0-9]*"#, options: [.regularExpression, .anchored], range: after)
+        if caret.length != 0, let editor = textActions.view {
+            // Native Undo can select the restored text. Continue typing after it.
+            editor.selectedRange = NSRange(location: offset, length: 0)
+            selection = editor.selectedRange
+        }
+        beginMemberCompletion(start: dotAndPrefix.location + 1, end: offset + suffix.length)
     }
 
     private func dismissInvalidMemberCompletion() {
@@ -796,6 +821,7 @@ struct PadEditor: View {
                     canComplete: { !pascalNavigationDisabled && generation == currentGeneration() },
                     complete: requestPascalCompletion,
                     didInsertPascalDot: beginMemberCompletion,
+                    didRestorePascalEdit: restoreMemberCompletion,
                     memberCompletionCommands: memberCompletionCommands,
                     tokens: services.sourceGeneration == currentGeneration() ? services.tokens : [], actions: textActions)
             .accessibilityIdentifier("SourceEditor")
