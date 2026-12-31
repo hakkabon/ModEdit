@@ -1274,6 +1274,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalMemberChainThroughTupleIndexedPointerField() {
+        checkPascalMemberChain(receiver: "node^.Children[i,j]^", nodeType: "^PointerParent")
+    }
+
+    @MainActor
+    func testPascalMemberChainThroughSuccessivelyIndexedPointerField() {
+        checkPascalMemberChain(receiver: "node^.Children[i][j]^", nodeType: "^PointerParent")
+    }
+
+    @MainActor
     private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer",
                                        gridElementType: String = "Outer") {
         let app = XCUIApplication()
@@ -1287,6 +1297,7 @@ final class PadEditingTests: XCTestCase {
         type Inner = record Value: integer end;
              Outer = record Part: Inner end;
              Parent = record Children: array[1..2] of Outer end;
+             PointerParent = record Children: array[1..2,1..2] of ^Outer end;
         var items: array[1..2] of \(itemType); node: \(nodeType);
             grid: array[1..2,1..2] of \(gridElementType); i,j: integer;
         begin \(receiver)
