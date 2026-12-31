@@ -1244,7 +1244,17 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    private func checkPascalMemberChain(receiver: String) {
+    func testPascalMemberChainThroughIndexedPointer() {
+        checkPascalMemberChain(receiver: "items[i]^", itemType: "^Outer")
+    }
+
+    @MainActor
+    func testPascalMemberChainThroughIndexedFieldOnDereferencedRecord() {
+        checkPascalMemberChain(receiver: "node^.Children[i]", nodeType: "^Parent")
+    }
+
+    @MainActor
+    private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer") {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -1255,7 +1265,8 @@ final class PadEditingTests: XCTestCase {
         program M;
         type Inner = record Value: integer end;
              Outer = record Part: Inner end;
-        var items: array[1..2] of Outer; i: integer; node: ^Outer;
+             Parent = record Children: array[1..2] of Outer end;
+        var items: array[1..2] of \(itemType); i: integer; node: \(nodeType);
         begin \(receiver)
         """
         editor.tap()
