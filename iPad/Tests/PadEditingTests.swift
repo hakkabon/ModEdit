@@ -1314,6 +1314,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalMemberChainThroughUnclosedTupleIndexWithEarlierMissingOperand() {
+        checkPascalMemberChain(receiver: "node^.Children[i+,j^", nodeType: "^PointerParent")
+    }
+
+    @MainActor
+    func testPascalMemberChainThroughUnclosedSuccessiveIndexWithEarlierMissingOperand() {
+        checkPascalMemberChain(receiver: "node^.Children[i+][j^", nodeType: "^PointerParent")
+    }
+
+    @MainActor
     private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer",
                                        gridElementType: String = "Outer", verifyHistory: Bool = false) {
         let app = XCUIApplication()

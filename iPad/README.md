@@ -74,7 +74,9 @@ expression stays in the source. The same recovery keeps suggestions available
 with a missing closing bracket before a dereference, as in
 `node^.Children[i,j^.` and `node^.Children[i][j^.`. Completion also works when
 both the final operand and the bracket are missing, as in
-`node^.Children[i,j+^.` and `node^.Children[i][j+^.`.
+`node^.Children[i,j+^.` and `node^.Children[i][j+^.`. The missing operand can
+also be in an earlier index, as in `node^.Children[i+,j^.` or
+`node^.Children[i+][j^.`.
 Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
