@@ -64,6 +64,8 @@ the highlighted field if it still matches, or highlights the first match. Deleti
 or moving the caret out of the member prefix closes the list. Use **↑** or **↓**
 to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
 Type a dot to accept the highlighted field and open suggestions for its members.
+This also works after an array index or pointer dereference, such as
+`items[i].Part.` and `node^.Part.`.
 Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
