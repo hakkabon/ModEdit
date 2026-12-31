@@ -605,8 +605,7 @@ struct PadEditor: View {
     private func moveCompletion(in results: CompletionResults, by movement: PadCompletionMovement) {
         guard let current = highlightedCompletion(in: results),
               let index = results.rows.firstIndex(where: { $0.id == current.id }) else { return }
-        let offset = movement.offset(pageSize: completionPageSize)
-        let next = min(max(index + offset, 0), results.rows.count - 1)
+        let next = movement.destination(from: index, lastIndex: results.rows.count - 1, pageSize: completionPageSize)
         selectedCompletionID = results.rows[next].id
     }
 
@@ -1126,6 +1125,8 @@ private struct CompletionKeys: UIViewRepresentable {
                 command(UIKeyCommand.inputDownArrow, title: "Next Completion", action: #selector(selectNext)),
                 command(UIKeyCommand.inputPageUp, title: "Previous Completion Page", action: #selector(selectPreviousPage)),
                 command(UIKeyCommand.inputPageDown, title: "Next Completion Page", action: #selector(selectNextPage)),
+                command(UIKeyCommand.inputHome, title: "First Completion", action: #selector(selectFirst)),
+                command(UIKeyCommand.inputEnd, title: "Last Completion", action: #selector(selectLast)),
                 command("\r", title: "Accept Completion", action: #selector(acceptSelected)),
                 command("\t", title: "Accept Completion", action: #selector(acceptSelected)),
                 command("k", title: "Accept Completion", modifiers: [.command, .alternate],
@@ -1146,6 +1147,8 @@ private struct CompletionKeys: UIViewRepresentable {
         @objc private func selectNext() { move?(.next) }
         @objc private func selectPreviousPage() { move?(.previousPage) }
         @objc private func selectNextPage() { move?(.nextPage) }
+        @objc private func selectFirst() { move?(.first) }
+        @objc private func selectLast() { move?(.last) }
         @objc private func acceptSelected() { accept?() }
         @objc private func dismissList() { dismiss?() }
     }

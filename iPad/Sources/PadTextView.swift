@@ -8,14 +8,16 @@ enum PadProblemDirection {
 }
 
 enum PadCompletionMovement {
-    case previous, next, previousPage, nextPage
+    case previous, next, previousPage, nextPage, first, last
 
-    func offset(pageSize: Int) -> Int {
+    func destination(from index: Int, lastIndex: Int, pageSize: Int) -> Int {
         switch self {
-        case .previous: -1
-        case .next: 1
-        case .previousPage: -pageSize
-        case .nextPage: pageSize
+        case .previous: max(index - 1, 0)
+        case .next: min(index + 1, lastIndex)
+        case .previousPage: max(index - pageSize, 0)
+        case .nextPage: min(index + pageSize, lastIndex)
+        case .first: 0
+        case .last: lastIndex
         }
     }
 }
@@ -99,6 +101,10 @@ private final class PadPascalTextView: UITextView {
                               modifiers: [], action: #selector(previousMemberPage)),
                     editorKey(UIKeyCommand.inputPageDown, title: "Next Completion Page",
                               modifiers: [], action: #selector(nextMemberPage)),
+                    editorKey(UIKeyCommand.inputHome, title: "First Completion",
+                              modifiers: [], action: #selector(firstMember)),
+                    editorKey(UIKeyCommand.inputEnd, title: "Last Completion",
+                              modifiers: [], action: #selector(lastMember)),
                     editorKey("\t", title: "Accept Completion", modifiers: [], action: #selector(acceptMember)),
                     editorKey("\r", title: "Accept Completion", modifiers: [], action: #selector(acceptMember))
                 ]
@@ -147,6 +153,8 @@ private final class PadPascalTextView: UITextView {
     @objc private func nextMember() { activeMemberCommands?.move?(.next) }
     @objc private func previousMemberPage() { activeMemberCommands?.move?(.previousPage) }
     @objc private func nextMemberPage() { activeMemberCommands?.move?(.nextPage) }
+    @objc private func firstMember() { activeMemberCommands?.move?(.first) }
+    @objc private func lastMember() { activeMemberCommands?.move?(.last) }
     @objc private func acceptMember() { activeMemberCommands?.accept?() }
     @objc private func dismissMembers() { activeMemberCommands?.dismiss() }
 

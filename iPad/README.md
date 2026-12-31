@@ -68,8 +68,8 @@ Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailin
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
 match is highlighted. **Page Up** and **Page Down** move the highlight by one
-visible page and stop at the ends of the list. The list scrolls to keep the
-highlighted field visible.
+visible page and stop at the ends of the list. **Home** and **End** jump to the
+first and last suggestions. The list scrolls to keep the highlighted field visible.
 Tap **Complete** to see suggestions for the current Pascal caret position.
 For example, after typing `item.Va` for a record with a `Value` field, tap
 **Value** to replace the partial name. With a hardware keyboard, press **⌘⌥K**
