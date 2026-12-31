@@ -1264,7 +1264,18 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer") {
+    func testPascalMemberChainThroughTupleIndexedPointer() {
+        checkPascalMemberChain(receiver: "grid[i,j]^", gridElementType: "^Outer")
+    }
+
+    @MainActor
+    func testPascalMemberChainThroughSuccessivelyIndexedPointer() {
+        checkPascalMemberChain(receiver: "grid[i][j]^", gridElementType: "^Outer")
+    }
+
+    @MainActor
+    private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer",
+                                       gridElementType: String = "Outer") {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -1277,7 +1288,7 @@ final class PadEditingTests: XCTestCase {
              Outer = record Part: Inner end;
              Parent = record Children: array[1..2] of Outer end;
         var items: array[1..2] of \(itemType); node: \(nodeType);
-            grid: array[1..2,1..2] of Outer; i,j: integer;
+            grid: array[1..2,1..2] of \(gridElementType); i,j: integer;
         begin \(receiver)
         """
         editor.tap()
