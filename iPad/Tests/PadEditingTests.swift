@@ -201,49 +201,6 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    func testPascalCompletionReplacesMemberPrefix() {
-        let app = XCUIApplication()
-        app.launch()
-        createDocument(in: app, named: "Pascal source")
-
-        let editor = app.textViews["SourceEditor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
-        let source = """
-        program Trial;
-        type TItem = record Value: Integer; Next: Integer end;
-             TOther = record Vast: Integer end;
-        var item: TItem; other: TOther;
-        begin item.Va
-        """
-        editor.tap()
-        // Key delivery can drop a character during a device connection hiccup.
-        // Assert the fixture before treating any result as a completion failure.
-        for _ in 0..<2 where editor.value as? String != source {
-            editor.typeKey("a", modifierFlags: .command)
-            editor.typeText(source)
-        }
-        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
-
-        let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
-            "CompletePascal")).firstMatch
-        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        command.tap()
-        let value = app.buttons["PascalCompletion-Value"]
-        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(app.buttons["PascalCompletion-Next"].exists)
-        XCTAssertFalse(app.buttons["PascalCompletion-Vast"].exists)
-        value.tap()
-        XCTAssertTrue(value.waitForNonExistence(timeout: 10))
-
-        let completed = source + "lue"
-        XCTAssertEqual(editor.value as? String, completed)
-        app.buttons["UndoEdit"].tap()
-        XCTAssertEqual(editor.value as? String, source)
-        app.buttons["RedoEdit"].tap()
-        XCTAssertEqual(editor.value as? String, completed)
-    }
-
-    @MainActor
     func testPascalSymbolInformationShowsProviderHover() {
         let app = XCUIApplication()
         app.launch()
@@ -835,6 +792,60 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    private func replaceText(in editor: XCUIElement, app: XCUIApplication, with text: String) {
+        editor.tap()
+        editor.press(forDuration: 1)
+        let selectAll = app.menuItems["Select All"]
+        if selectAll.waitForExistence(timeout: 3) { selectAll.tap() }
+        editor.typeText(text)
+    }
+}
+
+final class PadPascalCompletionTests: XCTestCase {
+    @MainActor
+    func testPascalCompletionReplacesMemberPrefix() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
+        let source = """
+        program Trial;
+        type TItem = record Value: Integer; Next: Integer end;
+             TOther = record Vast: Integer end;
+        var item: TItem; other: TOther;
+        begin item.Va
+        """
+        editor.tap()
+        // Key delivery can drop a character during a device connection hiccup.
+        // Assert the fixture before treating any result as a completion failure.
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let command = app.buttons.matching(NSPredicate(format: "identifier == %@ AND enabled == true",
+            "CompletePascal")).firstMatch
+        guard command.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        command.tap()
+        let value = app.buttons["PascalCompletion-Value"]
+        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(app.buttons["PascalCompletion-Next"].exists)
+        XCTAssertFalse(app.buttons["PascalCompletion-Vast"].exists)
+        value.tap()
+        XCTAssertTrue(value.waitForNonExistence(timeout: 10))
+
+        let completed = source + "lue"
+        XCTAssertEqual(editor.value as? String, completed)
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, source)
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, completed)
+    }
+
+    @MainActor
     func testPascalHardwareCompletionOpensAndAcceptsSuggestion() {
         let app = XCUIApplication()
         app.launch()
@@ -933,7 +944,8 @@ final class PadEditingTests: XCTestCase {
 
         editor.typeKey(".", modifierFlags: [])
         guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        editor.typeText("wi")
+        editor.typeKey("w", modifierFlags: [])
+        editor.typeKey("i", modifierFlags: [])
         guard value.waitForNonExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
 
         // Keep the list while moving within the prefix. Crossing the dot
@@ -956,7 +968,8 @@ final class PadEditingTests: XCTestCase {
         editor.typeKey(".", modifierFlags: [])
         guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
 
-        editor.typeText("wi")
+        editor.typeKey("w", modifierFlags: [])
+        editor.typeKey("i", modifierFlags: [])
         guard value.waitForNonExistence(timeout: 10), width.exists else { return XCTFail(app.debugDescription) }
         editor.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
         XCTAssertTrue(width.exists)
@@ -1275,12 +1288,12 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalMemberChainThroughTupleIndexedPointerField() {
-        checkPascalMemberChain(receiver: "node^.Children[i,j]^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i,j]^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughSuccessivelyIndexedPointerField() {
-        checkPascalMemberChain(receiver: "node^.Children[i][j]^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i][j]^", nodeType: "^PointerParent")
     }
 
     @MainActor
@@ -1305,37 +1318,37 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalMemberChainThroughUnclosedTupleIndexWithMissingOperand() {
-        checkPascalMemberChain(receiver: "node^.Children[i,j+^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i,j+^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedSuccessiveIndexWithMissingOperand() {
-        checkPascalMemberChain(receiver: "node^.Children[i][j+^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i][j+^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedTupleIndexWithEarlierMissingOperand() {
-        checkPascalMemberChain(receiver: "node^.Children[i+,j^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i+,j^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedSuccessiveIndexWithEarlierMissingOperand() {
-        checkPascalMemberChain(receiver: "node^.Children[i+][j^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i+][j^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedTupleIndexWithTwoMissingOperands() {
-        checkPascalMemberChain(receiver: "node^.Children[i+,j+^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i+,j+^", nodeType: "^PointerParent")
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedSuccessiveIndexWithTwoMissingOperands() {
-        checkPascalMemberChain(receiver: "node^.Children[i+][j+^", nodeType: "^PointerParent", verifyHistory: true)
+        checkPascalMemberChain(receiver: "node^.Children[i+][j+^", nodeType: "^PointerParent")
     }
 
     @MainActor
     private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer",
-                                       gridElementType: String = "Outer", verifyHistory: Bool = false) {
+                                       gridElementType: String = "Outer") {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -1381,55 +1394,44 @@ final class PadEditingTests: XCTestCase {
         editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
         XCTAssertTrue(value.isSelected)
 
-        if verifyHistory {
-            editor.typeKey("z", modifierFlags: .command)
-            guard part.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-            XCTAssertEqual(editor.value as? String, source + ".p")
-            XCTAssertTrue(pack.exists)
-            XCTAssertTrue(part.isSelected)
-            XCTAssertFalse(value.exists)
+        editor.typeKey("z", modifierFlags: .command)
+        guard part.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + ".p")
+        XCTAssertTrue(pack.exists)
+        XCTAssertTrue(part.isSelected)
+        XCTAssertFalse(value.exists)
 
-            editor.typeKey("z", modifierFlags: [.command, .shift])
-            guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-            XCTAssertEqual(editor.value as? String, source + ".Part.")
-            XCTAssertTrue(amount.exists)
-            XCTAssertTrue(value.isSelected)
-            XCTAssertFalse(part.exists)
-        }
+        editor.typeKey("z", modifierFlags: [.command, .shift])
+        guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source + ".Part.")
+        XCTAssertTrue(amount.exists)
+        XCTAssertTrue(value.isSelected)
+        XCTAssertFalse(part.exists)
 
         editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
         guard value.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         editor.typeText(" := 1")
         XCTAssertEqual(editor.value as? String, source + ".Part.Value := 1")
     }
+}
 
-    @MainActor
-    private func createDocument(in app: XCUIApplication, named type: String) {
-        // A prior test or normal launch may restore an open document.
-        if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
-        let landingCreate = app.buttons["Create Document"]
-        if landingCreate.waitForExistence(timeout: 5) {
-            landingCreate.tap()
-        } else {
-            let sidebar = app.buttons["ToggleSidebar"]
-            if sidebar.waitForExistence(timeout: 15) { sidebar.tap() }
-            let local = app.cells["DOC.sidebar.item.On My iPad"]
-            if local.waitForExistence(timeout: 3) { local.tap() }
-            let create = app.buttons["FullDocumentManagerViewControllerNavigationBarCreateButtonIdentifier"]
-            XCTAssertTrue(create.waitForExistence(timeout: 30), app.debugDescription)
-            create.tap()
-        }
-        let choice = app.buttons[type]
-        if choice.waitForExistence(timeout: 5) { choice.tap() }
-        else if app.staticTexts[type].exists { app.staticTexts[type].tap() }
+@MainActor
+private func createDocument(in app: XCUIApplication, named type: String) {
+    // A prior test or normal launch may restore an open document.
+    if app.textViews["SourceEditor"].exists { app.buttons["CloseDocument"].tap() }
+    let landingCreate = app.buttons["Create Document"]
+    if landingCreate.waitForExistence(timeout: 5) {
+        landingCreate.tap()
+    } else {
+        let sidebar = app.buttons["ToggleSidebar"]
+        if sidebar.waitForExistence(timeout: 15) { sidebar.tap() }
+        let local = app.cells["DOC.sidebar.item.On My iPad"]
+        if local.waitForExistence(timeout: 3) { local.tap() }
+        let create = app.buttons["FullDocumentManagerViewControllerNavigationBarCreateButtonIdentifier"]
+        XCTAssertTrue(create.waitForExistence(timeout: 30), app.debugDescription)
+        create.tap()
     }
-
-    @MainActor
-    private func replaceText(in editor: XCUIElement, app: XCUIApplication, with text: String) {
-        editor.tap()
-        editor.press(forDuration: 1)
-        let selectAll = app.menuItems["Select All"]
-        if selectAll.waitForExistence(timeout: 3) { selectAll.tap() }
-        editor.typeText(text)
-    }
+    let choice = app.buttons[type]
+    if choice.waitForExistence(timeout: 5) { choice.tap() }
+    else if app.staticTexts[type].exists { app.staticTexts[type].tap() }
 }

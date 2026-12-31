@@ -179,6 +179,10 @@ MODEDIT_SIGNING_TEAM=YOUR_TEAM_ID scripts/build-ipad.sh \
 Use `build` instead of `test` to build without running the suite. Xcode Run installs and launches on a paired device.
 Physical-device and input-method checks should complement Simulator automation.
 
+In Xcode, run `PadPascalCompletionTests` for the Pascal completion regression
+suite. Every chained receiver case checks completion, Undo, Redo, and highlight
+restoration.
+
 ## Current verification
 
 The Markdown/DOT UI suite passed on the iPad Pro 11-inch (4th generation),
