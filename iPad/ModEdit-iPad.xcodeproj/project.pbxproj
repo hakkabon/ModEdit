@@ -37,7 +37,7 @@ DFF89AC9E5FEB816A81F8148 = { isa = PBXFileReference; lastKnownFileType = sourcec
 240368A56917CEC58173C1C9 = { isa = PBXBuildFile; fileRef = DFF89AC9E5FEB816A81F8148; };
 DF29FCF7648CB1860D18D058 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/PadExport.swift"; sourceTree = "<group>"; };
 81ABE50A637E638191ABCA40 = { isa = PBXBuildFile; fileRef = DF29FCF7648CB1860D18D058; };
-A31200000000000000000001 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/Pascal-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.10.41; }; };
+A31200000000000000000001 = { isa = XCLocalSwiftPackageReference; relativePath = "../../Pascal-LanguageKit"; };
 A31200000000000000000002 = { isa = XCSwiftPackageProductDependency; package = A31200000000000000000001; productName = "PascalLanguage"; };
 A31200000000000000000003 = { isa = PBXBuildFile; productRef = A31200000000000000000002; };
 7406A545EE6E1008B609D9D3 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/hakkabon/DOT-LanguageKit.git"; requirement = {kind = upToNextMinorVersion; minimumVersion = 0.3.0; }; };
