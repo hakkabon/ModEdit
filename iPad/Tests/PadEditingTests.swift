@@ -1275,17 +1275,17 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalMemberChainThroughTupleIndexedPointerField() {
-        checkPascalMemberChain(receiver: "node^.Children[i,j]^", nodeType: "^PointerParent")
+        checkPascalMemberChain(receiver: "node^.Children[i,j]^", nodeType: "^PointerParent", verifyHistory: true)
     }
 
     @MainActor
     func testPascalMemberChainThroughSuccessivelyIndexedPointerField() {
-        checkPascalMemberChain(receiver: "node^.Children[i][j]^", nodeType: "^PointerParent")
+        checkPascalMemberChain(receiver: "node^.Children[i][j]^", nodeType: "^PointerParent", verifyHistory: true)
     }
 
     @MainActor
     private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer",
-                                       gridElementType: String = "Outer") {
+                                       gridElementType: String = "Outer", verifyHistory: Bool = false) {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -1294,8 +1294,8 @@ final class PadEditingTests: XCTestCase {
 
         let source = """
         program M;
-        type Inner = record Value: integer end;
-             Outer = record Part: Inner end;
+        type Inner = record Amount, Value: integer end;
+             Outer = record Pack: integer; Part: Inner end;
              Parent = record Children: array[1..2] of Outer end;
              PointerParent = record Children: array[1..2,1..2] of ^Outer end;
         var items: array[1..2] of \(itemType); node: \(nodeType);
@@ -1310,17 +1310,42 @@ final class PadEditingTests: XCTestCase {
         guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
 
         editor.typeKey(".", modifierFlags: [])
+        let pack = app.buttons["PascalCompletion-Pack"]
         let part = app.buttons["PascalCompletion-Part"]
+        let amount = app.buttons["PascalCompletion-Amount"]
         let value = app.buttons["PascalCompletion-Value"]
         guard part.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertTrue(part.isSelected)
+        XCTAssertTrue(pack.isSelected)
         XCTAssertFalse(value.exists)
 
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
         editor.typeText("p")
+        XCTAssertTrue(pack.exists)
+        XCTAssertTrue(part.isSelected)
         editor.typeKey(".", modifierFlags: [])
         guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(editor.value as? String, source + ".Part.")
         XCTAssertFalse(part.exists)
+
+        XCTAssertTrue(amount.isSelected)
+        editor.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        XCTAssertTrue(value.isSelected)
+
+        if verifyHistory {
+            editor.typeKey("z", modifierFlags: .command)
+            guard part.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+            XCTAssertEqual(editor.value as? String, source + ".p")
+            XCTAssertTrue(pack.exists)
+            XCTAssertTrue(part.isSelected)
+            XCTAssertFalse(value.exists)
+
+            editor.typeKey("z", modifierFlags: [.command, .shift])
+            guard value.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+            XCTAssertEqual(editor.value as? String, source + ".Part.")
+            XCTAssertTrue(amount.exists)
+            XCTAssertTrue(value.isSelected)
+            XCTAssertFalse(part.exists)
+        }
 
         editor.typeKey(XCUIKeyboardKey.tab.rawValue, modifierFlags: [])
         guard value.waitForNonExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
