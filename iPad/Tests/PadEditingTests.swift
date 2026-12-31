@@ -1325,12 +1325,12 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalMemberChainThroughUnclosedTupleIndexWithTwoMissingOperands() {
-        checkPascalMemberChain(receiver: "node^.Children[i+,j+^", nodeType: "^PointerParent")
+        checkPascalMemberChain(receiver: "node^.Children[i+,j+^", nodeType: "^PointerParent", verifyHistory: true)
     }
 
     @MainActor
     func testPascalMemberChainThroughUnclosedSuccessiveIndexWithTwoMissingOperands() {
-        checkPascalMemberChain(receiver: "node^.Children[i+][j+^", nodeType: "^PointerParent")
+        checkPascalMemberChain(receiver: "node^.Children[i+][j+^", nodeType: "^PointerParent", verifyHistory: true)
     }
 
     @MainActor
