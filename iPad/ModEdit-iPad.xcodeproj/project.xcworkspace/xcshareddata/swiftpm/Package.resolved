@@ -231,8 +231,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hakkabon/Pascal-LanguageKit.git",
       "state" : {
-        "revision" : "21eabdada9b4caf540c1de007da34c7a401f67ab",
-        "version" : "0.10.43"
+        "revision" : "6039591988fca5e039ea290885dd2fc0dc80ebbb",
+        "version" : "0.10.44"
       }
     },
     {
