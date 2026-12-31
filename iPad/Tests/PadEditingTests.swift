@@ -1254,6 +1254,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalMemberChainThroughTupleIndices() {
+        checkPascalMemberChain(receiver: "grid[i,j]")
+    }
+
+    @MainActor
+    func testPascalMemberChainThroughSuccessiveIndices() {
+        checkPascalMemberChain(receiver: "grid[i][j]")
+    }
+
+    @MainActor
     private func checkPascalMemberChain(receiver: String, itemType: String = "Outer", nodeType: String = "^Outer") {
         let app = XCUIApplication()
         app.launch()
@@ -1266,7 +1276,8 @@ final class PadEditingTests: XCTestCase {
         type Inner = record Value: integer end;
              Outer = record Part: Inner end;
              Parent = record Children: array[1..2] of Outer end;
-        var items: array[1..2] of \(itemType); i: integer; node: \(nodeType);
+        var items: array[1..2] of \(itemType); node: \(nodeType);
+            grid: array[1..2,1..2] of Outer; i,j: integer;
         begin \(receiver)
         """
         editor.tap()

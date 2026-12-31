@@ -65,7 +65,8 @@ or moving the caret out of the member prefix closes the list. Use **↑** or **�
 to move the highlight, then press **Tab**, **Return**, or **⌘⌥K** to accept it.
 Type a dot to accept the highlighted field and open suggestions for its members.
 This also works through array indexes and pointer dereferences, including
-`items[i]^.` and `node^.Children[i].`.
+`items[i]^.` and `node^.Children[i].`. Multidimensional arrays support both
+`grid[i,j].` and `grid[i][j].`.
 Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
