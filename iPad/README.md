@@ -68,7 +68,9 @@ This also works through array indexes and pointer dereferences, including
 `items[i]^.` and `node^.Children[i].`. Multidimensional arrays support both
 `grid[i,j].` and `grid[i][j].`. For arrays of pointers, use `grid[i,j]^.` or
 `grid[i][j]^.`. These forms also work through record fields, such as
-`node^.Children[i,j]^.` and `node^.Children[i][j]^.`.
+`node^.Children[i,j]^.` and `node^.Children[i][j]^.`. Suggestions stay available
+with one missing index operand, such as `node^.Children[i,j+]^.`. The incomplete
+expression stays in the source.
 Undo (**⌘Z**) and Redo (**⇧⌘Z**) treat each accepted field and its trailing dot
 as one edit and restore suggestions for the receiver and prefix at the caret.
 A remembered field stays highlighted if it still matches. Otherwise the first
