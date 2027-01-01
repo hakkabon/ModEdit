@@ -1125,6 +1125,7 @@ struct PadEditor: View {
         // “else” followed backward by “then”, or “do” followed backward
         // by “while” or “for”, identifies a completed body in the current statement.
         var matchingPreviousEnd = followsEnd
+        var matchingUntil = false
         var closedBlocks = 0
         for token in precedingTokens {
             if canMatchCompletedBody, closedBlocks == 0, token.classification == "operator",
@@ -1135,13 +1136,21 @@ struct PadEditor: View {
             guard token.classification == "keyword" else { continue }
             let keyword = authoredRepairText(in: token.range)?.lowercased()
             switch keyword {
-            case "end", "until":
+            case "until":
+                // A viable statement separator means this condition can end
+                // here. Confirm that “until” closes a repeat in this statement.
+                if closedBlocks == 0, canMatchCompletedBody { matchingUntil = true }
+                closedBlocks += 1
+            case "end":
                 closedBlocks += 1
             case "begin", "case", "record", "repeat":
                 if closedBlocks == 0 {
                     return canContinueArm && keyword == "case"
                 }
                 closedBlocks -= 1
+                if matchingUntil, closedBlocks == 0 {
+                    return keyword == "repeat"
+                }
                 if matchingPreviousEnd, closedBlocks == 0 {
                     if keyword == "case" { return true }
                     matchingPreviousEnd = false

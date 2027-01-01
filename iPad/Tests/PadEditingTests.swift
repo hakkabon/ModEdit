@@ -329,6 +329,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedRepeatUntilConditionPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "repeat x := 1 until x = 2", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
