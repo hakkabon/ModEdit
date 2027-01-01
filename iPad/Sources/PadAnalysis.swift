@@ -151,9 +151,16 @@ final class PadAnalysis: ObservableObject {
         let id = UUID()
         request = id
         do {
-            try await Task.sleep(for: .milliseconds(250))
-            try Task.checkCancellation()
             let snapshot = SourceSnapshot(text: text, revision: .init(generation))
+            let pendingPascalChange = format == .pascal
+                ? try EditorSourceTransition.change(from: await pascal.snapshot, to: snapshot) : nil
+            // A paste spanning several lines already arrives as one edit.
+            // Keep the debounce for ordinary typing, including a single Return.
+            let insertsMultipleLines = pendingPascalChange?.replacements.contains {
+                $0.replacement.split(maxSplits: 2, omittingEmptySubsequences: false, whereSeparator: \.isNewline).count == 3
+            } ?? false
+            if !insertsMultipleLines { try await Task.sleep(for: .milliseconds(250)) }
+            try Task.checkCancellation()
             // Cancellation cannot preempt a provider's synchronous parse. A new
             // request waits for its retained session rather than opening a fresh
             // parser or dropping an edit on documentUpdateInProgress.
@@ -171,7 +178,13 @@ final class PadAnalysis: ObservableObject {
                     } else {
                         let document = format == .pascal ? pascal : dot
                         let previous = await document.snapshot
-                        let change = try EditorSourceTransition.change(from: previous, to: snapshot)
+                        // A provider update may have finished during the debounce.
+                        // Reuse the prepared edit only against its original revision.
+                        let change: SourceChange? = if let pendingPascalChange, pendingPascalChange.before.revision == previous?.revision {
+                            pendingPascalChange
+                        } else {
+                            try EditorSourceTransition.change(from: previous, to: snapshot)
+                        }
                         let result = try await document.update(snapshot, change: change)
                         try Task.checkCancellation()
                         guard request == id else { return }
