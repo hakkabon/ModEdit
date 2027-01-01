@@ -309,6 +309,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedIfElsePrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "if x = 1 then x := 2 else x := 3", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }

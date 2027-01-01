@@ -16,7 +16,7 @@ func pascalExpectedTokenList(_ names: [String]) -> String {
 
 private let pascalExpectedTokenPreviewLimit = 4
 
-func pascalExpectedTokenPreview(_ names: [String], preferCaseSeparator: Bool) -> String {
+func pascalExpectedTokenPreview(_ names: [String], preferStatementSeparator: Bool) -> String {
     // A completed label can end with a colon or continue the label list.
     // This pair fits in the preview, so both alternatives stay visible.
     if names.count == 2, names.contains(":"), names.contains(",") {
@@ -24,7 +24,7 @@ func pascalExpectedTokenPreview(_ names: [String], preferCaseSeparator: Bool) ->
     }
     let remaining = names.count - pascalExpectedTokenPreviewLimit
     guard remaining > 0 else {
-        return pascalExpectedTokenList(preferCaseSeparator ? [";"] + names.filter { $0 != ";" } : names)
+        return pascalExpectedTokenList(preferStatementSeparator ? [";"] + names.filter { $0 != ";" } : names)
     }
     // An open parenthesis and “not” together with a numeric operand mark
     // an expression start. Identifiers and integers alone also start statements.
@@ -35,7 +35,7 @@ func pascalExpectedTokenPreview(_ names: [String], preferCaseSeparator: Bool) ->
     let priorityOrder = expectsOperand ? [3, 0, 1, 2, 4] : [0, 1, 2, 3, 4]
     let grouped = Dictionary(grouping: names, by: pascalExpectedTokenPriority)
     let ranked = priorityOrder.flatMap { grouped[$0] ?? [] }
-    let previewOrder = preferCaseSeparator ? [";"] + ranked.filter { $0 != ";" } : ranked
+    let previewOrder = preferStatementSeparator ? [";"] + ranked.filter { $0 != ";" } : ranked
     let preview = previewOrder.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
     return preview.joined(separator: ", ") + ", or \(remaining) more"
 }

@@ -1045,7 +1045,7 @@ struct PadEditor: View {
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
         let excerpt = format == .pascal ? diagnosticExcerpt(range, generation) : nil
         let expected = excerpt.map { _ in
-            pascalExpectedTokenPreview(diagnostic.expected, preferCaseSeparator: prefersPascalCaseSeparator(diagnostic))
+            pascalExpectedTokenPreview(diagnostic.expected, preferStatementSeparator: prefersPascalStatementSeparator(diagnostic))
         } ?? pascalExpectedTokenList(diagnostic.expected)
         let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs, expected: expected)
         if let excerpt {
@@ -1104,7 +1104,7 @@ struct PadEditor: View {
         return (displayHeading + expectedSentence + detail, !expected.isEmpty)
     }
 
-    private func prefersPascalCaseSeparator(_ diagnostic: LanguageProviderDiagnostic) -> Bool {
+    private func prefersPascalStatementSeparator(_ diagnostic: LanguageProviderDiagnostic) -> Bool {
         guard diagnostic.expected.contains(";") else { return false }
         let precedingTokens = services.tokens.reversed().lazy.filter {
             $0.range.upperBound <= diagnostic.range.location && $0.classification != "comment"
@@ -1112,15 +1112,26 @@ struct PadEditor: View {
         let followsEnd = precedingTokens.first.map {
             $0.classification == "keyword" && authoredRepairText(in: $0.range)?.lowercased() == "end"
         } ?? false
-        let canContinueArm = diagnostic.expected.contains("end") && diagnostic.expected.contains("else")
-        guard followsEnd || canContinueArm else { return false }
+        let expectsElse = diagnostic.expected.contains("else")
+        let canContinueArm = diagnostic.expected.contains("end") && expectsElse
+        var canMatchIfElse = !expectsElse
+        var foundElse = false
+        guard followsEnd || canContinueArm || canMatchIfElse else { return false }
 
         // An unrepaired error may have no CST for the statement. Match the
         // immediately preceding “end” using provider tokens, or look for an
-        // open case when the parser still allows another arm.
+        // open case when the parser still allows another arm. A top-level
+        // “else” followed backward by “then” identifies a completed if–else
+        // only within the current statement.
         var matchingPreviousEnd = followsEnd
         var closedBlocks = 0
-        for token in precedingTokens where token.classification == "keyword" {
+        for token in precedingTokens {
+            if canMatchIfElse, closedBlocks == 0, token.classification == "operator",
+               authoredRepairText(in: token.range) == ";" {
+                canMatchIfElse = false
+                if !canContinueArm && !matchingPreviousEnd { return false }
+            }
+            guard token.classification == "keyword" else { continue }
             let keyword = authoredRepairText(in: token.range)?.lowercased()
             switch keyword {
             case "end", "until":
@@ -1133,9 +1144,14 @@ struct PadEditor: View {
                 if matchingPreviousEnd, closedBlocks == 0 {
                     if keyword == "case" { return true }
                     matchingPreviousEnd = false
-                    if !canContinueArm { return false }
+                    if !canContinueArm && !canMatchIfElse { return false }
                 }
-            case "if" where closedBlocks == 0, "else" where closedBlocks == 0:
+            case "else" where closedBlocks == 0:
+                guard canMatchIfElse else { return false }
+                foundElse = true
+            case "then" where closedBlocks == 0 && canMatchIfElse:
+                return foundElse
+            case "if" where closedBlocks == 0:
                 return false
             default:
                 break
