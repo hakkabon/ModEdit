@@ -17,6 +17,11 @@ func pascalExpectedTokenList(_ names: [String]) -> String {
 private let pascalExpectedTokenPreviewLimit = 4
 
 func pascalExpectedTokenPreview(_ names: [String]) -> String {
+    // A completed label can end with a colon or continue the label list.
+    // This pair fits in the preview, so both alternatives stay visible.
+    if names.count == 2, names.contains(":"), names.contains(",") {
+        return pascalExpectedTokenList([":", ","])
+    }
     let remaining = names.count - pascalExpectedTokenPreviewLimit
     guard remaining > 0 else { return pascalExpectedTokenList(names) }
     // An open parenthesis and “not” together with a numeric operand mark
