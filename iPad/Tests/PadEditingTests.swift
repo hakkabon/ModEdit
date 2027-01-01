@@ -169,7 +169,7 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    func testPascalUnrepairedProblemShowsAuthoredToken() {
+    func testPascalUnrepairedProblemShowsAuthoredAndExpectedTokens() {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -188,9 +188,11 @@ final class PadEditingTests: XCTestCase {
         let problem = app.buttons["Problem-pascal.syntax.0"]
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         let message = problem.label
-        XCTAssertTrue(message.hasPrefix("Unexpected “]”."), message)
+        XCTAssertTrue(message.hasPrefix("Unexpected “]”. Expected "), message)
+        XCTAssertTrue(message.contains("“end”"), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
-        XCTAssertTrue(app.staticTexts["error: " + message].exists)
+        let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
+        XCTAssertTrue(visible.exists)
         XCTAssertFalse(app.buttons["Remove “]”"].exists)
         XCTAssertEqual(editor.value as? String, source)
     }

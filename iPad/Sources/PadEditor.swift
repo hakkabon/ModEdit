@@ -1043,17 +1043,10 @@ struct PadEditor: View {
                             repairs: [LanguageProviderRecoveryEdit] = []) -> some View {
         let selected = activeProblemID == diagnostic.id
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
-        let endHeading = "Unexpected end of input."
-        let showExpectedAtEnd = format == .pascal && repairs.isEmpty && diagnostic.range.isEmpty
-            && diagnostic.range.location == snapshot.utf16Count
-            && diagnostic.message.hasPrefix(endHeading) && !diagnostic.expected.isEmpty
-        let spellings = diagnostic.expected.map { "“\($0)”" }.joined(separator: ", ")
-        let message = showExpectedAtEnd
-            ? endHeading + " Expected \(spellings)." + diagnostic.message.dropFirst(endHeading.count)
-            : problemMessage(diagnostic, repairs: repairs)
+        let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs)
         if format == .pascal, let excerpt = diagnosticExcerpt(range, generation) {
             PadDiagnosticRow(diagnostic: diagnostic, message: message, excerpt: excerpt, documentName: documentName,
-                             selected: selected, showExpected: !showExpectedAtEnd, reveal: { revealProblem(diagnostic) })
+                             selected: selected, showExpected: !includesExpected, reveal: { revealProblem(diagnostic) })
         } else {
             Button(message) { revealProblem(diagnostic) }
                 .buttonStyle(.plain)
@@ -1065,31 +1058,46 @@ struct PadEditor: View {
     }
 
     private func problemMessage(_ diagnostic: LanguageProviderDiagnostic,
-                                repairs: [LanguageProviderRecoveryEdit]) -> String {
+                                repairs: [LanguageProviderRecoveryEdit]) -> (text: String, includesExpected: Bool) {
         // A linked repair supplies the spelling without interpreting parser
         // messages. Insertion text can include spacing for the actual edit.
         for repair in repairs where repair.range == diagnostic.range {
             switch repair.action {
             case .delete(_, let range):
                 if let spelling = authoredRepairText(in: range) {
-                    return "Unexpected “\(spelling)”."
+                    return ("Unexpected “\(spelling)”.", false)
                 }
             case .insert(let text, _), .replace(_, _, let text):
                 guard repair.range.isEmpty else { continue }
                 let spelling = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !spelling.isEmpty { return "Missing “\(spelling)”." }
+                if !spelling.isEmpty { return ("Missing “\(spelling)”.", false) }
             default:
                 break
             }
         }
-        // The current provider has no structured found-token field for an
-        // unrepaired error. Replace only its generic unexpected-token heading.
-        let heading = "Unexpected token."
-        if format == .pascal, repairs.isEmpty, diagnostic.message.hasPrefix(heading),
-           let spelling = authoredRepairText(in: diagnostic.range) {
-            return "Unexpected “\(spelling)”." + diagnostic.message.dropFirst(heading.count)
+        guard format == .pascal, repairs.isEmpty else { return (diagnostic.message, false) }
+
+        // The provider supplies a range and expected spellings, but no
+        // structured reason for these unrepaired errors. Match its headings.
+        let tokenHeading = "Unexpected token."
+        let endHeading = "Unexpected end of input."
+        let sourceHeading: String
+        let displayHeading: String
+        if diagnostic.message.hasPrefix(tokenHeading), let spelling = authoredRepairText(in: diagnostic.range) {
+            sourceHeading = tokenHeading
+            displayHeading = "Unexpected “\(spelling)”."
+        } else if diagnostic.message.hasPrefix(endHeading), diagnostic.range.isEmpty,
+                  diagnostic.range.location == snapshot.utf16Count {
+            sourceHeading = endHeading
+            displayHeading = endHeading
+        } else {
+            return (diagnostic.message, false)
         }
-        return diagnostic.message
+
+        let spellings = diagnostic.expected.map { "“\($0)”" }.joined(separator: ", ")
+        let expected = spellings.isEmpty ? "" : " Expected \(spellings)."
+        let detail = diagnostic.message.dropFirst(sourceHeading.count)
+        return (displayHeading + expected + detail, !spellings.isEmpty)
     }
 
     private func revealProblem(_ diagnostic: LanguageProviderDiagnostic) {
