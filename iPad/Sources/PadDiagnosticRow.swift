@@ -19,11 +19,13 @@ private let pascalExpectedTokenPreviewLimit = 4
 func pascalExpectedTokenPreview(_ names: [String]) -> String {
     let remaining = names.count - pascalExpectedTokenPreviewLimit
     guard remaining > 0 else { return pascalExpectedTokenList(names) }
-    // Earley reports viable alternatives without a likelihood score. Show
-    // tokens that close or continue the current construct before broad
-    // categories and other alternatives, preserving provider order in each group.
+    // An open parenthesis and “not” together with a numeric operand mark
+    // an expression start. Identifiers and integers alone also start statements.
+    let expectsOperand = names.contains("(") && names.contains("not")
+        && names.contains("unsigned_integer")
+    let priorityOrder = expectsOperand ? [2, 0, 1, 3] : [0, 1, 2, 3]
     let grouped = Dictionary(grouping: names, by: pascalExpectedTokenPriority)
-    let ranked = (0...3).flatMap { grouped[$0] ?? [] }
+    let ranked = priorityOrder.flatMap { grouped[$0] ?? [] }
     let preview = ranked.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
     return preview.joined(separator: ", ") + ", or \(remaining) more"
 }
