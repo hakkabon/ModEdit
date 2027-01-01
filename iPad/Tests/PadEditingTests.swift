@@ -227,14 +227,24 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedForInitializerPrioritizesDirections() {
+        assertPascalClausePreview(clause: "for i := 1", continuations: ["downto", "to"])
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
+        assertPascalClausePreview(clause: clause, continuations: [continuation])
+    }
+
+    @MainActor
+    private func assertPascalClausePreview(clause: String, continuations: [String]) {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
         let editor = app.textViews["SourceEditor"]
         guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
 
-        // Leave a complete condition or selector followed by more stray tokens than recovery can remove.
+        // Leave a complete clause followed by more stray tokens than recovery can remove.
         let source = "program M; begin \(clause) ] ] ] end."
         editor.tap()
         for _ in 0..<2 where editor.value as? String != source {
@@ -245,12 +255,15 @@ final class PadEditingTests: XCTestCase {
 
         let problem = app.buttons["Problem-pascal.syntax.0"]
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertTrue(problem.label.hasPrefix("Unexpected “]”. Expected “\(continuation)”,"), problem.label)
+        let prefix = continuations.map { "“\($0)”" }.joined(separator: ", ")
+        XCTAssertTrue(problem.label.hasPrefix("Unexpected “]”. Expected \(prefix),"), problem.label)
         let toggle = app.buttons["ProblemExpectedToggle-pascal.syntax.0"]
         toggle.tap()
         let full = app.staticTexts["ProblemExpectedFull-pascal.syntax.0"]
         guard full.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
-        XCTAssertTrue(full.label.contains("“\(continuation)”"), full.label)
+        for continuation in continuations {
+            XCTAssertTrue(full.label.contains("“\(continuation)”"), full.label)
+        }
         XCTAssertTrue(full.label.contains("“+”"), full.label)
         XCTAssertEqual(editor.value as? String, source)
     }
