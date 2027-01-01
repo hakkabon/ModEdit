@@ -161,13 +161,23 @@ final class PadEditingTests: XCTestCase {
         let message = problem.label
         XCTAssertTrue(message.hasPrefix("Unexpected end of input. Expected "), message)
         XCTAssertTrue(message.contains("“end”"), message)
-        XCTAssertTrue(message.contains(", unsigned integer,"), message)
-        XCTAssertTrue(message.contains(", identifier,"), message)
-        XCTAssertTrue(message.contains(", or “with”."), message)
-        XCTAssertFalse(message.contains("unsigned_integer"), message)
+        XCTAssertTrue(message.contains("or 8 more."), message)
+        XCTAssertFalse(message.contains("unsigned integer"), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
         XCTAssertTrue(visible.exists)
+        let toggle = app.buttons["ProblemExpectedToggle-pascal.syntax.0"]
+        let full = app.staticTexts["ProblemExpectedFull-pascal.syntax.0"]
+        XCTAssertFalse(full.exists)
+        XCTAssertEqual(toggle.label, "Show all 12 expected tokens")
+        toggle.tap()
+        guard full.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(full.label.contains(", unsigned integer,"), full.label)
+        XCTAssertTrue(full.label.contains(", identifier,"), full.label)
+        XCTAssertTrue(full.label.hasSuffix(", or “with”."), full.label)
+        XCTAssertFalse(full.label.contains("unsigned_integer"), full.label)
+        toggle.tap()
+        XCTAssertFalse(full.exists)
         XCTAssertFalse(app.buttons["Insert “end”"].exists)
         XCTAssertEqual(editor.value as? String, source)
     }
@@ -194,13 +204,23 @@ final class PadEditingTests: XCTestCase {
         let message = problem.label
         XCTAssertTrue(message.hasPrefix("Unexpected “]”. Expected "), message)
         XCTAssertTrue(message.contains("“end”"), message)
-        XCTAssertTrue(message.contains(", unsigned integer,"), message)
-        XCTAssertTrue(message.contains(", identifier,"), message)
-        XCTAssertTrue(message.contains(", or “with”."), message)
-        XCTAssertFalse(message.contains("unsigned_integer"), message)
+        XCTAssertTrue(message.contains("or 8 more."), message)
+        XCTAssertFalse(message.contains("unsigned integer"), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
         XCTAssertTrue(visible.exists)
+        let toggle = app.buttons["ProblemExpectedToggle-pascal.syntax.0"]
+        let full = app.staticTexts["ProblemExpectedFull-pascal.syntax.0"]
+        XCTAssertFalse(full.exists)
+        XCTAssertEqual(toggle.label, "Show all 12 expected tokens")
+        toggle.tap()
+        guard full.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(full.label.contains(", unsigned integer,"), full.label)
+        XCTAssertTrue(full.label.contains(", identifier,"), full.label)
+        XCTAssertTrue(full.label.hasSuffix(", or “with”."), full.label)
+        XCTAssertFalse(full.label.contains("unsigned_integer"), full.label)
+        toggle.tap()
+        XCTAssertFalse(full.exists)
         XCTAssertFalse(app.buttons["Remove “]”"].exists)
         XCTAssertEqual(editor.value as? String, source)
     }

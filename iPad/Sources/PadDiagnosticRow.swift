@@ -14,6 +14,15 @@ func pascalExpectedTokenList(_ names: [String]) -> String {
     }
 }
 
+private let pascalExpectedTokenPreviewLimit = 4
+
+func pascalExpectedTokenPreview(_ names: [String]) -> String {
+    let remaining = names.count - pascalExpectedTokenPreviewLimit
+    guard remaining > 0 else { return pascalExpectedTokenList(names) }
+    let preview = names.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
+    return preview.joined(separator: ", ") + ", or \(remaining) more"
+}
+
 private func pascalExpectedTokenLabel(_ name: String) -> String {
     switch name {
     case "unsigned_integer": "unsigned integer"
@@ -33,6 +42,8 @@ struct PadDiagnosticRow: View {
     let selected: Bool
     let showExpected: Bool
     let reveal: () -> Void
+
+    @State private var showsAllExpected = false
 
     private var severity: (title: String, color: Color) {
         switch diagnostic.severity {
@@ -77,10 +88,24 @@ struct PadDiagnosticRow: View {
                 .font(.system(.caption, design: .monospaced))
             }
             if showExpected, !diagnostic.expected.isEmpty {
-                Text("expected: " + pascalExpectedTokenList(diagnostic.expected))
+                Text("expected: " + pascalExpectedTokenPreview(diagnostic.expected))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if diagnostic.expected.count > pascalExpectedTokenPreviewLimit {
+                Button(showsAllExpected ? "Hide full expected-token list" : "Show all \(diagnostic.expected.count) expected tokens") {
+                    showsAllExpected.toggle()
+                }
+                .font(.caption)
+                .accessibilityIdentifier("ProblemExpectedToggle-\(diagnostic.id)")
+                if showsAllExpected {
+                    Text("Expected " + pascalExpectedTokenList(diagnostic.expected) + ".")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ProblemExpectedFull-\(diagnostic.id)")
+                }
             }
         }
         .padding(.vertical, 4)

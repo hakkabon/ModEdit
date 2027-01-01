@@ -1043,8 +1043,9 @@ struct PadEditor: View {
                             repairs: [LanguageProviderRecoveryEdit] = []) -> some View {
         let selected = activeProblemID == diagnostic.id
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
-        let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs)
-        if format == .pascal, let excerpt = diagnosticExcerpt(range, generation) {
+        let excerpt = format == .pascal ? diagnosticExcerpt(range, generation) : nil
+        let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs, canExpandExpected: excerpt != nil)
+        if let excerpt {
             PadDiagnosticRow(diagnostic: diagnostic, message: message, excerpt: excerpt, documentName: documentName,
                              selected: selected, showExpected: !includesExpected, reveal: { revealProblem(diagnostic) })
         } else {
@@ -1058,7 +1059,8 @@ struct PadEditor: View {
     }
 
     private func problemMessage(_ diagnostic: LanguageProviderDiagnostic,
-                                repairs: [LanguageProviderRecoveryEdit]) -> (text: String, includesExpected: Bool) {
+                                repairs: [LanguageProviderRecoveryEdit],
+                                canExpandExpected: Bool) -> (text: String, includesExpected: Bool) {
         // A linked repair supplies the spelling without interpreting parser
         // messages. Insertion text can include spacing for the actual edit.
         for repair in repairs where repair.range == diagnostic.range {
@@ -1094,7 +1096,9 @@ struct PadEditor: View {
             return (diagnostic.message, false)
         }
 
-        let spellings = pascalExpectedTokenList(diagnostic.expected)
+        let spellings = canExpandExpected
+            ? pascalExpectedTokenPreview(diagnostic.expected)
+            : pascalExpectedTokenList(diagnostic.expected)
         let expected = spellings.isEmpty ? "" : " Expected \(spellings)."
         let detail = diagnostic.message.dropFirst(sourceHeading.count)
         return (displayHeading + expected + detail, !spellings.isEmpty)
