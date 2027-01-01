@@ -1105,24 +1105,36 @@ struct PadEditor: View {
     }
 
     private func prefersPascalCaseSeparator(_ diagnostic: LanguageProviderDiagnostic) -> Bool {
-        guard diagnostic.expected.contains(";"), diagnostic.expected.contains("end"),
-              diagnostic.expected.contains("else") else { return false }
+        guard diagnostic.expected.contains(";") else { return false }
+        let precedingTokens = services.tokens.reversed().lazy.filter {
+            $0.range.upperBound <= diagnostic.range.location && $0.classification != "comment"
+        }
+        let followsEnd = precedingTokens.first.map {
+            $0.classification == "keyword" && authoredRepairText(in: $0.range)?.lowercased() == "end"
+        } ?? false
+        let canContinueArm = diagnostic.expected.contains("end") && diagnostic.expected.contains("else")
+        guard followsEnd || canContinueArm else { return false }
 
-        // An unrepaired error may have no CST for this statement. Use the
-        // provider's keyword tokens to distinguish the case arm from an
-        // ordinary block or an ambiguous nested if/else.
+        // An unrepaired error may have no CST for the statement. Match the
+        // immediately preceding “end” using provider tokens, or look for an
+        // open case when the parser still allows another arm.
+        var matchingPreviousEnd = followsEnd
         var closedBlocks = 0
-        for token in services.tokens.reversed() where
-            token.range.upperBound <= diagnostic.range.location && token.classification == "keyword" {
+        for token in precedingTokens where token.classification == "keyword" {
             let keyword = authoredRepairText(in: token.range)?.lowercased()
             switch keyword {
             case "end", "until":
                 closedBlocks += 1
             case "begin", "case", "record", "repeat":
                 if closedBlocks == 0 {
-                    return keyword == "case"
+                    return canContinueArm && keyword == "case"
                 }
                 closedBlocks -= 1
+                if matchingPreviousEnd, closedBlocks == 0 {
+                    if keyword == "case" { return true }
+                    matchingPreviousEnd = false
+                    if !canContinueArm { return false }
+                }
             case "if" where closedBlocks == 0, "else" where closedBlocks == 0:
                 return false
             default:

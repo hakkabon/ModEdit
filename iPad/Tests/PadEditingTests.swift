@@ -285,6 +285,30 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedCaseStatementPrioritizesSemicolon() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        // The first “end” closes the case, so the enclosing block can
+        // continue with another statement or close with its own “end”.
+        let source = "program M; begin case x of 1: x := 2 end ] ] ] end."
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(problem.label.hasPrefix("Unexpected “]”. Expected “;” or “end”."), problem.label)
+        XCTAssertFalse(app.buttons["ProblemExpectedToggle-pascal.syntax.0"].exists)
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
