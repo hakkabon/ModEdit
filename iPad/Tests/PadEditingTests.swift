@@ -143,9 +143,52 @@ final class PadEditingTests: XCTestCase {
     func testPastingMalformedFixedArrayDemoShowsAndRepairsMissingBracket() {
         let app = XCUIApplication()
         app.launch()
+        guard let source = createMalformedFixedArrayDemo(in: app) else { return }
+        assertFixedArrayBracketRepair(in: app, source: source)
+    }
 
-        // Keep the full demo in the test so the paste exercises the same
-        // multi-line edit without a file preinstalled in the device browser.
+    @MainActor
+    func testOpeningMalformedFixedArrayDemoFromFilesShowsDiagnosticBeforeEditing() {
+        let app = XCUIApplication()
+        app.launch()
+        guard let source = createMalformedFixedArrayDemo(in: app) else { return }
+        let title = (app.navigationBars.firstMatch.identifier as NSString).deletingPathExtension
+        let close = app.buttons["CloseDocument"]
+        close.tap()
+        guard close.waitForNonExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+
+        // Start a new app process so diagnosing the file cannot depend on
+        // the parser session that saw the pasted fixture.
+        app.terminate()
+        app.launch()
+        let file = app.cells.matching(NSPredicate(format: "identifier IN %@",
+            [title + ", pas", title + ".pas, pas"]))
+        if !file.firstMatch.isHittable {
+            let search = app.buttons["Search"]
+            guard search.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+            search.tap()
+            let field = app.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+            field.typeText(title)
+            let filter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Name Contains")).firstMatch
+            guard filter.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+            filter.tap()
+        }
+        guard file.firstMatch.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        // Files search can find same-named documents in iCloud and on-device.
+        let local = file.matching(NSPredicate(format: "label CONTAINS %@", "On My iPad")).firstMatch
+        (local.exists ? local : file.firstMatch).tap()
+
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(editor.value as? String, source)
+        assertFixedArrayBracketRepair(in: app, source: source)
+    }
+
+    @MainActor
+    private func createMalformedFixedArrayDemo(in app: XCUIApplication) -> String? {
+        // Keep the full demo in the test so both tests can create their own
+        // malformed document without preinstalled files.
         let source = """
         program FixedArrayDemo;
 
@@ -181,27 +224,47 @@ final class PadEditingTests: XCTestCase {
         // access from the XCTest runner process.
         createDocument(in: app, named: "Markdown document")
         let editor = app.textViews["SourceEditor"]
-        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        guard editor.waitForExistence(timeout: 30) else {
+            XCTFail(app.debugDescription)
+            return nil
+        }
         editor.tap()
         for _ in 0..<2 where editor.value as? String != source {
             editor.typeKey("a", modifierFlags: .command)
             editor.typeText(source)
         }
-        guard editor.value as? String == source else { return XCTFail("Could not enter the paste fixture.") }
+        guard editor.value as? String == source else {
+            XCTFail("Could not enter the paste fixture.")
+            return nil
+        }
         editor.typeKey("a", modifierFlags: .command)
         editor.typeKey("c", modifierFlags: .command)
         app.buttons["CloseDocument"].tap()
 
         createDocument(in: app, named: "Pascal source")
-        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        guard editor.waitForExistence(timeout: 30) else {
+            XCTFail(app.debugDescription)
+            return nil
+        }
         let noProblems = app.staticTexts["No problems"]
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        guard noProblems.waitForExistence(timeout: 15) else {
+            XCTFail(app.debugDescription)
+            return nil
+        }
 
         editor.tap()
         editor.typeKey("a", modifierFlags: .command)
         editor.typeKey("v", modifierFlags: .command)
-        XCTAssertEqual(editor.value as? String, source)
+        guard editor.value as? String == source else {
+            XCTFail("Could not paste the fixture.")
+            return nil
+        }
+        return source
+    }
 
+    @MainActor
+    private func assertFixedArrayBracketRepair(in app: XCUIApplication, source: String) {
+        let editor = app.textViews["SourceEditor"]
         let problem = app.buttons["Problem-pascal.syntax.0"]
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertEqual(problem.label, "Missing “]”.")
@@ -211,7 +274,7 @@ final class PadEditingTests: XCTestCase {
         guard repair.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
         repair.tap()
         XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:="))
-        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
     }
 
     @MainActor
