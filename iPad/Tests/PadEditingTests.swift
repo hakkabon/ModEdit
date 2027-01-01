@@ -247,6 +247,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedThenBranchPrioritizesElse() {
+        assertPascalClausePreview(clause: "if x = 1 then x := 2", continuation: "else")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
