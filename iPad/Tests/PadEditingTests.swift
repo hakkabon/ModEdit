@@ -112,6 +112,28 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalDeletionRepairShowsAuthoredOperator() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        let source = "program M; var a: array[1..2] of integer; begin a[1+] := 42 end."
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let repair = app.buttons["Remove “+”"]
+        guard repair.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        repair.tap()
+        XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "1+", with: "1"))
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15))
+    }
+
+    @MainActor
     func testPascalGoToDefinitionSelectsDeclaration() {
         let app = XCUIApplication()
         app.launch()

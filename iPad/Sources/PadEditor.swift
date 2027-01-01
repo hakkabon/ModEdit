@@ -1067,9 +1067,16 @@ struct PadEditor: View {
         case .insert(let text, _): "Insert “\(text)”"
         case .replace(_, let range, let text) where range.length == 0: "Insert “\(text)”"
         case .replace(let old, _, let text): "Replace “\(old)” with “\(text)”"
-        case .delete(let text, _): "Remove “\(text)”"
+        case .delete(let terminal, let range):
+            "Remove “\(format == .pascal ? authoredRepairText(in: range) ?? terminal : terminal)”"
         case .skip: "Remove unexpected text"
         }
+    }
+
+    private func authoredRepairText(in range: SourceRange) -> String? {
+        guard !range.isEmpty,
+              let bounds = range.stringRange(in: snapshot.text, boundaryPolicy: .foundation) else { return nil }
+        return String(snapshot.text[bounds])
     }
 
     private func replacement(_ edit: LanguageProviderRecoveryEdit) -> String? {
