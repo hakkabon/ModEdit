@@ -334,6 +334,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedWithBodyPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "with item do value := 2", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
