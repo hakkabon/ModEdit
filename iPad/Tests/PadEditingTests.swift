@@ -275,6 +275,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedCaseArmPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "case x of 1: x := 2", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }

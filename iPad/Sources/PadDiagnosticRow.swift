@@ -16,14 +16,16 @@ func pascalExpectedTokenList(_ names: [String]) -> String {
 
 private let pascalExpectedTokenPreviewLimit = 4
 
-func pascalExpectedTokenPreview(_ names: [String]) -> String {
+func pascalExpectedTokenPreview(_ names: [String], preferCaseSeparator: Bool) -> String {
     // A completed label can end with a colon or continue the label list.
     // This pair fits in the preview, so both alternatives stay visible.
     if names.count == 2, names.contains(":"), names.contains(",") {
         return pascalExpectedTokenList([":", ","])
     }
     let remaining = names.count - pascalExpectedTokenPreviewLimit
-    guard remaining > 0 else { return pascalExpectedTokenList(names) }
+    guard remaining > 0 else {
+        return pascalExpectedTokenList(preferCaseSeparator ? [";"] + names.filter { $0 != ";" } : names)
+    }
     // An open parenthesis and “not” together with a numeric operand mark
     // an expression start. Identifiers and integers alone also start statements.
     let expectsOperand = names.contains("(") && names.contains("not")
@@ -33,7 +35,8 @@ func pascalExpectedTokenPreview(_ names: [String]) -> String {
     let priorityOrder = expectsOperand ? [3, 0, 1, 2, 4] : [0, 1, 2, 3, 4]
     let grouped = Dictionary(grouping: names, by: pascalExpectedTokenPriority)
     let ranked = priorityOrder.flatMap { grouped[$0] ?? [] }
-    let preview = ranked.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
+    let previewOrder = preferCaseSeparator ? [";"] + ranked.filter { $0 != ";" } : ranked
+    let preview = previewOrder.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
     return preview.joined(separator: ", ") + ", or \(remaining) more"
 }
 
@@ -64,7 +67,7 @@ struct PadDiagnosticRow: View {
     let excerpt: DiagnosticSourceExcerpt
     let documentName: String
     let selected: Bool
-    let showExpected: Bool
+    let expectedPreview: String
     let reveal: () -> Void
 
     @State private var showsAllExpected = false
@@ -111,8 +114,8 @@ struct PadDiagnosticRow: View {
                 }
                 .font(.system(.caption, design: .monospaced))
             }
-            if showExpected, !diagnostic.expected.isEmpty {
-                Text("expected: " + pascalExpectedTokenPreview(diagnostic.expected))
+            if !expectedPreview.isEmpty {
+                Text("expected: " + expectedPreview)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

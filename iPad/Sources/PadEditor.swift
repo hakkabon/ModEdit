@@ -1044,10 +1044,13 @@ struct PadEditor: View {
         let selected = activeProblemID == diagnostic.id
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
         let excerpt = format == .pascal ? diagnosticExcerpt(range, generation) : nil
-        let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs, canExpandExpected: excerpt != nil)
+        let expected = excerpt.map { _ in
+            pascalExpectedTokenPreview(diagnostic.expected, preferCaseSeparator: prefersPascalCaseSeparator(diagnostic))
+        } ?? pascalExpectedTokenList(diagnostic.expected)
+        let (message, includesExpected) = problemMessage(diagnostic, repairs: repairs, expected: expected)
         if let excerpt {
             PadDiagnosticRow(diagnostic: diagnostic, message: message, excerpt: excerpt, documentName: documentName,
-                             selected: selected, showExpected: !includesExpected, reveal: { revealProblem(diagnostic) })
+                             selected: selected, expectedPreview: includesExpected ? "" : expected, reveal: { revealProblem(diagnostic) })
         } else {
             Button(message) { revealProblem(diagnostic) }
                 .buttonStyle(.plain)
@@ -1060,7 +1063,7 @@ struct PadEditor: View {
 
     private func problemMessage(_ diagnostic: LanguageProviderDiagnostic,
                                 repairs: [LanguageProviderRecoveryEdit],
-                                canExpandExpected: Bool) -> (text: String, includesExpected: Bool) {
+                                expected: String) -> (text: String, includesExpected: Bool) {
         // A linked repair supplies the spelling without interpreting parser
         // messages. Insertion text can include spacing for the actual edit.
         for repair in repairs where repair.range == diagnostic.range {
@@ -1096,12 +1099,37 @@ struct PadEditor: View {
             return (diagnostic.message, false)
         }
 
-        let spellings = canExpandExpected
-            ? pascalExpectedTokenPreview(diagnostic.expected)
-            : pascalExpectedTokenList(diagnostic.expected)
-        let expected = spellings.isEmpty ? "" : " Expected \(spellings)."
+        let expectedSentence = expected.isEmpty ? "" : " Expected \(expected)."
         let detail = diagnostic.message.dropFirst(sourceHeading.count)
-        return (displayHeading + expected + detail, !spellings.isEmpty)
+        return (displayHeading + expectedSentence + detail, !expected.isEmpty)
+    }
+
+    private func prefersPascalCaseSeparator(_ diagnostic: LanguageProviderDiagnostic) -> Bool {
+        guard diagnostic.expected.contains(";"), diagnostic.expected.contains("end"),
+              diagnostic.expected.contains("else") else { return false }
+
+        // An unrepaired error may have no CST for this statement. Use the
+        // provider's keyword tokens to distinguish the case arm from an
+        // ordinary block or an ambiguous nested if/else.
+        var closedBlocks = 0
+        for token in services.tokens.reversed() where
+            token.range.upperBound <= diagnostic.range.location && token.classification == "keyword" {
+            let keyword = authoredRepairText(in: token.range)?.lowercased()
+            switch keyword {
+            case "end", "until":
+                closedBlocks += 1
+            case "begin", "case", "record", "repeat":
+                if closedBlocks == 0 {
+                    return keyword == "case"
+                }
+                closedBlocks -= 1
+            case "if" where closedBlocks == 0, "else" where closedBlocks == 0:
+                return false
+            default:
+                break
+            }
+        }
+        return false
     }
 
     private func revealProblem(_ diagnostic: LanguageProviderDiagnostic) {
