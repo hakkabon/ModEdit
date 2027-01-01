@@ -3,13 +3,14 @@ import ModEditCore
 import SwiftUI
 
 // Pascal supplies source spellings for literals and grammar names for these
-// lexical categories. Keep literal spellings and unfamiliar names intact.
-func pascalExpectedTokenName(_ name: String) -> String {
+// lexical categories. Quote the source spellings so they stand apart.
+func pascalExpectedTokenLabel(_ name: String) -> String {
     switch name {
     case "unsigned_integer": "unsigned integer"
     case "unsigned_real": "unsigned real"
     case "string_literal": "string literal"
-    default: name
+    case "identifier": "identifier"
+    default: "“\(name)”"
     }
 }
 
@@ -66,7 +67,7 @@ struct PadDiagnosticRow: View {
                 .font(.system(.caption, design: .monospaced))
             }
             if showExpected, !diagnostic.expected.isEmpty {
-                Text("expected: " + diagnostic.expected.map(pascalExpectedTokenName).joined(separator: ", "))
+                Text("expected: " + diagnostic.expected.map(pascalExpectedTokenLabel).joined(separator: ", "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

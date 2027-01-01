@@ -1094,7 +1094,7 @@ struct PadEditor: View {
             return (diagnostic.message, false)
         }
 
-        let spellings = diagnostic.expected.map { "“\(pascalExpectedTokenName($0))”" }.joined(separator: ", ")
+        let spellings = diagnostic.expected.map(pascalExpectedTokenLabel).joined(separator: ", ")
         let expected = spellings.isEmpty ? "" : " Expected \(spellings)."
         let detail = diagnostic.message.dropFirst(sourceHeading.count)
         return (displayHeading + expected + detail, !spellings.isEmpty)
