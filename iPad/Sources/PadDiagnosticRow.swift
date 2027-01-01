@@ -24,7 +24,13 @@ func pascalExpectedTokenPreview(_ names: [String], preferStatementSeparator: Boo
     }
     let remaining = names.count - pascalExpectedTokenPreviewLimit
     guard remaining > 0 else {
-        return pascalExpectedTokenList(preferStatementSeparator ? [";"] + names.filter { $0 != ";" } : names)
+        if preferStatementSeparator {
+            return pascalExpectedTokenList([";"] + names.filter { $0 != ";" })
+        }
+        if names.contains("else") {
+            return pascalExpectedTokenList(["else"] + names.filter { $0 != "else" })
+        }
+        return pascalExpectedTokenList(names)
     }
     // An open parenthesis and “not” together with a numeric operand mark
     // an expression start. Identifiers and integers alone also start statements.

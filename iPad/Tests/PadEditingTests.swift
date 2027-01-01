@@ -286,15 +286,28 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalCompletedCaseStatementPrioritizesSemicolon() {
+        assertPascalShortStatementPreview(clause: "case x of 1: x := 2 end", expected: "“;” or “end”.")
+    }
+
+    @MainActor
+    func testPascalCompletedCompoundStatementPrioritizesSemicolon() {
+        assertPascalShortStatementPreview(clause: "begin x := 2 end", expected: "“;” or “end”.")
+    }
+
+    @MainActor
+    func testPascalCompletedCompoundThenBranchPrioritizesElse() {
+        assertPascalShortStatementPreview(clause: "if x = 1 then begin x := 2 end", expected: "“else”,")
+    }
+
+    @MainActor
+    private func assertPascalShortStatementPreview(clause: String, expected: String) {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
         let editor = app.textViews["SourceEditor"]
         guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
 
-        // The first “end” closes the case, so the enclosing block can
-        // continue with another statement or close with its own “end”.
-        let source = "program M; begin case x of 1: x := 2 end ] ] ] end."
+        let source = "program M; begin \(clause) ] ] ] end."
         editor.tap()
         for _ in 0..<2 where editor.value as? String != source {
             editor.typeKey("a", modifierFlags: .command)
@@ -304,7 +317,7 @@ final class PadEditingTests: XCTestCase {
 
         let problem = app.buttons["Problem-pascal.syntax.0"]
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertTrue(problem.label.hasPrefix("Unexpected “]”. Expected “;” or “end”."), problem.label)
+        XCTAssertTrue(problem.label.hasPrefix("Unexpected “]”. Expected \(expected)"), problem.label)
         XCTAssertFalse(app.buttons["ProblemExpectedToggle-pascal.syntax.0"].exists)
     }
 

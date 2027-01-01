@@ -1152,7 +1152,7 @@ struct PadEditor: View {
                     return keyword == "repeat"
                 }
                 if matchingPreviousEnd, closedBlocks == 0 {
-                    if keyword == "case" { return true }
+                    if keyword == "case" || (keyword == "begin" && !expectsElse) { return true }
                     matchingPreviousEnd = false
                     if !canContinueArm && !canMatchCompletedBody { return false }
                 }
