@@ -242,6 +242,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedRepeatBodyPrioritizesUntil() {
+        assertPascalClausePreview(clause: "repeat x := 1", continuation: "until")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }

@@ -34,8 +34,8 @@ func pascalExpectedTokenPreview(_ names: [String]) -> String {
 
 private func pascalExpectedTokenPriority(_ name: String) -> Int {
     switch name {
-    case "then", "do", "of", "to", "downto": 0
-    case ")", "]", "end", "until", ".": 1
+    case "then", "do", "of", "to", "downto", "until": 0
+    case ")", "]", "end", ".": 1
     case ";", ",", ":", ":=": 2
     case "identifier", "unsigned_integer", "unsigned_real", "string_literal": 3
     default: 4
