@@ -1059,12 +1059,20 @@ struct PadEditor: View {
 
     private func problemMessage(_ diagnostic: LanguageProviderDiagnostic,
                                 repairs: [LanguageProviderRecoveryEdit]) -> String {
-        // A linked deletion identifies the unexpected token without parsing
-        // the provider's message or translating Pascal terminal names.
-        for repair in repairs {
-            if case .delete(_, let range) = repair.action, range == diagnostic.range,
-               let spelling = authoredRepairText(in: range) {
-                return "Unexpected “\(spelling)”."
+        // A linked repair supplies the spelling without interpreting parser
+        // messages. Insertion text can include spacing for the actual edit.
+        for repair in repairs where repair.range == diagnostic.range {
+            switch repair.action {
+            case .delete(_, let range):
+                if let spelling = authoredRepairText(in: range) {
+                    return "Unexpected “\(spelling)”."
+                }
+            case .insert(let text, _), .replace(_, _, let text):
+                guard repair.range.isEmpty else { continue }
+                let spelling = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !spelling.isEmpty { return "Missing “\(spelling)”." }
+            default:
+                break
             }
         }
         return diagnostic.message
