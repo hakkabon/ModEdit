@@ -19,8 +19,22 @@ private let pascalExpectedTokenPreviewLimit = 4
 func pascalExpectedTokenPreview(_ names: [String]) -> String {
     let remaining = names.count - pascalExpectedTokenPreviewLimit
     guard remaining > 0 else { return pascalExpectedTokenList(names) }
-    let preview = names.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
+    // Earley reports viable alternatives without a likelihood score. Show
+    // tokens that close or continue the current construct before broad
+    // categories and other alternatives, preserving provider order in each group.
+    let grouped = Dictionary(grouping: names, by: pascalExpectedTokenPriority)
+    let ranked = (0...3).flatMap { grouped[$0] ?? [] }
+    let preview = ranked.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
     return preview.joined(separator: ", ") + ", or \(remaining) more"
+}
+
+private func pascalExpectedTokenPriority(_ name: String) -> Int {
+    switch name {
+    case ")", "]", "end", "until", ".": 0
+    case ";", ",", ":", ":=", "then", "do", "of": 1
+    case "identifier", "unsigned_integer", "unsigned_real", "string_literal": 2
+    default: 3
+    }
 }
 
 private func pascalExpectedTokenLabel(_ name: String) -> String {

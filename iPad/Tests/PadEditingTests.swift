@@ -160,9 +160,7 @@ final class PadEditingTests: XCTestCase {
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         let message = problem.label
         XCTAssertTrue(message.hasPrefix("Unexpected end of input. Expected "), message)
-        XCTAssertTrue(message.contains("“end”"), message)
-        XCTAssertTrue(message.contains("or 8 more."), message)
-        XCTAssertFalse(message.contains("unsigned integer"), message)
+        XCTAssertTrue(message.contains("Expected “end”, “;”, identifier, unsigned integer, or 8 more."), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
         XCTAssertTrue(visible.exists)
@@ -172,6 +170,7 @@ final class PadEditingTests: XCTestCase {
         XCTAssertEqual(toggle.label, "Show all 12 expected tokens")
         toggle.tap()
         guard full.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(full.label.hasPrefix("Expected “;”, “begin”, “case”, “end”,"), full.label)
         XCTAssertTrue(full.label.contains(", unsigned integer,"), full.label)
         XCTAssertTrue(full.label.contains(", identifier,"), full.label)
         XCTAssertTrue(full.label.hasSuffix(", or “with”."), full.label)
@@ -203,9 +202,7 @@ final class PadEditingTests: XCTestCase {
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         let message = problem.label
         XCTAssertTrue(message.hasPrefix("Unexpected “]”. Expected "), message)
-        XCTAssertTrue(message.contains("“end”"), message)
-        XCTAssertTrue(message.contains("or 8 more."), message)
-        XCTAssertFalse(message.contains("unsigned integer"), message)
+        XCTAssertTrue(message.contains("Expected “end”, “;”, identifier, unsigned integer, or 8 more."), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
         XCTAssertTrue(visible.exists)
@@ -215,6 +212,7 @@ final class PadEditingTests: XCTestCase {
         XCTAssertEqual(toggle.label, "Show all 12 expected tokens")
         toggle.tap()
         guard full.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(full.label.hasPrefix("Expected “;”, “begin”, “case”, “end”,"), full.label)
         XCTAssertTrue(full.label.contains(", unsigned integer,"), full.label)
         XCTAssertTrue(full.label.contains(", identifier,"), full.label)
         XCTAssertTrue(full.label.hasSuffix(", or “with”."), full.label)
