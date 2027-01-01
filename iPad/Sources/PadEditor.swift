@@ -937,8 +937,9 @@ struct PadEditor: View {
                             ForEach(analysis.diagnostics) { diagnostic in
                                 if format == .pascal {
                                     VStack(alignment: .leading, spacing: 4) {
-                                        problemRow(diagnostic)
-                                        repairButtons(repairs.linked[diagnostic.id] ?? [])
+                                        let linked = repairs.linked[diagnostic.id] ?? []
+                                        problemRow(diagnostic, repairs: linked)
+                                        repairButtons(linked)
                                             .controlSize(.small)
                                     }
                                     .accessibilityElement(children: .contain)
@@ -1038,20 +1039,35 @@ struct PadEditor: View {
     }
 
     @ViewBuilder
-    private func problemRow(_ diagnostic: LanguageProviderDiagnostic) -> some View {
+    private func problemRow(_ diagnostic: LanguageProviderDiagnostic,
+                            repairs: [LanguageProviderRecoveryEdit] = []) -> some View {
         let selected = activeProblemID == diagnostic.id
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
+        let message = problemMessage(diagnostic, repairs: repairs)
         if format == .pascal, let excerpt = diagnosticExcerpt(range, generation) {
-            PadDiagnosticRow(diagnostic: diagnostic, excerpt: excerpt, documentName: documentName,
+            PadDiagnosticRow(diagnostic: diagnostic, message: message, excerpt: excerpt, documentName: documentName,
                              selected: selected, reveal: { revealProblem(diagnostic) })
         } else {
-            Button(diagnostic.message) { revealProblem(diagnostic) }
+            Button(message) { revealProblem(diagnostic) }
                 .buttonStyle(.plain)
                 .background(selected ? Color.accentColor.opacity(0.22) : .clear)
                 .accessibilityIdentifier("Problem-\(diagnostic.id)")
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityValue(selected ? "Selected problem" : "")
         }
+    }
+
+    private func problemMessage(_ diagnostic: LanguageProviderDiagnostic,
+                                repairs: [LanguageProviderRecoveryEdit]) -> String {
+        // A linked deletion identifies the unexpected token without parsing
+        // the provider's message or translating Pascal terminal names.
+        for repair in repairs {
+            if case .delete(_, let range) = repair.action, range == diagnostic.range,
+               let spelling = authoredRepairText(in: range) {
+                return "Unexpected “\(spelling)”."
+            }
+        }
+        return diagnostic.message
     }
 
     private func revealProblem(_ diagnostic: LanguageProviderDiagnostic) {

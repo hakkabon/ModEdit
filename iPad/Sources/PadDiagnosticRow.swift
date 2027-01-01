@@ -5,6 +5,7 @@ import SwiftUI
 /// The shared excerpt owns clipping, tab expansion and source coordinates.
 struct PadDiagnosticRow: View {
     let diagnostic: LanguageProviderDiagnostic
+    let message: String
     let excerpt: DiagnosticSourceExcerpt
     let documentName: String
     let selected: Bool
@@ -25,7 +26,7 @@ struct PadDiagnosticRow: View {
             Button(action: reveal) {
                 VStack(alignment: .leading, spacing: 3) {
                     (Text("\(severity.title): ").bold().foregroundColor(severity.color)
-                        + Text(diagnostic.message))
+                        + Text(message))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(sourceLocation)
                         .font(.system(.caption, design: .monospaced))
@@ -35,7 +36,7 @@ struct PadDiagnosticRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(diagnostic.message)
+            .accessibilityLabel(message)
             .accessibilityHint("\(severity.title), \(sourceLocation)")
             .accessibilityIdentifier("Problem-\(diagnostic.id)")
             .accessibilityAddTraits(selected ? .isSelected : [])

@@ -112,7 +112,7 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    func testPascalDeletionRepairShowsAuthoredOperator() {
+    func testPascalProblemAndRepairShowAuthoredOperator() {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -125,6 +125,11 @@ final class PadEditingTests: XCTestCase {
             editor.typeText(source)
         }
         guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Unexpected “+”.")
+        XCTAssertTrue(app.staticTexts["warning: Unexpected “+”."].exists)
 
         let repair = app.buttons["Remove “+”"]
         guard repair.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
