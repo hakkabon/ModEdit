@@ -4,7 +4,17 @@ import SwiftUI
 
 // Pascal supplies source spellings for literals and grammar names for these
 // lexical categories. Quote the source spellings so they stand apart.
-func pascalExpectedTokenLabel(_ name: String) -> String {
+func pascalExpectedTokenList(_ names: [String]) -> String {
+    let labels = names.map(pascalExpectedTokenLabel)
+    guard let last = labels.last else { return "" }
+    switch labels.count {
+    case 1: return last
+    case 2: return labels[0] + " or " + last
+    default: return labels.dropLast().joined(separator: ", ") + ", or " + last
+    }
+}
+
+private func pascalExpectedTokenLabel(_ name: String) -> String {
     switch name {
     case "unsigned_integer": "unsigned integer"
     case "unsigned_real": "unsigned real"
@@ -67,7 +77,7 @@ struct PadDiagnosticRow: View {
                 .font(.system(.caption, design: .monospaced))
             }
             if showExpected, !diagnostic.expected.isEmpty {
-                Text("expected: " + diagnostic.expected.map(pascalExpectedTokenLabel).joined(separator: ", "))
+                Text("expected: " + pascalExpectedTokenList(diagnostic.expected))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -163,6 +163,7 @@ final class PadEditingTests: XCTestCase {
         XCTAssertTrue(message.contains("“end”"), message)
         XCTAssertTrue(message.contains(", unsigned integer,"), message)
         XCTAssertTrue(message.contains(", identifier,"), message)
+        XCTAssertTrue(message.contains(", or “with”."), message)
         XCTAssertFalse(message.contains("unsigned_integer"), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
@@ -195,6 +196,7 @@ final class PadEditingTests: XCTestCase {
         XCTAssertTrue(message.contains("“end”"), message)
         XCTAssertTrue(message.contains(", unsigned integer,"), message)
         XCTAssertTrue(message.contains(", identifier,"), message)
+        XCTAssertTrue(message.contains(", or “with”."), message)
         XCTAssertFalse(message.contains("unsigned_integer"), message)
         XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
         let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
