@@ -140,6 +140,35 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalUnrepairedEndOfInputShowsExpectedSpellings() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        // This prefix needs more closing tokens than the recovery budget allows.
+        let source = "program M; begin begin begin"
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        let message = problem.label
+        XCTAssertTrue(message.hasPrefix("Unexpected end of input. Expected "), message)
+        XCTAssertTrue(message.contains("“end”"), message)
+        XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
+        let visible = app.staticTexts.matching(NSPredicate(format: "label == %@", "error: " + message)).firstMatch
+        XCTAssertTrue(visible.exists)
+        XCTAssertFalse(app.buttons["Insert “end”"].exists)
+        XCTAssertEqual(editor.value as? String, source)
+    }
+
+    @MainActor
     func testPascalUnrepairedProblemShowsAuthoredToken() {
         let app = XCUIApplication()
         app.launch()

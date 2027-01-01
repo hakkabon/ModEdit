@@ -1043,10 +1043,17 @@ struct PadEditor: View {
                             repairs: [LanguageProviderRecoveryEdit] = []) -> some View {
         let selected = activeProblemID == diagnostic.id
         let range = NSRange(location: diagnostic.range.location, length: diagnostic.range.length)
-        let message = problemMessage(diagnostic, repairs: repairs)
+        let endHeading = "Unexpected end of input."
+        let showExpectedAtEnd = format == .pascal && repairs.isEmpty && diagnostic.range.isEmpty
+            && diagnostic.range.location == snapshot.utf16Count
+            && diagnostic.message.hasPrefix(endHeading) && !diagnostic.expected.isEmpty
+        let spellings = diagnostic.expected.map { "“\($0)”" }.joined(separator: ", ")
+        let message = showExpectedAtEnd
+            ? endHeading + " Expected \(spellings)." + diagnostic.message.dropFirst(endHeading.count)
+            : problemMessage(diagnostic, repairs: repairs)
         if format == .pascal, let excerpt = diagnosticExcerpt(range, generation) {
             PadDiagnosticRow(diagnostic: diagnostic, message: message, excerpt: excerpt, documentName: documentName,
-                             selected: selected, reveal: { revealProblem(diagnostic) })
+                             selected: selected, showExpected: !showExpectedAtEnd, reveal: { revealProblem(diagnostic) })
         } else {
             Button(message) { revealProblem(diagnostic) }
                 .buttonStyle(.plain)

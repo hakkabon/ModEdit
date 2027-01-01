@@ -9,6 +9,7 @@ struct PadDiagnosticRow: View {
     let excerpt: DiagnosticSourceExcerpt
     let documentName: String
     let selected: Bool
+    let showExpected: Bool
     let reveal: () -> Void
 
     private var severity: (title: String, color: Color) {
@@ -53,7 +54,7 @@ struct PadDiagnosticRow: View {
                 }
                 .font(.system(.caption, design: .monospaced))
             }
-            if !diagnostic.expected.isEmpty {
+            if showExpected, !diagnostic.expected.isEmpty {
                 Text("expected: " + diagnostic.expected.joined(separator: ", "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
