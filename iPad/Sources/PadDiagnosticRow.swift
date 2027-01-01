@@ -23,7 +23,9 @@ func pascalExpectedTokenPreview(_ names: [String]) -> String {
     // an expression start. Identifiers and integers alone also start statements.
     let expectsOperand = names.contains("(") && names.contains("not")
         && names.contains("unsigned_integer")
-    let priorityOrder = expectsOperand ? [2, 0, 1, 3] : [0, 1, 2, 3]
+    // When the parser allows “then” or “do”, the condition or clause
+    // can end here even if expression operators are also viable.
+    let priorityOrder = expectsOperand ? [3, 0, 1, 2, 4] : [0, 1, 2, 3, 4]
     let grouped = Dictionary(grouping: names, by: pascalExpectedTokenPriority)
     let ranked = priorityOrder.flatMap { grouped[$0] ?? [] }
     let preview = ranked.prefix(pascalExpectedTokenPreviewLimit).map(pascalExpectedTokenLabel)
@@ -32,10 +34,11 @@ func pascalExpectedTokenPreview(_ names: [String]) -> String {
 
 private func pascalExpectedTokenPriority(_ name: String) -> Int {
     switch name {
-    case ")", "]", "end", "until", ".": 0
-    case ";", ",", ":", ":=", "then", "do", "of": 1
-    case "identifier", "unsigned_integer", "unsigned_real", "string_literal": 2
-    default: 3
+    case "then", "do": 0
+    case ")", "]", "end", "until", ".": 1
+    case ";", ",", ":", ":=", "of": 2
+    case "identifier", "unsigned_integer", "unsigned_real", "string_literal": 3
+    default: 4
     }
 }
 
