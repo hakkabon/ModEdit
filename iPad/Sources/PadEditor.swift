@@ -1114,21 +1114,22 @@ struct PadEditor: View {
         } ?? false
         let expectsElse = diagnostic.expected.contains("else")
         let canContinueArm = diagnostic.expected.contains("end") && expectsElse
-        var canMatchIfElse = !expectsElse
+        var canMatchCompletedBody = !expectsElse
         var foundElse = false
-        guard followsEnd || canContinueArm || canMatchIfElse else { return false }
+        var foundDo = false
+        guard followsEnd || canContinueArm || canMatchCompletedBody else { return false }
 
         // An unrepaired error may have no CST for the statement. Match the
         // immediately preceding “end” using provider tokens, or look for an
         // open case when the parser still allows another arm. A top-level
-        // “else” followed backward by “then” identifies a completed if–else
-        // only within the current statement.
+        // “else” followed backward by “then”, or “do” followed backward
+        // by “while”, identifies a completed body within the current statement.
         var matchingPreviousEnd = followsEnd
         var closedBlocks = 0
         for token in precedingTokens {
-            if canMatchIfElse, closedBlocks == 0, token.classification == "operator",
+            if canMatchCompletedBody, closedBlocks == 0, token.classification == "operator",
                authoredRepairText(in: token.range) == ";" {
-                canMatchIfElse = false
+                canMatchCompletedBody = false
                 if !canContinueArm && !matchingPreviousEnd { return false }
             }
             guard token.classification == "keyword" else { continue }
@@ -1144,13 +1145,19 @@ struct PadEditor: View {
                 if matchingPreviousEnd, closedBlocks == 0 {
                     if keyword == "case" { return true }
                     matchingPreviousEnd = false
-                    if !canContinueArm && !canMatchIfElse { return false }
+                    if !canContinueArm && !canMatchCompletedBody { return false }
                 }
             case "else" where closedBlocks == 0:
-                guard canMatchIfElse else { return false }
+                guard canMatchCompletedBody else { return false }
                 foundElse = true
-            case "then" where closedBlocks == 0 && canMatchIfElse:
+            case "then" where closedBlocks == 0 && canMatchCompletedBody:
                 return foundElse
+            case "do" where closedBlocks == 0 && canMatchCompletedBody:
+                foundDo = true
+            case "while" where closedBlocks == 0 && canMatchCompletedBody:
+                return foundDo
+            case "for" where closedBlocks == 0, "with" where closedBlocks == 0:
+                foundDo = false
             case "if" where closedBlocks == 0:
                 return false
             default:
