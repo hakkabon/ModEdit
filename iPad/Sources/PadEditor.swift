@@ -1126,6 +1126,8 @@ struct PadEditor: View {
         var canMatchCompletedBody = !expectsElse
         var foundElse = false
         var foundDo = false
+        var foundAssignment = false
+        let canRankAssignment = !expectsElse && !diagnostic.expected.contains("until")
         guard followsEnd || canContinueArm || canMatchCompletedBody else { return false }
 
         // An unrepaired error may have no CST for the statement. Match the
@@ -1137,10 +1139,19 @@ struct PadEditor: View {
         var matchingUntil = false
         var closedBlocks = 0
         for token in precedingTokens {
-            if canMatchCompletedBody, closedBlocks == 0, token.classification == "operator",
-               authoredRepairText(in: token.range) == ";" {
-                canMatchCompletedBody = false
-                if !canContinueArm && !matchingPreviousEnd { return false }
+            if canMatchCompletedBody, closedBlocks == 0, token.classification == "operator" {
+                switch authoredRepairText(in: token.range) {
+                case ":=":
+                    // The parser already accepts a separator here, so the
+                    // assignment has a complete right-hand expression.
+                    foundAssignment = canRankAssignment
+                case ";":
+                    if foundAssignment && !foundElse { return true }
+                    canMatchCompletedBody = false
+                    if !canContinueArm && !matchingPreviousEnd { return false }
+                default:
+                    break
+                }
             }
             guard token.classification == "keyword" else { continue }
             let keyword = authoredRepairText(in: token.range)?.lowercased()
@@ -1154,7 +1165,7 @@ struct PadEditor: View {
                 closedBlocks += 1
             case "begin", "case", "record", "repeat":
                 if closedBlocks == 0 {
-                    return canContinueArm && keyword == "case"
+                    return (canContinueArm && keyword == "case") || (foundAssignment && keyword == "begin")
                 }
                 closedBlocks -= 1
                 if matchingUntil, closedBlocks == 0 {

@@ -362,6 +362,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedAssignmentPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "x := 1; x := (x + 2)", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
