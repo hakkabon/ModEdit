@@ -1109,10 +1109,19 @@ struct PadEditor: View {
         let precedingTokens = services.tokens.reversed().lazy.filter {
             $0.range.upperBound <= diagnostic.range.location && $0.classification != "comment"
         }
-        let followsEnd = precedingTokens.first.map {
-            $0.classification == "keyword" && authoredRepairText(in: $0.range)?.lowercased() == "end"
-        } ?? false
         let expectsElse = diagnostic.expected.contains("else")
+        let lastToken = precedingTokens.first
+        let lastSpelling = lastToken.flatMap { authoredRepairText(in: $0.range) }
+        if !expectsElse {
+            // A bare procedure name can also start an assignment or an
+            // argument list. After a call's closing parenthesis, the parser
+            // offers statement followers instead of expression operators.
+            if diagnostic.expected.contains(":="), diagnostic.expected.contains("(") { return true }
+            if lastSpelling == ")", diagnostic.expected.allSatisfy({ [";", "end", "until"].contains($0) }) {
+                return true
+            }
+        }
+        let followsEnd = lastToken?.classification == "keyword" && lastSpelling?.lowercased() == "end"
         let canContinueArm = diagnostic.expected.contains("end") && expectsElse
         var canMatchCompletedBody = !expectsElse
         var foundElse = false

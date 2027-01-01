@@ -352,12 +352,22 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedProcedureCallPrioritizesSemicolon() {
+        assertPascalShortStatementPreview(clause: "WriteLn(1)", expected: "“;” or “end”.")
+    }
+
+    @MainActor
+    func testPascalBareProcedureCallPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "WriteLn", continuations: [";"], alternative: ":=")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
 
     @MainActor
-    private func assertPascalClausePreview(clause: String, continuations: [String]) {
+    private func assertPascalClausePreview(clause: String, continuations: [String], alternative: String = "+") {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
@@ -384,7 +394,7 @@ final class PadEditingTests: XCTestCase {
         for continuation in continuations {
             XCTAssertTrue(full.label.contains("“\(continuation)”"), full.label)
         }
-        XCTAssertTrue(full.label.contains("“+”"), full.label)
+        XCTAssertTrue(full.label.contains("“\(alternative)”"), full.label)
         XCTAssertEqual(editor.value as? String, source)
     }
 
