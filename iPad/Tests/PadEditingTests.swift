@@ -140,6 +140,81 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPastingMalformedFixedArrayDemoShowsAndRepairsMissingBracket() {
+        let app = XCUIApplication()
+        app.launch()
+
+        // Keep the full demo in the test so the paste exercises the same
+        // multi-line edit without a file preinstalled in the device browser.
+        let source = """
+        program FixedArrayDemo;
+
+        type
+          { Index range can include negative numbers }
+          TTemperatureLog = array[-2..2] of real;
+
+        var
+          Temps: TTemperatureLog;
+          DayOffset: integer;
+          Total: real;
+
+        begin
+          Temps[-2 := 18.5;
+          Temps[-1] := 19.0;
+          Temps[0]  := 21.2; { Today }
+          Temps[1]  := 20.8;
+          Temps[2]  := 22.0;
+
+          Total := 0.0;
+          for DayOffset := -2 to 2 do
+          begin
+            writeln('Day ', DayOffset:2, ': ', Temps[DayOffset]:0:1, ' C');
+            Total := Total + Temps[DayOffset];
+          end;
+
+          writeln('5-Day Average: ', (Total / 5.0):0:2, ' C');
+        end.
+
+        """
+
+        // Copy from the app itself because the device restricts clipboard
+        // access from the XCTest runner process.
+        createDocument(in: app, named: "Markdown document")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail("Could not enter the paste fixture.") }
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeKey("c", modifierFlags: .command)
+        app.buttons["CloseDocument"].tap()
+
+        createDocument(in: app, named: "Pascal source")
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+        let noProblems = app.staticTexts["No problems"]
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+
+        editor.tap()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeKey("v", modifierFlags: .command)
+        XCTAssertEqual(editor.value as? String, source)
+
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Missing “]”.")
+        XCTAssertTrue(app.staticTexts["ProblemExcerpt-pascal.syntax.0-13"].exists)
+
+        let repair = app.buttons["Insert “]”"]
+        guard repair.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        repair.tap()
+        XCTAssertEqual(editor.value as? String, source.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:="))
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    @MainActor
     func testPascalProblemAndRepairShowAuthoredOperator() {
         let app = XCUIApplication()
         app.launch()
