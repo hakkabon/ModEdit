@@ -377,6 +377,21 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedLabeledAssignmentPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "10: x := 2", continuation: ";")
+    }
+
+    @MainActor
+    func testPascalCompletedLabeledCallPrioritizesSemicolon() {
+        assertPascalShortStatementPreview(clause: "10: WriteLn(1)", expected: "“;” or “end”.")
+    }
+
+    @MainActor
+    func testPascalStatementLabelWithoutColonExpectsColon() {
+        assertPascalShortStatementPreview(clause: "10", expected: "“:”.")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
