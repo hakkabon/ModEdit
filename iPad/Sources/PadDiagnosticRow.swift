@@ -2,6 +2,17 @@ import IncrementalParsing
 import ModEditCore
 import SwiftUI
 
+// Pascal supplies source spellings for literals and grammar names for these
+// lexical categories. Keep literal spellings and unfamiliar names intact.
+func pascalExpectedTokenName(_ name: String) -> String {
+    switch name {
+    case "unsigned_integer": "unsigned integer"
+    case "unsigned_real": "unsigned real"
+    case "string_literal": "string literal"
+    default: name
+    }
+}
+
 /// The shared excerpt owns clipping, tab expansion and source coordinates.
 struct PadDiagnosticRow: View {
     let diagnostic: LanguageProviderDiagnostic
@@ -55,7 +66,7 @@ struct PadDiagnosticRow: View {
                 .font(.system(.caption, design: .monospaced))
             }
             if showExpected, !diagnostic.expected.isEmpty {
-                Text("expected: " + diagnostic.expected.joined(separator: ", "))
+                Text("expected: " + diagnostic.expected.map(pascalExpectedTokenName).joined(separator: ", "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
