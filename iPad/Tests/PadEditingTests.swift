@@ -213,24 +213,29 @@ final class PadEditingTests: XCTestCase {
 
     @MainActor
     func testPascalCompletedIfConditionPrioritizesThen() {
-        assertPascalConditionPreview(statement: "if", continuation: "then")
+        assertPascalClausePreview(clause: "if x = 1", continuation: "then")
     }
 
     @MainActor
     func testPascalCompletedWhileConditionPrioritizesDo() {
-        assertPascalConditionPreview(statement: "while", continuation: "do")
+        assertPascalClausePreview(clause: "while x = 1", continuation: "do")
     }
 
     @MainActor
-    private func assertPascalConditionPreview(statement: String, continuation: String) {
+    func testPascalCompletedCaseSelectorPrioritizesOf() {
+        assertPascalClausePreview(clause: "case x", continuation: "of")
+    }
+
+    @MainActor
+    private func assertPascalClausePreview(clause: String, continuation: String) {
         let app = XCUIApplication()
         app.launch()
         createDocument(in: app, named: "Pascal source")
         let editor = app.textViews["SourceEditor"]
         guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
 
-        // Leave a complete condition followed by more stray tokens than recovery can remove.
-        let source = "program M; begin \(statement) x = 1 ] ] ] end."
+        // Leave a complete condition or selector followed by more stray tokens than recovery can remove.
+        let source = "program M; begin \(clause) ] ] ] end."
         editor.tap()
         for _ in 0..<2 where editor.value as? String != source {
             editor.typeKey("a", modifierFlags: .command)
