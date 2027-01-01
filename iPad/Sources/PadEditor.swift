@@ -1123,7 +1123,7 @@ struct PadEditor: View {
         // immediately preceding “end” using provider tokens, or look for an
         // open case when the parser still allows another arm. A top-level
         // “else” followed backward by “then”, or “do” followed backward
-        // by “while”, identifies a completed body within the current statement.
+        // by “while” or “for”, identifies a completed body in the current statement.
         var matchingPreviousEnd = followsEnd
         var closedBlocks = 0
         for token in precedingTokens {
@@ -1154,9 +1154,10 @@ struct PadEditor: View {
                 return foundElse
             case "do" where closedBlocks == 0 && canMatchCompletedBody:
                 foundDo = true
-            case "while" where closedBlocks == 0 && canMatchCompletedBody:
+            case "while" where closedBlocks == 0 && canMatchCompletedBody,
+                 "for" where closedBlocks == 0 && canMatchCompletedBody:
                 return foundDo
-            case "for" where closedBlocks == 0, "with" where closedBlocks == 0:
+            case "with" where closedBlocks == 0:
                 foundDo = false
             case "if" where closedBlocks == 0:
                 return false

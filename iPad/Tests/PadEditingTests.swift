@@ -319,6 +319,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedAscendingForBodyPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "for i := 1 to 10 do x := 2", continuation: ";")
+    }
+
+    @MainActor
+    func testPascalCompletedDescendingForBodyPrioritizesSemicolon() {
+        assertPascalClausePreview(clause: "for i := 10 downto 1 do x := 2", continuation: ";")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
