@@ -1075,6 +1075,13 @@ struct PadEditor: View {
                 break
             }
         }
+        // The current provider has no structured found-token field for an
+        // unrepaired error. Replace only its generic unexpected-token heading.
+        let heading = "Unexpected token."
+        if format == .pascal, repairs.isEmpty, diagnostic.message.hasPrefix(heading),
+           let spelling = authoredRepairText(in: diagnostic.range) {
+            return "Unexpected “\(spelling)”." + diagnostic.message.dropFirst(heading.count)
+        }
         return diagnostic.message
     }
 

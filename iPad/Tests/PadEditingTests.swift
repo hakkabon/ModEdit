@@ -140,6 +140,33 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalUnrepairedProblemShowsAuthoredToken() {
+        let app = XCUIApplication()
+        app.launch()
+        createDocument(in: app, named: "Pascal source")
+        let editor = app.textViews["SourceEditor"]
+        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+
+        // Three stray tokens exceed the provider's two-edit recovery budget.
+        let source = "program M; begin ] ] ] end."
+        editor.tap()
+        for _ in 0..<2 where editor.value as? String != source {
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeText(source)
+        }
+        guard editor.value as? String == source else { return XCTFail(app.debugDescription) }
+
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        let message = problem.label
+        XCTAssertTrue(message.hasPrefix("Unexpected “]”."), message)
+        XCTAssertTrue(message.contains("no safe repair") || message.contains("No repair was found"), message)
+        XCTAssertTrue(app.staticTexts["error: " + message].exists)
+        XCTAssertFalse(app.buttons["Remove “]”"].exists)
+        XCTAssertEqual(editor.value as? String, source)
+    }
+
+    @MainActor
     func testPascalProblemAndRepairShowAuthoredOperator() {
         let app = XCUIApplication()
         app.launch()
