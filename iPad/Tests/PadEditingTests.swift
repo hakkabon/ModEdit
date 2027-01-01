@@ -232,6 +232,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedAscendingForBoundPrioritizesDo() {
+        assertPascalClausePreview(clause: "for i := 1 to 10", continuation: "do")
+    }
+
+    @MainActor
+    func testPascalCompletedDescendingForBoundPrioritizesDo() {
+        assertPascalClausePreview(clause: "for i := 10 downto 1", continuation: "do")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
