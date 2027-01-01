@@ -300,6 +300,16 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedGotoPrioritizesSemicolon() {
+        assertPascalShortStatementPreview(clause: "goto 10", expected: "“;” or “end”.")
+    }
+
+    @MainActor
+    func testPascalGotoInThenBranchPrioritizesElse() {
+        assertPascalShortStatementPreview(clause: "if x = 1 then goto 10", expected: "“else”,")
+    }
+
+    @MainActor
     private func assertPascalShortStatementPreview(clause: String, expected: String) {
         let app = XCUIApplication()
         app.launch()

@@ -1127,7 +1127,7 @@ struct PadEditor: View {
         var foundElse = false
         var foundDo = false
         var foundAssignment = false
-        let canRankAssignment = !expectsElse && !diagnostic.expected.contains("until")
+        let canRankSimpleStatement = !expectsElse && !diagnostic.expected.contains("until")
         guard followsEnd || canContinueArm || canMatchCompletedBody else { return false }
 
         // An unrepaired error may have no CST for the statement. Match the
@@ -1144,7 +1144,7 @@ struct PadEditor: View {
                 case ":=":
                     // The parser already accepts a separator here, so the
                     // assignment has a complete right-hand expression.
-                    foundAssignment = canRankAssignment
+                    foundAssignment = canRankSimpleStatement
                 case ";":
                     if foundAssignment && !foundElse { return true }
                     canMatchCompletedBody = false
@@ -1187,6 +1187,8 @@ struct PadEditor: View {
                  "for" where closedBlocks == 0 && canMatchCompletedBody,
                  "with" where closedBlocks == 0 && canMatchCompletedBody:
                 return foundDo
+            case "goto" where closedBlocks == 0 && canMatchCompletedBody:
+                return canRankSimpleStatement
             case "if" where closedBlocks == 0:
                 return false
             default:
