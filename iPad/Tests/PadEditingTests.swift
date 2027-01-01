@@ -280,6 +280,11 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
+    func testPascalCompletedCaseElseBranchPrioritizesEnd() {
+        assertPascalClausePreview(clause: "case x of 1: x := 2 else x := 3", continuation: "end")
+    }
+
+    @MainActor
     private func assertPascalClausePreview(clause: String, continuation: String) {
         assertPascalClausePreview(clause: clause, continuations: [continuation])
     }
