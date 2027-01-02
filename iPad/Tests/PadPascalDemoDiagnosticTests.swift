@@ -10,10 +10,11 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
-    func testFixedArrayPasteCorrectionAndUndoKeepDiagnosticsCurrent() {
+    func testFixedArrayPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
         let app = XCUIApplication()
-        app.launch()
-        guard let broken = createMalformedFixedArrayDemo(in: app) else { return }
+        let broken = fixedArrayDemoWithoutIndexBracket
+        guard openPascalFixture(in: app, named: "FixedArrayDemo", source: broken),
+              copyIntoNewPascalDocument(in: app, source: broken) else { return }
         let editor = app.textViews["SourceEditor"]
 
         // Replace the paste without waiting for its diagnostics to appear.
@@ -47,6 +48,23 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         editor.typeText("]")
         editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
         let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        XCTAssertEqual(editor.value as? String, corrected)
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(problem.exists)
+        XCTAssertFalse(repair.exists)
+        XCTAssertFalse(hint.exists)
+
+        // Undo the bracket edit, select the restored repair, then redo the edit.
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Missing “]”.")
+        problem.tap()
+        XCTAssertTrue(repair.exists)
+        guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+
+        app.buttons["RedoEdit"].tap()
+        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
         XCTAssertEqual(editor.value as? String, corrected)
         guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(problem.exists)
@@ -359,11 +377,8 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         return true
     }
 
-    @MainActor
-    private func createMalformedFixedArrayDemo(in app: XCUIApplication) -> String? {
-        // Keep the full demo in the test so both tests can create their own
-        // malformed document without preinstalled files.
-        let source = """
+    private var fixedArrayDemoWithoutIndexBracket: String {
+        """
         program FixedArrayDemo;
 
         type
@@ -393,7 +408,11 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         end.
 
         """
+    }
 
+    @MainActor
+    private func createMalformedFixedArrayDemo(in app: XCUIApplication) -> String? {
+        let source = fixedArrayDemoWithoutIndexBracket
         // Copy from the app itself because the device restricts clipboard
         // access from the XCTest runner process.
         createDocument(in: app, named: "Markdown document")
