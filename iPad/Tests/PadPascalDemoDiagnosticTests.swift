@@ -11,22 +11,38 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testFixedArrayPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        let app = XCUIApplication()
         let broken = fixedArrayDemoWithoutIndexBracket
-        guard openPascalFixture(in: app, named: "FixedArrayDemo", source: broken),
+        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        let offset = (broken as NSString).range(of: ":=").location
+        assertPasteCorrectionFreshness(demo: "FixedArrayDemo", broken: broken, corrected: corrected,
+                                       token: "]", offset: offset, line: 13)
+    }
+
+    @MainActor
+    func testDataTypesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
+        let repaired = dataTypesDemo
+        let broken = String(repaired.dropLast(2)) + "\n"
+        assertPasteCorrectionFreshness(demo: "DataTypesDemo", broken: broken, corrected: repaired,
+                                       token: ".", offset: broken.utf16.count - 1, line: 35)
+    }
+
+    @MainActor
+    private func assertPasteCorrectionFreshness(demo: String, broken: String, corrected: String,
+                                                token: String, offset: Int, line: Int) {
+        let app = XCUIApplication()
+        guard openPascalFixture(in: app, named: demo, source: broken),
               copyIntoNewPascalDocument(in: app, source: broken) else { return }
         let editor = app.textViews["SourceEditor"]
 
         // Replace the paste without waiting for its diagnostics to appear.
-        let valid = "program FixedArrayDemo; begin end."
+        let valid = "program \(demo); begin end."
         editor.typeKey("a", modifierFlags: .command)
         editor.typeText(valid)
         XCTAssertEqual(editor.value as? String, valid)
 
-        let bracketOffset = (broken as NSString).range(of: ":=").location
-        let hint = app.buttons["PascalRecoveryHint-\(bracketOffset)"]
+        let hint = app.buttons["PascalRecoveryHint-\(offset)"]
         let problem = app.buttons["Problem-pascal.syntax.0"]
-        let repair = app.buttons["Insert “]”"]
+        let repair = app.buttons["Insert “\(token)”"]
         let noProblems = app.staticTexts["No problems"]
         guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(problem.exists)
@@ -36,29 +52,28 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         app.buttons["UndoEdit"].tap()
         XCTAssertEqual(editor.value as? String, broken)
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(problem.label, "Missing “]”.")
-        XCTAssertTrue(app.staticTexts["ProblemExcerpt-pascal.syntax.0-13"].exists)
+        XCTAssertEqual(problem.label, "Missing “\(token)”.")
+        XCTAssertTrue(app.staticTexts["ProblemExcerpt-pascal.syntax.0-\(line)"].exists)
         XCTAssertTrue(repair.exists)
         problem.tap()
         guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(hint.label, "insert ]")
+        XCTAssertEqual(hint.label, "insert \(token)")
 
         // Correct the selected problem by typing, then invoke its old
-        // keyboard repair immediately. A stale repair would insert another ].
-        editor.typeText("]")
+        // keyboard repair immediately. A stale repair would insert the token twice.
+        editor.typeText(token)
         editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
         XCTAssertEqual(editor.value as? String, corrected)
         guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
         XCTAssertFalse(problem.exists)
         XCTAssertFalse(repair.exists)
         XCTAssertFalse(hint.exists)
 
-        // Undo the bracket edit, select the restored repair, then redo the edit.
+        // Undo the correction, select the restored repair, then redo the edit.
         app.buttons["UndoEdit"].tap()
         XCTAssertEqual(editor.value as? String, broken)
         guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(problem.label, "Missing “]”.")
+        XCTAssertEqual(problem.label, "Missing “\(token)”.")
         problem.tap()
         XCTAssertTrue(repair.exists)
         guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
