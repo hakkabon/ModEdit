@@ -10,6 +10,51 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
+    func testFixedArrayPasteCorrectionAndUndoKeepDiagnosticsCurrent() {
+        let app = XCUIApplication()
+        app.launch()
+        guard let broken = createMalformedFixedArrayDemo(in: app) else { return }
+        let editor = app.textViews["SourceEditor"]
+
+        // Replace the paste without waiting for its diagnostics to appear.
+        let valid = "program FixedArrayDemo; begin end."
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeText(valid)
+        XCTAssertEqual(editor.value as? String, valid)
+
+        let bracketOffset = (broken as NSString).range(of: ":=").location
+        let hint = app.buttons["PascalRecoveryHint-\(bracketOffset)"]
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        let repair = app.buttons["Insert “]”"]
+        let noProblems = app.staticTexts["No problems"]
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(problem.exists)
+        XCTAssertFalse(repair.exists)
+        XCTAssertFalse(hint.exists)
+
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, broken)
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Missing “]”.")
+        XCTAssertTrue(app.staticTexts["ProblemExcerpt-pascal.syntax.0-13"].exists)
+        XCTAssertTrue(repair.exists)
+        problem.tap()
+        guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(hint.label, "insert ]")
+
+        // Correct the selected problem by typing, then invoke its old
+        // keyboard repair immediately. A stale repair would insert another ].
+        editor.typeText("]")
+        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        XCTAssertEqual(editor.value as? String, corrected)
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(problem.exists)
+        XCTAssertFalse(repair.exists)
+        XCTAssertFalse(hint.exists)
+    }
+
+    @MainActor
     func testOpeningMalformedFixedArrayDemoFromFilesShowsDiagnosticBeforeEditing() {
         let app = XCUIApplication()
         app.launch()
