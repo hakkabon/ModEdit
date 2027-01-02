@@ -46,6 +46,12 @@ final class PadAnalysis: ObservableObject {
     private let layout = DOTLayout(maximumNodes: DOTPreviewLimits.maximumNodes, maximumEdges: DOTPreviewLimits.maximumEdges)
     private var request = UUID()
 
+    #if DEBUG
+    @Published private(set) var latePascalResultTestPhase: String?
+    private var heldPascalResult: CheckedContinuation<Void, Never>?
+    private let testLatePascalResult = ProcessInfo.processInfo.environment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] == "1"
+    #endif
+
     func pascalLocations(_ query: PadPascalNavigation, at offset: Int,
                          in snapshot: SourceSnapshot) async throws -> [ToolingLocation] {
         guard sourceGeneration == snapshot.revision.rawValue,
@@ -186,6 +192,21 @@ final class PadAnalysis: ObservableObject {
                             try EditorSourceTransition.change(from: previous, to: snapshot)
                         }
                         let result = try await document.update(snapshot, change: change)
+                        #if DEBUG
+                        // Hold after the provider update, so the newer revision
+                        // can analyze and publish through the same document.
+                        let holdsResult = testLatePascalResult && format == .pascal
+                            && latePascalResultTestPhase == nil && !result.recoveryEdits.isEmpty
+                        defer {
+                            if holdsResult { latePascalResultTestPhase = "Older result finished" }
+                        }
+                        if holdsResult {
+                            await withCheckedContinuation { continuation in
+                                heldPascalResult = continuation
+                                latePascalResultTestPhase = "Older result held"
+                            }
+                        }
+                        #endif
                         try Task.checkCancellation()
                         guard request == id else { return }
                         analysis = result
@@ -193,6 +214,13 @@ final class PadAnalysis: ObservableObject {
                         if format == .pascal {
                             pascalRoutines = []
                             sourceGeneration = generation
+                            #if DEBUG
+                            if result.diagnostics.isEmpty, result.recoveryEdits.isEmpty,
+                               let held = heldPascalResult {
+                                heldPascalResult = nil
+                                held.resume()
+                            }
+                            #endif
                             // Use the same retained inspection as folding and selection.
                             // An unavailable inspection should not hide diagnostics or tokens.
                             let projected = (try? await routines(in: snapshot)) ?? []

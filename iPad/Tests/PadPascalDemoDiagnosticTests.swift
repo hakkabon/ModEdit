@@ -10,6 +10,38 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
+    func testLateFixedArrayAnalysisCannotRestoreRepairedDiagnostics() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] = "1"
+        let broken = fixedArrayDemoWithoutIndexBracket
+        guard openPascalFixture(in: app, named: "FixedArrayDemo", source: broken) else { return }
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertEqual(editor.value as? String, broken)
+        let heading = app.staticTexts["Problems"]
+        let held = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Older result held"), object: heading)
+        guard XCTWaiter.wait(for: [held], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
+
+        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        editor.tap()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeText(corrected)
+        XCTAssertEqual(editor.value as? String, corrected)
+
+        // The held result resumes only after clean analysis publishes. Wait
+        // for its publication attempt to finish before checking the UI.
+        let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Older result finished"), object: heading)
+        guard XCTWaiter.wait(for: [finished], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
+        XCTAssertTrue(app.staticTexts["No problems"].exists)
+        XCTAssertFalse(app.buttons["Problem-pascal.syntax.0"].exists)
+        XCTAssertFalse(app.buttons["Insert “]”"].exists)
+        let offset = (broken as NSString).range(of: ":=").location
+        XCTAssertFalse(app.buttons["PascalRecoveryHint-\(offset)"].exists)
+        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+        XCTAssertEqual(editor.value as? String, corrected)
+    }
+
+    @MainActor
     func testFixedArrayPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
         let broken = fixedArrayDemoWithoutIndexBracket
         let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")

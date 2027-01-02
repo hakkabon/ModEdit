@@ -923,6 +923,9 @@ struct PadEditor: View {
         VStack(alignment: .leading) {
             HStack {
                 Text("Problems").font(.headline)
+                    #if DEBUG
+                    .accessibilityValue(services.latePascalResultTestPhase ?? "")
+                    #endif
                 if format == .pascal {
                     problemNavigation
                     Spacer()
