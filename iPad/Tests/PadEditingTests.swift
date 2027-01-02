@@ -164,7 +164,7 @@ final class PadEditingTests: XCTestCase {
 
         let repaired = dataTypesDemo
         let source = String(repaired.dropLast(2)) + "\n"
-        guard openDataTypesDemoFixture(in: app, source: source) else { return }
+        guard openPascalFixture(in: app, named: "DataTypesDemo", source: source) else { return }
         assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired)
     }
 
@@ -173,9 +173,65 @@ final class PadEditingTests: XCTestCase {
         let app = XCUIApplication()
         let repaired = dataTypesDemo
         let source = String(repaired.dropLast(2)) + "\n"
-        guard openDataTypesDemoFixture(in: app, source: source),
+        guard openPascalFixture(in: app, named: "DataTypesDemo", source: source),
               copyIntoNewPascalDocument(in: app, source: source) else { return }
         assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired)
+    }
+
+    @MainActor
+    func testOpeningControlFlowDemoRepairsMissingCaseLabelColon() {
+        let app = XCUIApplication()
+        let original = """
+         program ControlFlowDemo;
+
+        var
+          i, Sum: integer;
+          Grade: char;
+
+        begin
+          { For loop: calculate sum of 1 to 10 }
+          Sum := 0;
+          for i := 1 to 10 do
+            Sum := Sum + i;
+          writeln('Sum 1..10 = ', Sum);
+
+          { Repeat-Until loop: runs at least once }
+          i := 5;
+          repeat
+            write(i, ' ');
+            i := i - 1;
+          until i = 0;
+          writeln;
+
+          { Case statement }
+          Grade := 'B';
+          case Grade of
+            'A': writeln('Excellent');
+            'B', 'C': writeln('Good');
+            'D': writeln('Needs Improvement');
+          else
+            writeln('Invalid Grade');
+          end;
+        end.
+
+        """
+        let source = original.replacingOccurrences(of: "'A': writeln", with: "'A' writeln")
+        guard openPascalFixture(in: app, named: "ControlFlowDemo", source: source) else { return }
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertEqual(editor.value as? String, source)
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Missing “:”.")
+        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-25"]
+        XCTAssertTrue(excerpt.label.hasSuffix("'A' writeln('Excellent');"), excerpt.label)
+
+        let repair = app.buttons["Insert “:”"]
+        guard repair.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        repair.tap()
+        let repaired = source.replacingOccurrences(of: "'A' writeln", with: "'A' :writeln")
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(app.staticTexts["No problems"].waitForExistence(timeout: 15), app.debugDescription)
     }
 
     private var dataTypesDemo: String {
@@ -220,8 +276,8 @@ final class PadEditingTests: XCTestCase {
     }
 
     @MainActor
-    private func openDataTypesDemoFixture(in app: XCUIApplication, source: String) -> Bool {
-        let title = "DataTypesDemo-" + UUID().uuidString
+    private func openPascalFixture(in app: XCUIApplication, named name: String, source: String) -> Bool {
+        let title = name + "-" + UUID().uuidString
         app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_FILE"] = title + ".pas"
         app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_SOURCE"] = source
         app.launch()
