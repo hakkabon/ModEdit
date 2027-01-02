@@ -181,7 +181,22 @@ final class PadEditingTests: XCTestCase {
     @MainActor
     func testOpeningControlFlowDemoRepairsMissingCaseLabelColon() {
         let app = XCUIApplication()
-        let original = """
+        let source = controlFlowDemoWithoutCaseColon
+        guard openPascalFixture(in: app, named: "ControlFlowDemo", source: source) else { return }
+        assertControlFlowCaseColonRepair(in: app, source: source)
+    }
+
+    @MainActor
+    func testPastingControlFlowDemoRepairsMissingCaseLabelColon() {
+        let app = XCUIApplication()
+        let source = controlFlowDemoWithoutCaseColon
+        guard openPascalFixture(in: app, named: "ControlFlowDemo", source: source),
+              copyIntoNewPascalDocument(in: app, source: source) else { return }
+        assertControlFlowCaseColonRepair(in: app, source: source)
+    }
+
+    private var controlFlowDemoWithoutCaseColon: String {
+        """
          program ControlFlowDemo;
 
         var
@@ -206,7 +221,7 @@ final class PadEditingTests: XCTestCase {
           { Case statement }
           Grade := 'B';
           case Grade of
-            'A': writeln('Excellent');
+            'A' writeln('Excellent');
             'B', 'C': writeln('Good');
             'D': writeln('Needs Improvement');
           else
@@ -215,9 +230,10 @@ final class PadEditingTests: XCTestCase {
         end.
 
         """
-        let source = original.replacingOccurrences(of: "'A': writeln", with: "'A' writeln")
-        guard openPascalFixture(in: app, named: "ControlFlowDemo", source: source) else { return }
+    }
 
+    @MainActor
+    private func assertControlFlowCaseColonRepair(in app: XCUIApplication, source: String) {
         let editor = app.textViews["SourceEditor"]
         XCTAssertEqual(editor.value as? String, source)
         let problem = app.buttons["Problem-pascal.syntax.0"]
