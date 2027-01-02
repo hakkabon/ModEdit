@@ -14,16 +14,16 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         let broken = fixedArrayDemoWithoutIndexBracket
         let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
         let offset = (broken as NSString).range(of: ":=").location
-        assertPasteCorrectionFreshness(demo: "FixedArrayDemo", broken: broken, corrected: corrected,
-                                       token: "]", offset: offset, line: 13)
+        assertPasteCorrectionFreshness(demo: "FixedArrayDemo", broken: broken, line: 13,
+                                       insertion: .init(token: "]", offset: offset, corrected: corrected))
     }
 
     @MainActor
     func testDataTypesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
         let repaired = dataTypesDemo
         let broken = String(repaired.dropLast(2)) + "\n"
-        assertPasteCorrectionFreshness(demo: "DataTypesDemo", broken: broken, corrected: repaired,
-                                       token: ".", offset: broken.utf16.count - 1, line: 35)
+        assertPasteCorrectionFreshness(demo: "DataTypesDemo", broken: broken, line: 35,
+                                       insertion: .init(token: ".", offset: broken.utf16.count - 1, corrected: repaired))
     }
 
     @MainActor
@@ -32,69 +32,89 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         let label = "'A' "
         let corrected = broken.replacingOccurrences(of: label + "writeln", with: label + ":writeln")
         let offset = (broken as NSString).range(of: label + "writeln").location + label.utf16.count
-        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: broken, corrected: corrected,
-                                       token: ":", offset: offset, line: 25)
+        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: broken, line: 25,
+                                       insertion: .init(token: ":", offset: offset, corrected: corrected))
+    }
+
+    private struct FreshnessInsertion {
+        let token: String
+        let offset: Int
+        let corrected: String
     }
 
     @MainActor
-    private func assertPasteCorrectionFreshness(demo: String, broken: String, corrected: String,
-                                                token: String, offset: Int, line: Int) {
+    private func assertPasteCorrectionFreshness(demo: String, broken: String, line: Int,
+                                                insertion: FreshnessInsertion? = nil) {
         let app = XCUIApplication()
         guard openPascalFixture(in: app, named: demo, source: broken),
               copyIntoNewPascalDocument(in: app, source: broken) else { return }
         let editor = app.textViews["SourceEditor"]
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-\(line)"]
+        let inline = app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch
+        let hint = insertion.map { app.buttons["PascalRecoveryHint-\($0.offset)"] }
+        let repair = insertion.map { app.buttons["Insert “\($0.token)”"] }
+        let noProblems = app.staticTexts["No problems"]
+
+        func assertCleared(source: String) {
+            XCTAssertEqual(editor.value as? String, source)
+            guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+            XCTAssertFalse(problem.exists)
+            XCTAssertFalse(excerpt.exists)
+            XCTAssertFalse(inline.exists)
+            XCTAssertFalse(repair?.exists ?? false)
+            XCTAssertFalse(hint?.exists ?? false)
+        }
+
+        func undoAndRevealDiagnostic() -> Bool {
+            editor.typeKey("z", modifierFlags: .command)
+            XCTAssertEqual(editor.value as? String, broken)
+            guard problem.waitForExistence(timeout: 15) else {
+                XCTFail(app.debugDescription)
+                return false
+            }
+            XCTAssertTrue(excerpt.exists)
+            if let insertion, let hint, let repair {
+                XCTAssertEqual(problem.label, "Missing “\(insertion.token)”.")
+                XCTAssertTrue(repair.exists)
+                problem.tap()
+                guard hint.waitForExistence(timeout: 10) else {
+                    XCTFail(app.debugDescription)
+                    return false
+                }
+                XCTAssertEqual(hint.label, "insert \(insertion.token)")
+            } else {
+                assertSubroutinesMisplacedVarDiagnostic(in: app, source: broken)
+                problem.tap()
+                guard inline.waitForExistence(timeout: 10) else {
+                    XCTFail(app.debugDescription)
+                    return false
+                }
+            }
+            return true
+        }
 
         // Replace the paste without waiting for its diagnostics to appear.
-        let valid = "program \(demo); begin end."
+        let valid = "program demo; begin end."
         editor.typeKey("a", modifierFlags: .command)
         editor.typeText(valid)
-        XCTAssertEqual(editor.value as? String, valid)
+        assertCleared(source: valid)
+        guard undoAndRevealDiagnostic() else { return }
 
-        let hint = app.buttons["PascalRecoveryHint-\(offset)"]
-        let problem = app.buttons["Problem-pascal.syntax.0"]
-        let repair = app.buttons["Insert “\(token)”"]
-        let noProblems = app.staticTexts["No problems"]
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(problem.exists)
-        XCTAssertFalse(repair.exists)
-        XCTAssertFalse(hint.exists)
+        if let insertion {
+            // Invoke the selected repair immediately after typing the same
+            // token. Applying a stale repair would duplicate it.
+            editor.typeText(insertion.token)
+            editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+            assertCleared(source: insertion.corrected)
+            guard undoAndRevealDiagnostic() else { return }
+        }
 
-        app.buttons["UndoEdit"].tap()
-        XCTAssertEqual(editor.value as? String, broken)
-        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(problem.label, "Missing “\(token)”.")
-        XCTAssertTrue(app.staticTexts["ProblemExcerpt-pascal.syntax.0-\(line)"].exists)
-        XCTAssertTrue(repair.exists)
-        problem.tap()
-        guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(hint.label, "insert \(token)")
-
-        // Correct the selected problem by typing, then invoke its old
-        // keyboard repair immediately. A stale repair would insert the token twice.
-        editor.typeText(token)
-        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-        XCTAssertEqual(editor.value as? String, corrected)
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(problem.exists)
-        XCTAssertFalse(repair.exists)
-        XCTAssertFalse(hint.exists)
-
-        // Undo the correction, select the restored repair, then redo the edit.
-        app.buttons["UndoEdit"].tap()
-        XCTAssertEqual(editor.value as? String, broken)
-        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(problem.label, "Missing “\(token)”.")
-        problem.tap()
-        XCTAssertTrue(repair.exists)
-        guard hint.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-
-        app.buttons["RedoEdit"].tap()
-        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-        XCTAssertEqual(editor.value as? String, corrected)
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(problem.exists)
-        XCTAssertFalse(repair.exists)
-        XCTAssertFalse(hint.exists)
+        editor.typeKey("z", modifierFlags: [.command, .shift])
+        if insertion != nil {
+            editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+        }
+        assertCleared(source: insertion?.corrected ?? valid)
     }
 
     @MainActor
@@ -125,7 +145,7 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         let source = String(repaired.dropLast(2)) + "\n"
         guard openPascalFixture(in: app, named: "DataTypesDemo", source: source),
               copyIntoNewPascalDocument(in: app, source: source) else { return }
-        assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired)
+        assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired, useKeyboardHistory: true)
     }
 
     @MainActor
@@ -164,36 +184,7 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testSubroutinesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        let app = XCUIApplication()
-        let broken = subroutinesDemoWithMisplacedVar
-        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: broken),
-              copyIntoNewPascalDocument(in: app, source: broken) else { return }
-
-        // Replace the malformed paste before waiting for its diagnostics.
-        let editor = app.textViews["SourceEditor"]
-        let valid = "program SubroutinesDemo; begin end."
-        editor.typeKey("a", modifierFlags: .command)
-        editor.typeText(valid)
-        XCTAssertEqual(editor.value as? String, valid)
-        let noProblems = app.staticTexts["No problems"]
-        let problem = app.buttons["Problem-pascal.syntax.0"]
-        let inline = app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(problem.exists)
-        XCTAssertFalse(inline.exists)
-
-        app.buttons["UndoEdit"].tap()
-        assertSubroutinesMisplacedVarDiagnostic(in: app, source: broken)
-        guard problem.exists else { return }
-        problem.tap()
-        guard inline.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
-
-        app.buttons["RedoEdit"].tap()
-        XCTAssertEqual(editor.value as? String, valid)
-        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
-        XCTAssertFalse(problem.exists)
-        XCTAssertFalse(inline.exists)
-        XCTAssertFalse(app.staticTexts["ProblemExcerpt-pascal.syntax.0-25"].exists)
+        assertPasteCorrectionFreshness(demo: "SubroutinesDemo", broken: subroutinesDemoWithMisplacedVar, line: 25)
     }
 
     private var subroutinesDemoWithMisplacedVar: String {
@@ -355,7 +346,8 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
-    private func assertDataTypesPeriodRepair(in app: XCUIApplication, source: String, repaired: String) {
+    private func assertDataTypesPeriodRepair(in app: XCUIApplication, source: String, repaired: String,
+                                             useKeyboardHistory: Bool = false) {
         let editor = app.textViews["SourceEditor"]
         XCTAssertEqual(editor.value as? String, source)
         let problem = app.buttons["Problem-pascal.syntax.0"]
@@ -371,10 +363,18 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, repaired)
         let noProblems = app.staticTexts["No problems"]
         XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
-        app.buttons["UndoEdit"].tap()
+        if useKeyboardHistory {
+            editor.typeKey("z", modifierFlags: .command)
+        } else {
+            app.buttons["UndoEdit"].tap()
+        }
         XCTAssertEqual(editor.value as? String, source)
         XCTAssertTrue(problem.waitForExistence(timeout: 15), app.debugDescription)
-        app.buttons["RedoEdit"].tap()
+        if useKeyboardHistory {
+            editor.typeKey("z", modifierFlags: [.command, .shift])
+        } else {
+            app.buttons["RedoEdit"].tap()
+        }
         XCTAssertEqual(editor.value as? String, repaired)
         XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
     }
@@ -426,10 +426,15 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         }
         // Files search can find same-named documents in iCloud and on-device.
         let local = file.matching(NSPredicate(format: "label CONTAINS %@", "On My iPad")).firstMatch
-        (local.exists ? local : file.firstMatch).tap()
+        let selectedFile = local.exists ? local : file.firstMatch
+        selectedFile.tap()
 
         let editor = app.textViews["SourceEditor"]
-        guard editor.waitForExistence(timeout: 30) else {
+        // Files can ignore the initial tap while refreshing its grid.
+        if !editor.waitForExistence(timeout: 5), selectedFile.isHittable {
+            selectedFile.tap()
+        }
+        guard editor.waitForExistence(timeout: 25) else {
             XCTFail(app.debugDescription)
             return false
         }
