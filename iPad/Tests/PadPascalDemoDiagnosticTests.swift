@@ -27,6 +27,12 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
+    func testLateControlFlowAnalysisCannotRestoreRepairedDiagnostics() {
+        assertLateAnalysisCannotRestoreRepair(demo: "ControlFlowDemo", broken: controlFlowDemoWithoutCaseColon,
+                                              insertion: controlFlowCaseColonInsertion)
+    }
+
+    @MainActor
     private func assertLateAnalysisCannotRestoreRepair(demo: String, broken: String, insertion: FreshnessInsertion) {
         let app = XCUIApplication()
         app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] = "1"
@@ -74,12 +80,16 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testControlFlowPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
+        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: controlFlowDemoWithoutCaseColon, line: 25,
+                                       insertion: controlFlowCaseColonInsertion)
+    }
+
+    private var controlFlowCaseColonInsertion: FreshnessInsertion {
         let broken = controlFlowDemoWithoutCaseColon
         let label = "'A' "
         let corrected = broken.replacingOccurrences(of: label + "writeln", with: label + ":writeln")
         let offset = (broken as NSString).range(of: label + "writeln").location + label.utf16.count
-        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: broken, line: 25,
-                                       insertion: .init(token: ":", offset: offset, corrected: corrected))
+        return .init(token: ":", offset: offset, corrected: corrected)
     }
 
     private struct FreshnessInsertion {
