@@ -11,59 +11,41 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testLateFixedArrayAnalysisCannotRestoreRepairedDiagnostics() {
-        let broken = fixedArrayDemoWithoutIndexBracket
-        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
-        let offset = (broken as NSString).range(of: ":=").location
-        assertLateAnalysisCannotRestoreRepair(demo: "FixedArrayDemo", broken: broken,
-                                              insertion: .init(token: "]", offset: offset, corrected: corrected))
+        assertLateAnalysisCannotRestoreDiagnostic(fixedArrayDiagnostic)
     }
 
     @MainActor
     func testLateDataTypesAnalysisCannotRestoreRepairedDiagnostics() {
-        let corrected = dataTypesDemo
-        let broken = String(corrected.dropLast(2)) + "\n"
-        assertLateAnalysisCannotRestoreRepair(demo: "DataTypesDemo", broken: broken,
-                                              insertion: .init(token: ".", offset: broken.utf16.count - 1, corrected: corrected))
+        assertLateAnalysisCannotRestoreDiagnostic(dataTypesDiagnostic)
     }
 
     @MainActor
     func testLateControlFlowAnalysisCannotRestoreRepairedDiagnostics() {
-        assertLateAnalysisCannotRestoreRepair(demo: "ControlFlowDemo", broken: controlFlowDemoWithoutCaseColon,
-                                              insertion: controlFlowCaseColonInsertion)
+        assertLateAnalysisCannotRestoreDiagnostic(controlFlowDiagnostic)
     }
 
     @MainActor
     func testLateSubroutinesAnalysisCannotRestoreMisplacedVarDiagnostic() {
-        let broken = subroutinesDemoWithMisplacedVar
-        let section = "var\n  X, Y: integer;\n\n"
-        let corrected = broken.replacingOccurrences(of: section, with: "")
-            .replacingOccurrences(of: "{ Procedure with pass-by-reference (var) }",
-                                  with: section + "{ Procedure with pass-by-reference (var) }")
-        assertLateAnalysisCannotRestoreDiagnostic(demo: "SubroutinesDemo", broken: broken, corrected: corrected)
+        assertLateAnalysisCannotRestoreDiagnostic(subroutinesDiagnostic)
     }
 
     @MainActor
-    private func assertLateAnalysisCannotRestoreRepair(demo: String, broken: String, insertion: FreshnessInsertion) {
-        assertLateAnalysisCannotRestoreDiagnostic(demo: demo, broken: broken, corrected: insertion.corrected, insertion: insertion)
-    }
-
-    @MainActor
-    private func assertLateAnalysisCannotRestoreDiagnostic(demo: String, broken: String, corrected: String,
-                                                           insertion: FreshnessInsertion? = nil) {
+    private func assertLateAnalysisCannotRestoreDiagnostic(_ demo: DemoDiagnostic) {
         let app = XCUIApplication()
         app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] = "1"
-        guard openPascalFixture(in: app, named: demo, source: broken) else { return }
+        app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_CORRECTION"] = demo.corrected
+        guard openPascalFixture(in: app, named: demo.name, source: demo.broken) else { return }
 
         let editor = app.textViews["SourceEditor"]
-        XCTAssertEqual(editor.value as? String, broken)
+        XCTAssertEqual(editor.value as? String, demo.broken)
         let heading = app.staticTexts["Problems"]
         let held = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Older result held"), object: heading)
         guard XCTWaiter.wait(for: [held], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
 
         editor.tap()
         editor.typeKey("a", modifierFlags: .command)
-        editor.typeText(corrected)
-        XCTAssertEqual(editor.value as? String, corrected)
+        editor.typeKey("v", modifierFlags: .command)
+        XCTAssertEqual(editor.value as? String, demo.corrected)
 
         // The held result resumes only after clean analysis publishes. Wait
         // for its publication attempt to finish before checking the UI.
@@ -72,60 +54,85 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No problems"].exists)
         XCTAssertFalse(app.buttons["Problem-pascal.syntax.0"].exists)
         XCTAssertFalse(app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch.exists)
-        if let insertion {
+        if let insertion = demo.insertion {
             XCTAssertFalse(app.buttons["Insert “\(insertion.token)”"].exists)
             XCTAssertFalse(app.buttons["PascalRecoveryHint-\(insertion.offset)"].exists)
             editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
         }
-        XCTAssertEqual(editor.value as? String, corrected)
+        XCTAssertEqual(editor.value as? String, demo.corrected)
     }
 
     @MainActor
     func testFixedArrayPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        let broken = fixedArrayDemoWithoutIndexBracket
-        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
-        let offset = (broken as NSString).range(of: ":=").location
-        assertPasteCorrectionFreshness(demo: "FixedArrayDemo", broken: broken, line: 13,
-                                       insertion: .init(token: "]", offset: offset, corrected: corrected))
+        assertPasteCorrectionFreshness(fixedArrayDiagnostic)
     }
 
     @MainActor
     func testDataTypesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        let repaired = dataTypesDemo
-        let broken = String(repaired.dropLast(2)) + "\n"
-        assertPasteCorrectionFreshness(demo: "DataTypesDemo", broken: broken, line: 35,
-                                       insertion: .init(token: ".", offset: broken.utf16.count - 1, corrected: repaired))
+        assertPasteCorrectionFreshness(dataTypesDiagnostic)
     }
 
     @MainActor
     func testControlFlowPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: controlFlowDemoWithoutCaseColon, line: 25,
-                                       insertion: controlFlowCaseColonInsertion)
+        assertPasteCorrectionFreshness(controlFlowDiagnostic)
     }
 
-    private var controlFlowCaseColonInsertion: FreshnessInsertion {
+    private struct DemoDiagnostic {
+        struct Insertion {
+            let token: String
+            let offset: Int
+        }
+
+        let name: String
+        let broken: String
+        let corrected: String
+        let line: Int
+        let insertion: Insertion?
+    }
+
+    private var fixedArrayDiagnostic: DemoDiagnostic {
+        let broken = fixedArrayDemoWithoutIndexBracket
+        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        let offset = (broken as NSString).range(of: ":=").location
+        return .init(name: "FixedArrayDemo", broken: broken, corrected: corrected,
+                     line: 13, insertion: .init(token: "]", offset: offset))
+    }
+
+    private var dataTypesDiagnostic: DemoDiagnostic {
+        let corrected = dataTypesDemo
+        let broken = String(corrected.dropLast(2)) + "\n"
+        return .init(name: "DataTypesDemo", broken: broken, corrected: corrected,
+                     line: 35, insertion: .init(token: ".", offset: broken.utf16.count - 1))
+    }
+
+    private var controlFlowDiagnostic: DemoDiagnostic {
         let broken = controlFlowDemoWithoutCaseColon
         let label = "'A' "
         let corrected = broken.replacingOccurrences(of: label + "writeln", with: label + ":writeln")
         let offset = (broken as NSString).range(of: label + "writeln").location + label.utf16.count
-        return .init(token: ":", offset: offset, corrected: corrected)
+        return .init(name: "ControlFlowDemo", broken: broken, corrected: corrected,
+                     line: 25, insertion: .init(token: ":", offset: offset))
     }
 
-    private struct FreshnessInsertion {
-        let token: String
-        let offset: Int
-        let corrected: String
+    private var subroutinesDiagnostic: DemoDiagnostic {
+        let broken = subroutinesDemoWithMisplacedVar
+        let section = "var\n  X, Y: integer;\n\n"
+        let corrected = broken.replacingOccurrences(of: section, with: "")
+            .replacingOccurrences(of: "{ Procedure with pass-by-reference (var) }",
+                                  with: section + "{ Procedure with pass-by-reference (var) }")
+        return .init(name: "SubroutinesDemo", broken: broken, corrected: corrected, line: 25, insertion: nil)
     }
 
     @MainActor
-    private func assertPasteCorrectionFreshness(demo: String, broken: String, line: Int,
-                                                insertion: FreshnessInsertion? = nil) {
+    private func assertPasteCorrectionFreshness(_ demo: DemoDiagnostic) {
+        let broken = demo.broken
+        let insertion = demo.insertion
         let app = XCUIApplication()
-        guard openPascalFixture(in: app, named: demo, source: broken),
+        guard openPascalFixture(in: app, named: demo.name, source: broken),
               copyIntoNewPascalDocument(in: app, source: broken) else { return }
         let editor = app.textViews["SourceEditor"]
         let problem = app.buttons["Problem-pascal.syntax.0"]
-        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-\(line)"]
+        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-\(demo.line)"]
         let inline = app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch
         let hint = insertion.map { app.buttons["PascalRecoveryHint-\($0.offset)"] }
         let repair = insertion.map { app.buttons["Insert “\($0.token)”"] }
@@ -181,7 +188,7 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
             // token. Applying a stale repair would duplicate it.
             editor.typeText(insertion.token)
             editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-            assertCleared(source: insertion.corrected)
+            assertCleared(source: demo.corrected)
             guard undoAndRevealDiagnostic() else { return }
         }
 
@@ -189,7 +196,7 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         if insertion != nil {
             editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
         }
-        assertCleared(source: insertion?.corrected ?? valid)
+        assertCleared(source: insertion == nil ? valid : demo.corrected)
     }
 
     @MainActor
@@ -259,7 +266,7 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testSubroutinesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
-        assertPasteCorrectionFreshness(demo: "SubroutinesDemo", broken: subroutinesDemoWithMisplacedVar, line: 25)
+        assertPasteCorrectionFreshness(subroutinesDiagnostic)
     }
 
     private var subroutinesDemoWithMisplacedVar: String {

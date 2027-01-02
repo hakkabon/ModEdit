@@ -7,6 +7,10 @@ import Parser
 import PascalLanguage
 import SwiftUI
 
+#if DEBUG
+import UIKit
+#endif
+
 struct PadPascalRoutine: Equatable {
     let range: SourceRange
     let headerEnd: Int
@@ -203,6 +207,11 @@ final class PadAnalysis: ObservableObject {
                         if holdsResult {
                             await withCheckedContinuation { continuation in
                                 heldPascalResult = continuation
+                                // Paste the fixture exactly, without relying on
+                                // synthesized typing for Pascal punctuation.
+                                if let corrected = ProcessInfo.processInfo.environment["MODEDIT_UI_TEST_LATE_PASCAL_CORRECTION"] {
+                                    UIPasteboard.general.string = corrected
+                                }
                                 latePascalResultTestPhase = "Older result held"
                             }
                         }
