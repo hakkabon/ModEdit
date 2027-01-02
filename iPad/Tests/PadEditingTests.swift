@@ -198,7 +198,22 @@ final class PadEditingTests: XCTestCase {
     @MainActor
     func testOpeningSubroutinesDemoDiagnosesMisplacedVariableSectionBeforeEditing() {
         let app = XCUIApplication()
-        let source = """
+        let source = subroutinesDemoWithMisplacedVar
+        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: source) else { return }
+        assertSubroutinesMisplacedVarDiagnostic(in: app, source: source)
+    }
+
+    @MainActor
+    func testPastingSubroutinesDemoDiagnosesMisplacedVariableSection() {
+        let app = XCUIApplication()
+        let source = subroutinesDemoWithMisplacedVar
+        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: source),
+              copyIntoNewPascalDocument(in: app, source: source) else { return }
+        assertSubroutinesMisplacedVarDiagnostic(in: app, source: source)
+    }
+
+    private var subroutinesDemoWithMisplacedVar: String {
+        """
         program SubroutinesDemo;
 
         { Procedure with pass-by-reference (var) }
@@ -235,8 +250,10 @@ final class PadEditingTests: XCTestCase {
         end.
 
         """
-        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: source) else { return }
+    }
 
+    @MainActor
+    private func assertSubroutinesMisplacedVarDiagnostic(in app: XCUIApplication, source: String) {
         let editor = app.textViews["SourceEditor"]
         XCTAssertEqual(editor.value as? String, source)
         let problem = app.buttons["Problem-pascal.syntax.0"]
