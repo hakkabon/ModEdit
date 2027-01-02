@@ -27,6 +27,16 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
+    func testControlFlowPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
+        let broken = controlFlowDemoWithoutCaseColon
+        let label = "'A' "
+        let corrected = broken.replacingOccurrences(of: label + "writeln", with: label + ":writeln")
+        let offset = (broken as NSString).range(of: label + "writeln").location + label.utf16.count
+        assertPasteCorrectionFreshness(demo: "ControlFlowDemo", broken: broken, corrected: corrected,
+                                       token: ":", offset: offset, line: 25)
+    }
+
+    @MainActor
     private func assertPasteCorrectionFreshness(demo: String, broken: String, corrected: String,
                                                 token: String, offset: Int, line: Int) {
         let app = XCUIApplication()
