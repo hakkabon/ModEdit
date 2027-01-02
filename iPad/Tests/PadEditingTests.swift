@@ -195,6 +195,59 @@ final class PadEditingTests: XCTestCase {
         assertControlFlowCaseColonRepair(in: app, source: source)
     }
 
+    @MainActor
+    func testOpeningSubroutinesDemoDiagnosesMisplacedVariableSectionBeforeEditing() {
+        let app = XCUIApplication()
+        let source = """
+        program SubroutinesDemo;
+
+        { Procedure with pass-by-reference (var) }
+        procedure Swap(var A, B: integer);
+        var
+          Temp: integer;
+        begin
+          Temp := A;
+          A := B;
+          B := Temp;
+        end;
+
+        { Function returning a value }
+        function Factorial(N: integer): longint;
+        var
+          i: integer;
+          Res: longint;
+        begin
+          Res := 1;
+          for i := 2 to N do
+            Res := Res * i;
+          Factorial := Res; { Assign return value to function name (or Result in modern modes) }
+        end;
+
+        var
+          X, Y: integer;
+
+        begin
+          X := 10;
+          Y := 25;
+          Swap(X, Y);
+          writeln('After swap: X = ', X, ', Y = ', Y);
+          writeln('5! = ', Factorial(5));
+        end.
+
+        """
+        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: source) else { return }
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertEqual(editor.value as? String, source)
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Variable declarations must precede procedure and function declarations in this block.")
+        XCTAssertEqual(app.staticTexts["ProblemExcerpt-pascal.syntax.0-25"].label, "var")
+        let range = app.descendants(matching: .any)["ProblemRange-pascal.syntax.0-25"].firstMatch
+        XCTAssertEqual(range.label, "Underlined var")
+        XCTAssertEqual(editor.value as? String, source)
+    }
+
     private var controlFlowDemoWithoutCaseColon: String {
         """
          program ControlFlowDemo;

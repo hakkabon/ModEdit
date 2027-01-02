@@ -36,7 +36,7 @@ struct ModEditPadApp: App {
         // punctuation. The file still opens through the native browser.
         let environment = ProcessInfo.processInfo.environment
         if let name = environment["MODEDIT_UI_TEST_PASCAL_FILE"],
-           let prefix = ["DataTypesDemo-", "ControlFlowDemo-"].first(where: { name.hasPrefix($0) }),
+           let prefix = ["DataTypesDemo-", "ControlFlowDemo-", "SubroutinesDemo-"].first(where: { name.hasPrefix($0) }),
            name.hasSuffix(".pas"),
            UUID(uuidString: String(name.dropFirst(prefix.count).dropLast(4))) != nil,
            let source = environment["MODEDIT_UI_TEST_PASCAL_SOURCE"] {
