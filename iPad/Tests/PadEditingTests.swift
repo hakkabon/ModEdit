@@ -162,7 +162,24 @@ final class PadEditingTests: XCTestCase {
     func testOpeningDataTypesDemoWithMissingPeriodRepairsBeforeTrailingNewline() {
         let app = XCUIApplication()
 
-        let repaired = """
+        let repaired = dataTypesDemo
+        let source = String(repaired.dropLast(2)) + "\n"
+        guard openDataTypesDemoFixture(in: app, source: source) else { return }
+        assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired)
+    }
+
+    @MainActor
+    func testPastingDataTypesDemoWithMissingPeriodPreservesNewlineAndQuotes() {
+        let app = XCUIApplication()
+        let repaired = dataTypesDemo
+        let source = String(repaired.dropLast(2)) + "\n"
+        guard openDataTypesDemoFixture(in: app, source: source),
+              copyIntoNewPascalDocument(in: app, source: source) else { return }
+        assertDataTypesPeriodRepair(in: app, source: source, repaired: repaired)
+    }
+
+    private var dataTypesDemo: String {
+        """
         program DataTypesDemo;
 
         type
@@ -200,13 +217,19 @@ final class PadEditingTests: XCTestCase {
         end.
 
         """
-        let source = String(repaired.dropLast(2)) + "\n"
+    }
+
+    @MainActor
+    private func openDataTypesDemoFixture(in app: XCUIApplication, source: String) -> Bool {
         let title = "DataTypesDemo-" + UUID().uuidString
         app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_FILE"] = title + ".pas"
         app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_SOURCE"] = source
         app.launch()
-        guard openPascalDocumentFromFiles(in: app, title: title) else { return }
+        return openPascalDocumentFromFiles(in: app, title: title)
+    }
 
+    @MainActor
+    private func assertDataTypesPeriodRepair(in app: XCUIApplication, source: String, repaired: String) {
         let editor = app.textViews["SourceEditor"]
         XCTAssertEqual(editor.value as? String, source)
         let problem = app.buttons["Problem-pascal.syntax.0"]
@@ -339,19 +362,34 @@ final class PadEditingTests: XCTestCase {
             XCTFail("Could not enter the paste fixture.")
             return nil
         }
+        return copyIntoNewPascalDocument(in: app, source: source) ? source : nil
+    }
+
+    @MainActor
+    private func copyIntoNewPascalDocument(in app: XCUIApplication, source: String) -> Bool {
+        let editor = app.textViews["SourceEditor"]
+        guard editor.value as? String == source else {
+            XCTFail("The source to copy does not match the fixture.")
+            return false
+        }
+        editor.tap()
         editor.typeKey("a", modifierFlags: .command)
         editor.typeKey("c", modifierFlags: .command)
         app.buttons["CloseDocument"].tap()
+        guard editor.waitForNonExistence(timeout: 15) else {
+            XCTFail(app.debugDescription)
+            return false
+        }
 
         createDocument(in: app, named: "Pascal source")
         guard editor.waitForExistence(timeout: 30) else {
             XCTFail(app.debugDescription)
-            return nil
+            return false
         }
         let noProblems = app.staticTexts["No problems"]
         guard noProblems.waitForExistence(timeout: 15) else {
             XCTFail(app.debugDescription)
-            return nil
+            return false
         }
 
         editor.tap()
@@ -359,9 +397,9 @@ final class PadEditingTests: XCTestCase {
         editor.typeKey("v", modifierFlags: .command)
         guard editor.value as? String == source else {
             XCTFail("Could not paste the fixture.")
-            return nil
+            return false
         }
-        return source
+        return true
     }
 
     @MainActor
