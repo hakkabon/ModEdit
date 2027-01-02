@@ -33,7 +33,23 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
     }
 
     @MainActor
+    func testLateSubroutinesAnalysisCannotRestoreMisplacedVarDiagnostic() {
+        let broken = subroutinesDemoWithMisplacedVar
+        let section = "var\n  X, Y: integer;\n\n"
+        let corrected = broken.replacingOccurrences(of: section, with: "")
+            .replacingOccurrences(of: "{ Procedure with pass-by-reference (var) }",
+                                  with: section + "{ Procedure with pass-by-reference (var) }")
+        assertLateAnalysisCannotRestoreDiagnostic(demo: "SubroutinesDemo", broken: broken, corrected: corrected)
+    }
+
+    @MainActor
     private func assertLateAnalysisCannotRestoreRepair(demo: String, broken: String, insertion: FreshnessInsertion) {
+        assertLateAnalysisCannotRestoreDiagnostic(demo: demo, broken: broken, corrected: insertion.corrected, insertion: insertion)
+    }
+
+    @MainActor
+    private func assertLateAnalysisCannotRestoreDiagnostic(demo: String, broken: String, corrected: String,
+                                                           insertion: FreshnessInsertion? = nil) {
         let app = XCUIApplication()
         app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] = "1"
         guard openPascalFixture(in: app, named: demo, source: broken) else { return }
@@ -46,8 +62,8 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
         editor.tap()
         editor.typeKey("a", modifierFlags: .command)
-        editor.typeText(insertion.corrected)
-        XCTAssertEqual(editor.value as? String, insertion.corrected)
+        editor.typeText(corrected)
+        XCTAssertEqual(editor.value as? String, corrected)
 
         // The held result resumes only after clean analysis publishes. Wait
         // for its publication attempt to finish before checking the UI.
@@ -55,10 +71,13 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         guard XCTWaiter.wait(for: [finished], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
         XCTAssertTrue(app.staticTexts["No problems"].exists)
         XCTAssertFalse(app.buttons["Problem-pascal.syntax.0"].exists)
-        XCTAssertFalse(app.buttons["Insert “\(insertion.token)”"].exists)
-        XCTAssertFalse(app.buttons["PascalRecoveryHint-\(insertion.offset)"].exists)
-        editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-        XCTAssertEqual(editor.value as? String, insertion.corrected)
+        XCTAssertFalse(app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch.exists)
+        if let insertion {
+            XCTAssertFalse(app.buttons["Insert “\(insertion.token)”"].exists)
+            XCTAssertFalse(app.buttons["PascalRecoveryHint-\(insertion.offset)"].exists)
+            editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
+        }
+        XCTAssertEqual(editor.value as? String, corrected)
     }
 
     @MainActor

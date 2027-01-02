@@ -196,7 +196,7 @@ final class PadAnalysis: ObservableObject {
                         // Hold after the provider update, so the newer revision
                         // can analyze and publish through the same document.
                         let holdsResult = testLatePascalResult && format == .pascal
-                            && latePascalResultTestPhase == nil && !result.recoveryEdits.isEmpty
+                            && latePascalResultTestPhase == nil && !result.diagnostics.isEmpty
                         defer {
                             if holdsResult { latePascalResultTestPhase = "Older result finished" }
                         }
