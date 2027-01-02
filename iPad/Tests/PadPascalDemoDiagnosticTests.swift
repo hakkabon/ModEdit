@@ -11,10 +11,26 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
 
     @MainActor
     func testLateFixedArrayAnalysisCannotRestoreRepairedDiagnostics() {
+        let broken = fixedArrayDemoWithoutIndexBracket
+        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
+        let offset = (broken as NSString).range(of: ":=").location
+        assertLateAnalysisCannotRestoreRepair(demo: "FixedArrayDemo", broken: broken,
+                                              insertion: .init(token: "]", offset: offset, corrected: corrected))
+    }
+
+    @MainActor
+    func testLateDataTypesAnalysisCannotRestoreRepairedDiagnostics() {
+        let corrected = dataTypesDemo
+        let broken = String(corrected.dropLast(2)) + "\n"
+        assertLateAnalysisCannotRestoreRepair(demo: "DataTypesDemo", broken: broken,
+                                              insertion: .init(token: ".", offset: broken.utf16.count - 1, corrected: corrected))
+    }
+
+    @MainActor
+    private func assertLateAnalysisCannotRestoreRepair(demo: String, broken: String, insertion: FreshnessInsertion) {
         let app = XCUIApplication()
         app.launchEnvironment["MODEDIT_UI_TEST_LATE_PASCAL_RESULT"] = "1"
-        let broken = fixedArrayDemoWithoutIndexBracket
-        guard openPascalFixture(in: app, named: "FixedArrayDemo", source: broken) else { return }
+        guard openPascalFixture(in: app, named: demo, source: broken) else { return }
 
         let editor = app.textViews["SourceEditor"]
         XCTAssertEqual(editor.value as? String, broken)
@@ -22,11 +38,10 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         let held = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Older result held"), object: heading)
         guard XCTWaiter.wait(for: [held], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
 
-        let corrected = broken.replacingOccurrences(of: "Temps[-2 :=", with: "Temps[-2 ]:=")
         editor.tap()
         editor.typeKey("a", modifierFlags: .command)
-        editor.typeText(corrected)
-        XCTAssertEqual(editor.value as? String, corrected)
+        editor.typeText(insertion.corrected)
+        XCTAssertEqual(editor.value as? String, insertion.corrected)
 
         // The held result resumes only after clean analysis publishes. Wait
         // for its publication attempt to finish before checking the UI.
@@ -34,11 +49,10 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         guard XCTWaiter.wait(for: [finished], timeout: 15) == .completed else { return XCTFail(app.debugDescription) }
         XCTAssertTrue(app.staticTexts["No problems"].exists)
         XCTAssertFalse(app.buttons["Problem-pascal.syntax.0"].exists)
-        XCTAssertFalse(app.buttons["Insert “]”"].exists)
-        let offset = (broken as NSString).range(of: ":=").location
-        XCTAssertFalse(app.buttons["PascalRecoveryHint-\(offset)"].exists)
+        XCTAssertFalse(app.buttons["Insert “\(insertion.token)”"].exists)
+        XCTAssertFalse(app.buttons["PascalRecoveryHint-\(insertion.offset)"].exists)
         editor.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [.command, .option])
-        XCTAssertEqual(editor.value as? String, corrected)
+        XCTAssertEqual(editor.value as? String, insertion.corrected)
     }
 
     @MainActor
