@@ -357,6 +357,33 @@ final class PadTextActions: ObservableObject {
         update()
         return true
     }
+    func applyPascalRepair(_ range: NSRange, with text: String, expectedSource: String) {
+        guard let view, view.markedTextRange == nil,
+              view.text.utf8.elementsEqual(expectedSource.utf8),
+              range.location >= 0, range.length >= 0, NSMaxRange(range) <= view.textStorage.length else { return }
+        replacePascalSource(in: range, with: text, selection: NSRange(location: range.location + text.utf16.count, length: 0))
+    }
+
+    private func replacePascalSource(in range: NSRange, with text: String, selection: NSRange) {
+        guard let view, NSMaxRange(range) <= view.textStorage.length else { return }
+        let previous = view.textStorage.mutableString.substring(with: range)
+        let previousSelection = view.selectedRange
+        let replacementRange = NSRange(location: range.location, length: text.utf16.count)
+        view.undoManager?.registerUndo(withTarget: self) { target in
+            // UITextView's undo manager invokes edit history on the UI thread.
+            MainActor.assumeIsolated {
+                target.replacePascalSource(in: replacementRange, with: previous, selection: previousSelection)
+            }
+        }
+        view.undoManager?.setActionName("Apply repair")
+        // UITextInput replacement can apply smart punctuation to unrelated
+        // text. Parser repairs must change only the provider's source range.
+        view.textStorage.replaceCharacters(in: range, with: text)
+        view.selectedRange = selection
+        view.delegate?.textViewDidChange?(view)
+        update()
+    }
+
 }
 
 struct PadTextView: UIViewRepresentable {

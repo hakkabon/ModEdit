@@ -1237,7 +1237,11 @@ struct PadEditor: View {
         let range = NSRange(location: edit.range.location, length: edit.range.length)
         guard NSMaxRange(range) <= (text as NSString).length else { return }
         guard let value = replacement(edit) else { return }
-        textActions.replace(range, with: value, expectedSource: snapshot.text)
+        if format == .pascal {
+            textActions.applyPascalRepair(range, with: value, expectedSource: snapshot.text)
+        } else {
+            textActions.replace(range, with: value, expectedSource: snapshot.text)
+        }
     }
 }
 

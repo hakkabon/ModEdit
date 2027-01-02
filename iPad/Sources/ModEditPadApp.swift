@@ -31,6 +31,17 @@ struct ModEditPadApp: App {
     init() {
         _ = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
                                          appropriateFor: nil, create: true)
+        #if DEBUG
+        // UI tests can seed exact source bytes without the keyboard altering
+        // punctuation. The file still opens through the native browser.
+        let environment = ProcessInfo.processInfo.environment
+        if let name = environment["MODEDIT_UI_TEST_PASCAL_FILE"],
+           name.hasPrefix("DataTypesDemo-"), name.hasSuffix(".pas"),
+           UUID(uuidString: String(name.dropFirst("DataTypesDemo-".count).dropLast(4))) != nil,
+           let source = environment["MODEDIT_UI_TEST_PASCAL_SOURCE"] {
+            try? Data(source.utf8).write(to: URL.documentsDirectory.appending(path: name), options: .atomic)
+        }
+        #endif
     }
     var body: some Scene { WindowGroup { PadBrowserScene() } }
 }

@@ -152,37 +152,139 @@ final class PadEditingTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         guard let source = createMalformedFixedArrayDemo(in: app) else { return }
+        guard saveAndReopenPascalDocumentFromFiles(in: app) else { return }
+
+        XCTAssertEqual(app.textViews["SourceEditor"].value as? String, source)
+        assertFixedArrayBracketRepair(in: app, source: source)
+    }
+
+    @MainActor
+    func testOpeningDataTypesDemoWithMissingPeriodRepairsBeforeTrailingNewline() {
+        let app = XCUIApplication()
+
+        let repaired = """
+        program DataTypesDemo;
+
+        type
+          TDay = (Mon, Tue, Wed, Thu, Fri, Sat, Sun);
+          TDays = set of TDay;
+
+          TStudent = record
+            ID: integer;
+            Name: string[50];
+            Scores: array[1..3] of real;
+          end;
+
+        var
+          Weekend: TDays;
+          Today: TDay;
+          Student: TStudent;
+          Avg: real;
+
+        begin
+          { Set membership check }
+          Weekend := [Sat, Sun];
+          Today := Sat;
+          if Today in Weekend then
+            writeln('It is the weekend!');
+
+          { Record initialization }
+          Student.ID := 101;
+          Student.Name := 'Ada Lovelace';
+          Student.Scores[1] := 95.5;
+          Student.Scores[2] := 98.0;
+          Student.Scores[3] := 100.0;
+
+          Avg := (Student.Scores[1] + Student.Scores[2] + Student.Scores[3]) / 3.0;
+          writeln(Student.Name, ' (ID ', Student.ID, ') Average: ', Avg:0:2);
+        end.
+
+        """
+        let source = String(repaired.dropLast(2)) + "\n"
+        let title = "DataTypesDemo-" + UUID().uuidString
+        app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_FILE"] = title + ".pas"
+        app.launchEnvironment["MODEDIT_UI_TEST_PASCAL_SOURCE"] = source
+        app.launch()
+        guard openPascalDocumentFromFiles(in: app, title: title) else { return }
+
+        let editor = app.textViews["SourceEditor"]
+        XCTAssertEqual(editor.value as? String, source)
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        guard problem.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(problem.label, "Missing “.”.")
+        let excerpt = app.staticTexts["ProblemExcerpt-pascal.syntax.0-35"]
+        XCTAssertEqual(excerpt.label, "end")
+        XCTAssertFalse(app.staticTexts["ProblemExcerpt-pascal.syntax.0-36"].exists)
+
+        let repair = app.buttons["Insert “.”"]
+        guard repair.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+        repair.tap()
+        XCTAssertEqual(editor.value as? String, repaired)
+        let noProblems = app.staticTexts["No problems"]
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["UndoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, source)
+        XCTAssertTrue(problem.waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, repaired)
+        XCTAssertTrue(noProblems.waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    @MainActor
+    private func saveAndReopenPascalDocumentFromFiles(in app: XCUIApplication) -> Bool {
         let title = (app.navigationBars.firstMatch.identifier as NSString).deletingPathExtension
         let close = app.buttons["CloseDocument"]
         close.tap()
-        guard close.waitForNonExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        guard close.waitForNonExistence(timeout: 15) else {
+            XCTFail(app.debugDescription)
+            return false
+        }
 
         // Start a new app process so diagnosing the file cannot depend on
         // the parser session that saw the pasted fixture.
         app.terminate()
         app.launch()
+        return openPascalDocumentFromFiles(in: app, title: title)
+    }
+
+    @MainActor
+    private func openPascalDocumentFromFiles(in app: XCUIApplication, title: String) -> Bool {
         let file = app.cells.matching(NSPredicate(format: "identifier IN %@",
             [title + ", pas", title + ".pas, pas"]))
         if !file.firstMatch.isHittable {
             let search = app.buttons["Search"]
-            guard search.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+            guard search.waitForExistence(timeout: 10) else {
+                XCTFail(app.debugDescription)
+                return false
+            }
             search.tap()
             let field = app.searchFields.firstMatch
-            guard field.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+            guard field.waitForExistence(timeout: 5) else {
+                XCTFail(app.debugDescription)
+                return false
+            }
             field.typeText(title)
             let filter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Name Contains")).firstMatch
-            guard filter.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+            guard filter.waitForExistence(timeout: 5) else {
+                XCTFail(app.debugDescription)
+                return false
+            }
             filter.tap()
         }
-        guard file.firstMatch.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        guard file.firstMatch.waitForExistence(timeout: 15) else {
+            XCTFail(app.debugDescription)
+            return false
+        }
         // Files search can find same-named documents in iCloud and on-device.
         let local = file.matching(NSPredicate(format: "label CONTAINS %@", "On My iPad")).firstMatch
         (local.exists ? local : file.firstMatch).tap()
 
         let editor = app.textViews["SourceEditor"]
-        guard editor.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
-        XCTAssertEqual(editor.value as? String, source)
-        assertFixedArrayBracketRepair(in: app, source: source)
+        guard editor.waitForExistence(timeout: 30) else {
+            XCTFail(app.debugDescription)
+            return false
+        }
+        return true
     }
 
     @MainActor
