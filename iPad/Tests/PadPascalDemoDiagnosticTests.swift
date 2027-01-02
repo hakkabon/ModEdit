@@ -162,6 +162,40 @@ final class PadPascalDemoDiagnosticTests: XCTestCase {
         assertSubroutinesMisplacedVarDiagnostic(in: app, source: source)
     }
 
+    @MainActor
+    func testSubroutinesPasteCorrectionUndoAndRedoKeepDiagnosticsCurrent() {
+        let app = XCUIApplication()
+        let broken = subroutinesDemoWithMisplacedVar
+        guard openPascalFixture(in: app, named: "SubroutinesDemo", source: broken),
+              copyIntoNewPascalDocument(in: app, source: broken) else { return }
+
+        // Replace the malformed paste before waiting for its diagnostics.
+        let editor = app.textViews["SourceEditor"]
+        let valid = "program SubroutinesDemo; begin end."
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeText(valid)
+        XCTAssertEqual(editor.value as? String, valid)
+        let noProblems = app.staticTexts["No problems"]
+        let problem = app.buttons["Problem-pascal.syntax.0"]
+        let inline = app.buttons["PascalDiagnostic-pascal.syntax.0"].firstMatch
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(problem.exists)
+        XCTAssertFalse(inline.exists)
+
+        app.buttons["UndoEdit"].tap()
+        assertSubroutinesMisplacedVarDiagnostic(in: app, source: broken)
+        guard problem.exists else { return }
+        problem.tap()
+        guard inline.waitForExistence(timeout: 10) else { return XCTFail(app.debugDescription) }
+
+        app.buttons["RedoEdit"].tap()
+        XCTAssertEqual(editor.value as? String, valid)
+        guard noProblems.waitForExistence(timeout: 15) else { return XCTFail(app.debugDescription) }
+        XCTAssertFalse(problem.exists)
+        XCTAssertFalse(inline.exists)
+        XCTAssertFalse(app.staticTexts["ProblemExcerpt-pascal.syntax.0-25"].exists)
+    }
+
     private var subroutinesDemoWithMisplacedVar: String {
         """
         program SubroutinesDemo;
